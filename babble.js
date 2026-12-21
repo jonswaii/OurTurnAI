@@ -9,7 +9,7 @@ let ctx = null, master = null, muted = false, playing = [];
 try { muted = localStorage.getItem('otai-mute') === '1'; } catch (e) { }
 
 function audio() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => { }); return ctx; }
+  if (ctx) { if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => { }); return ctx; } // iPhones also use 'interrupted'
   const C = W.AudioContext || W.webkitAudioContext; if (!C) return null;
   try { ctx = new C(); master = ctx.createGain(); master.gain.value = .55; master.connect(ctx.destination); } catch (e) { ctx = null; }
   return ctx;

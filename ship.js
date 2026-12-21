@@ -1120,6 +1120,16 @@ function loadVoice(id) { // warm the browser cache so the line starts right away
   if (!VOICE.has(id) || vPre[id]) return; vPre[id] = 1;
   try { fetch(VOICE.dir + 'amari-' + id + VOICE.ext).catch(() => { delete vPre[id]; }); } catch (e) { }
 }
+const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.8);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
+const vLog = { last: '-', err: '-' };
+function vDebug() {
+  if (!VDBG) return;
+  const V = W.AMARI_VOICE, c = V && V.audio && V.audio(), S = W.OTAI_SOUND && W.OTAI_SOUND.state ? W.OTAI_SOUND.state() : {};
+  VDBG.textContent = 'voice unlocked: ' + vUnlocked + '\nvoice el: ' + (vEl ? (vEl.paused ? 'paused' : 'playing') + ' t=' + (vEl.currentTime || 0).toFixed(1) + ' ready=' + vEl.readyState : 'none') +
+    '\nlast line: ' + vLog.last + '\nlast error: ' + vLog.err + '\nbabble ctx: ' + (c ? c.state : 'none') + '  muted: ' + (V && V.muted ? V.muted() : '?') +
+    '\nsound mode: ' + S.mode + '  ctx: ' + S.ctx + '  started: ' + S.started + '\naudioSession: ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a');
+}
+if (VDBG) setInterval(vDebug, 500);
 function voiceGone(tok) { // the recording failed: let the line finish like a typed one
   if (talk.audio !== tok) return; talk.audio = null; talk.level = null; duck(false);
   if (talk.typed) { talk.on = false; lineDone(); }
@@ -1127,15 +1137,17 @@ function voiceGone(tok) { // the recording failed: let the line finish like a ty
 function duck(on) { if (W.OTAI_SOUND && W.OTAI_SOUND.duck) W.OTAI_SOUND.duck(on); }
 function playVoice(id) {
   const V = W.AMARI_VOICE;
-  if (!vEl || (V && V.muted && V.muted())) return;
+  vLog.last = id;
+  if (!vEl) { vLog.err = 'no audio element'; return; }
+  if (V && V.muted && V.muted()) { vLog.err = 'muted'; return; }
   const tok = { el: vEl }; talk.audio = tok;
   vEl.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
-  vEl.onerror = () => voiceGone(tok);
+  vEl.onerror = () => { vLog.err = 'load error ' + (vEl.error ? vEl.error.code : ''); voiceGone(tok); };
   try {
     vEl.src = VOICE.dir + 'amari-' + id + VOICE.ext; vEl.currentTime = 0;
     const p = vEl.play(); duck(true);
-    if (p && p.catch) p.catch(() => voiceGone(tok));
-  } catch (e) { voiceGone(tok); }
+    if (p && p.catch) p.catch(e => { vLog.err = 'play: ' + (e && e.name); voiceGone(tok); });
+  } catch (e) { vLog.err = 'throw: ' + (e && e.message); voiceGone(tok); }
 }
 /* ------------------------------------------------------------ panels */
 let panelOpen = null; const homes = {};
