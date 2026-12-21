@@ -1,0 +1,532 @@
+/* Our Turn AI: the Play deck.
+   Four games that show how AI really works, an AI pet you raise by learning, and XP, levels and badges.
+   All drawn in code. Progress is saved on this device only (localStorage), no account.
+   Lives in the #play section on the page; the 3D ship opens the same section at the center table. */
+
+const W = window, D = document;
+const V = () => W.AMARI_VOICE;
+const $ = (s, r = D) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sfx = n => V() && V().sfx(n);
+
+/* ================================================================ progress */
+const KEY = 'otai-progress';
+const P = Object.assign({ xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0, pet: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } syncSoon(); };
+
+/* ================================================================ ship code: log in with no email
+   A kid's progress is saved under a random code like COMET-TIGER-427. That's all we keep:
+   no name, no email, no age, nothing typed in chat. Type the code on another device to bring everything back. */
+const SB = 'https://kwtdqggywbiysgsfmgtj.supabase.co/rest/v1/rpc/', SB_KEY = 'sb_publishable_0O2D2kAhOj3W-X6CDw7GLA_ZA3O2Mk3';
+const W1 = ['COMET', 'ROCKET', 'NOVA', 'ORBIT', 'SOLAR', 'LUNAR', 'STAR', 'GALAXY', 'NEON', 'PIXEL', 'TURBO', 'COSMIC', 'ASTRO', 'LASER', 'SONIC', 'MAGIC', 'GOLDEN', 'COOL', 'SWIFT', 'BRAVE', 'HAPPY', 'LUCKY', 'MIGHTY', 'SUPER', 'QUICK', 'BRIGHT', 'JAZZY', 'FUNKY', 'ZIPPY', 'ROYAL', 'RAPID', 'SPARK', 'BLAZE', 'FROSTY', 'STORMY', 'SUNNY', 'WILD', 'EPIC', 'ULTRA', 'HYPER'];
+const W2 = ['TIGER', 'PANDA', 'FALCON', 'OTTER', 'LION', 'EAGLE', 'SHARK', 'WOLF', 'FOX', 'BEAR', 'HAWK', 'ZEBRA', 'GECKO', 'KOALA', 'DOLPHIN', 'RHINO', 'JAGUAR', 'PANTHER', 'RAVEN', 'COBRA', 'BISON', 'MOOSE', 'LLAMA', 'PUFFIN', 'BEETLE', 'ROBOT', 'DRAGON', 'COMET', 'PLANET', 'MOON', 'DRUM', 'BEAT', 'RHYME', 'CROWN', 'MANGO', 'BANJO', 'TROPHY', 'ROCKET', 'BADGER', 'HERON'];
+const CODE_RE = /^[A-Z]{3,8}-[A-Z]{3,8}-[0-9]{3}$/;
+let shipCode = null; try { shipCode = localStorage.getItem('otai-ship-code'); } catch (e) { }
+async function rpc(fn, args) {
+  const r = await fetch(SB + fn, { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_KEY }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(fn + ' ' + r.status); return r.json();
+}
+async function ensureCode() {
+  if (shipCode) return shipCode;
+  for (let t = 0; t < 5; t++) {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const c = pick(W1) + '-' + pick(W2) + '-' + String(100 + Math.floor(Math.random() * 900));
+    try { if (await rpc('otai_ship_claim', { p_code: c })) { shipCode = c; try { localStorage.setItem('otai-ship-code', c); } catch (e) { } renderCard(); return c; } } catch (e) { return null; }
+  }
+  return null;
+}
+let syncT = 0;
+function syncSoon() {
+  if (!(P.xp > 0)) return; // nothing worth saving yet, so no code and nothing sent
+  clearTimeout(syncT);
+  syncT = setTimeout(async () => { const c = await ensureCode(); if (c) rpc('otai_ship_put', { p_code: c, p_data: P }).catch(() => { }); }, 2500);
+}
+async function restore(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!CODE_RE.test(code)) return 'That doesn’t look like a ship code. It’s two words and three numbers, like COMET-TIGER-427.';
+  let data = null; try { data = await rpc('otai_ship_get', { p_code: code }); } catch (e) { return 'Couldn’t reach the ship. Try again in a minute.'; }
+  if (!data || typeof data !== 'object') return 'No ship found with that code. Check the spelling.';
+  Object.keys(P).forEach(k => delete P[k]); Object.assign(P, { xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0, pet: null }, data);
+  if (P.pet) { const p = P.pet; P.pet = { name: NAMES.includes(p.name) ? p.name : 'Byte', color: COLORS.includes(p.color) ? p.color : COLORS[0], energy: Math.max(0, Math.min(100, +p.energy || 50)), last: Date.now(), born: +p.born || Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(p.gear && p.gear[g])])) }; }
+  P.xp = Math.max(0, Math.min(1e6, +P.xp || 0));
+  shipCode = code; try { localStorage.setItem('otai-ship-code', code); localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
+  renderCard(); renderPet(); renderGames(); sfx('level'); toast('Welcome back aboard!', '#5eead4');
+  return '';
+}
+const LEVELS = [0, 60, 150, 270, 420, 600, 820, 1080, 1380, 1720];
+const RANKS = ['Cadet', 'Cadet II', 'Navigator', 'Navigator II', 'Engineer', 'Engineer II', 'Captain', 'Captain II', 'Commander', 'Legend'];
+const level = (xp = P.xp) => { let l = 1; LEVELS.forEach((t, i) => { if (xp >= t) l = i + 1; }); return l; };
+const BADGES = {
+  first: ['First step', 'Earned your first XP', '#e8b33a'],
+  hatch: ['Pet parent', 'Hatched your AI pet', '#b892ff'],
+  fake: ['Scam sniffer', 'Caught 5 fakes in Real or Fake?', '#ff6b5e'],
+  chef: ['Prompt chef', 'Cooked all 3 prompts to 4 out of 4', '#e8b33a'],
+  robot: ['Robot trainer', 'Taught the robot and fixed its mistakes', '#5eead4'],
+  hunt: ['Lie detector', 'Caught 4 made-up facts', '#b892ff'],
+  mission: ['Shipped it', 'Finished a lesson mission', '#5eead4'],
+  captain: ['Captain material', 'Reached level 7', '#e8b33a']
+};
+const TRICKS = { fake: 'Scam sniff', chef: 'Recipe flip', robot: 'Sky sort', hunt: 'Lie detect' };
+const GEAR = [['shades', 'Shades', 2], ['afro', 'Afro', 3], ['phones', 'Headphones', 4], ['crown', 'Crown', 6]];
+
+function badge(k) { if (P.badges[k]) return; P.badges[k] = Date.now(); save(); toast('Badge: ' + BADGES[k][0], BADGES[k][2]); renderCard(); }
+function addXP(amount, why, cap) {
+  amount = Math.round(amount); if (!(amount > 0)) return;
+  if (cap === 'chat') { const d = new Date().toDateString(); if (P.chatDay !== d) { P.chatDay = d; P.chatXp = 0; } amount = Math.min(amount, 30 - P.chatXp); if (amount <= 0) return; P.chatXp += amount; }
+  const before = level(); P.xp += amount;
+  if (P.pet) { petTick(); P.pet.energy = Math.min(100, P.pet.energy + amount); }
+  save(); sfx('xp'); floatXP('+' + amount + ' XP');
+  if (!P.badges.first) badge('first');
+  const after = level();
+  if (after > before) {
+    setTimeout(() => { sfx('level'); toast('Level ' + after + ' · ' + RANKS[after - 1], '#5eead4'); petSay(after === 3 || after === 5 || after === 8 ? 'Whoa, I grew!' : 'Level up! Let’s keep going.'); }, 350);
+    if (after >= 7) badge('captain');
+  }
+  renderCard(); renderPet();
+}
+D.addEventListener('otai:xp', e => { const d = e.detail || {}; addXP(d.amount, d.why, d.cap); });
+
+// lesson missions marked done on the page give XP once each
+D.addEventListener('click', e => {
+  const b = e.target.closest('.done-btn, [data-action="mark-shipped"]'); if (!b) return;
+  setTimeout(() => {
+    let i = -1;
+    const art = b.closest('#lesson-list article'); if (art) i = [...D.querySelectorAll('#lesson-list article')].indexOf(art);
+    const t = (b.textContent || '') + ' ' + (b.getAttribute('aria-pressed') || '');
+    if (i < 0) { const m = (D.querySelector('#teacher') || D.body).textContent.match(/Lesson (\d)/); i = m ? +m[1] - 1 : 0; }
+    if (/undo|✓|true/i.test(t) && !P.awarded['m' + i]) { P.awarded['m' + i] = 1; save(); addXP(50, 'mission'); badge('mission'); }
+  }, 60);
+});
+
+/* ================================================================ little UI helpers */
+let toastBox = null;
+function toast(text, color) {
+  if (!toastBox) { toastBox = D.createElement('div'); toastBox.className = 'pd-toast'; toastBox.setAttribute('role', 'status'); D.body.appendChild(toastBox); }
+  const t = D.createElement('div'); t.className = 'pd-toast-i'; t.style.setProperty('--c', color || '#e8b33a'); t.textContent = text; toastBox.appendChild(t);
+  setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);
+}
+function floatXP(text) {
+  const f = D.createElement('div'); f.className = 'pd-float'; f.textContent = text; D.body.appendChild(f);
+  setTimeout(() => f.remove(), 1300);
+}
+
+/* ================================================================ section skeleton */
+function renderCard() {
+  const ui = W.__pd; if (!ui) return;
+  const l = level(), lo = LEVELS[l - 1], hi = LEVELS[l] || LEVELS[l - 1] + 400, pct = Math.min(100, Math.round((P.xp - lo) / (hi - lo) * 100));
+  const got = Object.keys(BADGES).filter(k => P.badges[k]);
+  ui.card.innerHTML = `
+    <div class="pd-rank"><span class="pd-lvl">${l}</span><div><b>${RANKS[l - 1]}</b><small>${P.xp} XP${LEVELS[l] ? ' · ' + (LEVELS[l] - P.xp) + ' to level ' + (l + 1) : ' · max level'}</small></div></div>
+    <div class="pd-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="XP to next level"><i style="width:${pct}%"></i></div>
+    <div class="pd-badges" aria-label="Badges">${Object.keys(BADGES).map(k => `<span class="pd-badge${P.badges[k] ? ' on' : ''}" style="--c:${BADGES[k][2]}" title="${esc(BADGES[k][1])}">${esc(BADGES[k][0])}</span>`).join('')}</div>
+    <p class="pd-note">${got.length} of ${Object.keys(BADGES).length} badges</p>
+    <div class="pd-code">${shipCode
+      ? `<span>Your ship code: <b class="pd-code-v">${esc(shipCode)}</b></span><button type="button" class="pd-g" data-c="copy">Copy</button>`
+      : `<span>Earn your first XP and you get a ship code. It’s your login. No email needed.</span>`}
+      <button type="button" class="pd-g" data-c="use">Have a code?</button></div>
+    <div class="pd-code-in" hidden><input class="pd-input" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="COMET-TIGER-427" aria-label="Ship code"><button type="button" class="pd-btn small" data-c="go">Load my ship</button><p class="pd-note"></p></div>
+    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your XP, badges and pet. Keep it secret like a password.</p>`;
+  const cp = $('[data-c="copy"]', ui.card); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(shipCode); } catch (e) { } cp.textContent = 'Copied'; sfx('pop'); };
+  const box = $('.pd-code-in', ui.card);
+  $('[data-c="use"]', ui.card).onclick = () => { box.hidden = !box.hidden; if (!box.hidden) $('input', box).focus(); };
+  $('[data-c="go"]', ui.card).onclick = async () => { const n = $('.pd-note', box); n.textContent = 'Loading…'; const err = await restore($('input', box).value); if (err) { n.textContent = err; sfx('wrong'); } };
+}
+
+/* ================================================================ games list + stage */
+const GAMES = [
+  { k: 'fake', t: 'Real or Fake?', d: 'Texts, posts and videos. Spot the scam before it gets you.', lesson: 5, c: '#ff6b5e', icon: '⚠' },
+  { k: 'chef', t: 'Prompt Chef', d: 'Stack the right ingredients and watch the answer get better live.', lesson: 2, c: '#e8b33a', icon: '✦' },
+  { k: 'robot', t: 'Train the Robot', d: 'Teach a tiny AI what flies. Watch it learn, and mess up.', lesson: 1, c: '#5eead4', icon: '⚙' },
+  { k: 'hunt', t: 'Hallucination Hunt', d: 'Amari says 3 facts. One is made up. Catch it.', lesson: 1, c: '#b892ff', icon: '◉' }
+];
+function renderGames() {
+  const ui = W.__pd; if (!ui) return;
+  ui.games.innerHTML = GAMES.map(g => `
+    <button type="button" class="pd-game" data-game="${g.k}" style="--c:${g.c}">
+      <span class="pd-gi" aria-hidden="true">${g.icon}</span>
+      <b>${g.t}</b><span>${g.d}</span>
+      <small>Lesson ${g.lesson}${P.best[g.k] != null ? ' · best ' + P.best[g.k] : ''}${P.badges[g.k] ? ' · ✓ badge' : ''}</small>
+      <em>Play ›</em>
+    </button>`).join('');
+}
+D.addEventListener('click', e => {
+  const g = e.target.closest('.pd-game'); if (g) { openGame(g.dataset.game); return; }
+  if (e.target.closest('.pd-back')) closeGame();
+});
+function openGame(k) {
+  const ui = W.__pd, g = GAMES.find(x => x.k === k); if (!ui || !g) return;
+  ui.main.hidden = true; ui.stage.hidden = false; ui.stage.style.setProperty('--c', g.c);
+  ui.stage.innerHTML = `<div class="pd-stage-top"><button type="button" class="pd-back">‹ Back to the deck</button><b>${g.t}</b></div><div class="pd-play" aria-live="polite"></div>`;
+  sfx('pop'); const box = $('.pd-play', ui.stage);
+  ({ fake: gameFake, chef: gameChef, robot: gameRobot, hunt: gameHunt })[k](box);
+  scrollIntoViewSafe(ui.stage);
+}
+function closeGame() {
+  const ui = W.__pd; if (!ui) return; V() && V().stop();
+  ui.stage.hidden = true; ui.stage.innerHTML = ''; ui.main.hidden = false; renderGames(); renderCard(); renderPet();
+  scrollIntoViewSafe(sec);
+}
+function scrollIntoViewSafe(el) {
+  const panel = el.closest('#ship-panel-body');
+  if (panel) panel.scrollTop = Math.max(0, el.offsetTop - 10);
+  else { const r = el.getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight * .6) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+function setBest(k, score) { if (P.best[k] == null || score > P.best[k]) { P.best[k] = score; save(); } }
+function finishScreen(box, k, title, line, again) {
+  box.innerHTML = `<div class="pd-done"><p class="pd-k">done</p><h3>${esc(title)}</h3><p>${esc(line)}</p>
+    <div class="pd-row"><button type="button" class="pd-btn" data-a="again">Play again</button><button type="button" class="pd-btn ghost pd-back">Back to the deck</button></div></div>`;
+  $('[data-a="again"]', box).onclick = again;
+}
+// Amari's line inside a game: typed out with his babble voice
+function amariLine(el, text) {
+  el.textContent = '';
+  const v = V(); if (!v) { el.textContent = text; return; }
+  v.babble(text, { speed: 58, pitch: 205, onChar: i => el.textContent = text.slice(0, i) });
+}
+
+/* ---------------------------------------------------------------- Real or Fake? (Lesson 5) */
+const FAKES = [
+  { kind: 'Text message', from: 'Unknown number', body: 'USPS: Your package is on hold because of an unpaid $1.99 fee. Pay within 12 hours or it goes back: usps-redeliver-help.com', fake: true, why: 'Rush, a tiny fee, and a link that isn’t the real post office site. Never pay from a text link. Open the real app or site yourself.' },
+  { kind: 'Text message', from: 'Bright Smile Dental', body: 'Hi! Reminder: your cleaning is Tue at 3:00 PM. Reply C to confirm, or call the office to reschedule.', fake: false, why: 'No link, no money, no rush. It just reminds you. If you’re ever unsure, call the number you already have for them.' },
+  { kind: 'Voice note', from: '“Mom”', body: '“Baby, it’s me. I lost my phone and I’m in trouble. Send $300 in gift cards right now and don’t tell anybody.”', fake: true, why: 'AI can copy a voice from a few seconds of video. Rush plus secrecy plus gift cards means stop. Hang up and call her real number. Families should have a code word.' },
+  { kind: 'Post', from: '@TheRealNewzz · 2M likes', body: 'BREAKING: Scientists say chocolate milk now counts as a full serving of vegetables.', fake: true, why: 'No real source, no date, and a name made to look like news. Likes don’t make it true. Search it: real news would be on more than one trusted site.' },
+  { kind: 'Email', from: 'Your school', body: 'Picture day is Friday. Forms came home in folders. Wear your best fit!', fake: false, why: 'No link to click, no money asked, matches what you already know. Still, if anything feels off, ask a teacher in person.' },
+  { kind: 'DM', from: '@famous.rapper.giveaway', body: 'Yo it’s really me! Giving $1,000 to my first 50 fans. Just send $25 to unlock your prize.', fake: true, why: 'Real giveaways never make you pay to win. Fake accounts copy famous names. Check the official, verified page.' },
+  { kind: 'Video', from: 'Shared in a group chat', body: 'Clip of the President saying school is cancelled forever. The mouth moves a little off from the words, and the voice sounds flat.', fake: true, why: 'Lips off from the words, flat voice, weird blinks or blurry edges are deepfake signs. Check if real news outlets show the same clip.' },
+  { kind: 'Text message', from: 'Your bank?', body: 'Alert: suspicious login. Verify your password now at secure-bank-check.net or your account will be locked.', fake: true, why: 'Banks don’t ask for your password by text. The link isn’t your bank. Open your bank’s real app or call the number on your card.' },
+  { kind: 'Pop-up', from: 'Game site', body: 'FREE 10,000 game coins! Just log in with your game username and password here.', fake: true, why: 'Coin generators steal accounts. Never type your password on a page you didn’t open yourself from the real game.' },
+  { kind: 'Notice', from: 'Your public library', body: 'Free homework help after school on Tuesdays. Just stop by the front desk.', fake: false, why: 'Nothing to pay, nothing to click, nothing secret. You can confirm it on the library’s own site or by walking in.' }
+];
+function gameFake(box) {
+  const rounds = shuffle(FAKES).slice(0, 6); let i = 0, score = 0;
+  const show = () => {
+    if (i >= rounds.length) {
+      setBest('fake', score + '/6'); addXP(20, 'fake');
+      if (score >= 5) { badge('fake'); P.tricks.fake = 1; save(); }
+      return finishScreen(box, 'fake', score + ' out of 6', score >= 5 ? 'Scam sniffer. Nobody’s playing you. Teach the 60-second check to somebody today.' : 'Run it back. Look for rush, secrets, money and weird links.', () => gameFake(box));
+    }
+    const r = rounds[i];
+    box.innerHTML = `<p class="pd-k">round ${i + 1} of 6 · score ${score}</p>
+      <div class="pd-msg"><span class="pd-msg-k">${esc(r.kind)}</span><b>${esc(r.from)}</b><p>${esc(r.body)}</p></div>
+      <h3 class="pd-q">Real or fake?</h3>
+      <div class="pd-row"><button type="button" class="pd-btn big teal" data-v="0">Real</button><button type="button" class="pd-btn big red" data-v="1">Fake</button></div>
+      <p class="pd-why" hidden></p>`;
+    box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+      if (box.dataset.lock) return; box.dataset.lock = 1;
+      const right = (b.dataset.v === '1') === r.fake; if (right) { score++; sfx('right'); addXP(8, 'fake'); } else sfx('wrong');
+      b.classList.add(right ? 'good' : 'bad');
+      const why = $('.pd-why', box); why.hidden = false;
+      why.innerHTML = `<b>${right ? 'You got it.' : 'Nah.'} It’s ${r.fake ? 'fake' : 'real'}.</b> <span></span>`;
+      amariLine($('span', why), r.why);
+      const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'pd-btn'; nx.textContent = i + 1 < rounds.length ? 'Next ›' : 'See my score';
+      nx.onclick = () => { V() && V().stop(); delete box.dataset.lock; i++; show(); }; why.after(nx);
+    });
+  };
+  show();
+}
+
+/* ---------------------------------------------------------------- Prompt Chef (Lesson 2) */
+const RECIPES = [
+  { name: 'Story time', base: 'Write a story.',
+    parts: { who: 'for my 7-year-old cousin', want: '5 short sentences, funny ending', details: 'about a dragon named Zuri who’s scared of the dark', limits: 'nothing scary, easy words' },
+    out: ['Once upon a time there was a creature who went on a long journey and learned many things about life and friendship. In the end, everything changed forever. The end.',
+      'Zuri was a dragon who was scared of the dark. One night the lights went out. Zuri hid under a blanket, then looked outside and saw the stars. Zuri felt better. The end.',
+      'Zuri the dragon was scared of the dark, so Zuri slept with 47 night-lights. One night, all 47 went out! Zuri peeked outside and saw a million stars winking back. Now Zuri says goodnight to the stars. And sleeps with just one night-light, shaped like a star.'] },
+  { name: 'Study plan', base: 'Help me study.',
+    parts: { who: 'I’m in 8th grade', want: 'a 5-day plan, 20 minutes a day', details: 'math test Friday on fractions', limits: 'make day 5 a practice quiz' },
+    out: ['Studying is important! Make a schedule, take breaks, get good sleep, and review your notes. You got this!',
+      'Fractions plan: Day 1, what a fraction is. Day 2, adding. Day 3, subtracting. Day 4, multiplying. Day 5, study everything.',
+      '8th grade fractions, 20 minutes a day. Mon: equivalent fractions, 10 problems. Tue: add and subtract with different bottoms. Wed: multiply. Thu: divide (flip and multiply). Fri: 15-question practice quiz, then fix what you missed.'] },
+  { name: 'Party plan', base: 'Plan a party.',
+    parts: { who: 'for my little sister turning 9', want: 'a checklist with times', details: 'she loves space and slime', limits: 'under $60, at home' },
+    out: ['Great parties need food, music, decorations and guests! Pick a theme, send invitations, and have fun!',
+      'Space party for a 9-year-old: star decorations, a slime station, space snacks, and a planet game.',
+      'Space slime party at home, under $60. 2:00 guests land (glow-star decor, $8). 2:15 make galaxy slime ($15). 3:00 planet scavenger hunt ($6). 3:30 rocket cupcakes ($14). 4:00 sing, and everyone takes slime home. About $43 total.'] }
+];
+const PART_NAMES = { who: 'Who it’s for', want: 'What you want back', details: 'The details', limits: 'The limits' };
+const DECOYS = ['make it really good', 'please and thank you', 'you’re the smartest AI ever', 'ASAP!!!'];
+function gameChef(box, ri = 0) {
+  const r = RECIPES[ri]; const on = {};
+  const chips = shuffle([...Object.keys(r.parts).map(k => ({ k, t: r.parts[k] })), ...shuffle(DECOYS).slice(0, 2).map(t => ({ k: null, t }))]);
+  box.innerHTML = `<p class="pd-k">recipe ${ri + 1} of 3 · ${esc(r.name)}</p>
+    <div class="pd-chef">
+      <div class="pd-pot"><span class="pd-msg-k">your prompt</span><p class="pd-prompt"></p></div>
+      <div class="pd-meter" aria-label="Prompt strength"><i></i><i></i><i></i><i></i></div>
+      <div class="pd-chips">${chips.map((c, j) => `<button type="button" class="pd-chip" data-j="${j}">+ ${esc(c.t)}</button>`).join('')}</div>
+      <div class="pd-out"><span class="pd-msg-k">what AI gives you back</span><p class="pd-ans"></p><ul class="pd-check"></ul></div>
+      <p class="pd-why pd-quip" hidden></p>
+    </div>`;
+  const draw = () => {
+    const n = Object.keys(on).length;
+    $('.pd-prompt', box).textContent = r.base.replace(/\.$/, '') + (n ? ' ' + Object.keys(r.parts).filter(k => on[k]).map(k => r.parts[k]).join(', ') : '') + '.';
+    box.querySelectorAll('.pd-meter i').forEach((m, j) => m.classList.toggle('on', j < n));
+    $('.pd-ans', box).textContent = r.out[n >= 4 ? 2 : n >= 2 ? 1 : 0];
+    $('.pd-check', box).innerHTML = Object.keys(PART_NAMES).map(k => `<li class="${on[k] ? 'ok' : ''}">${on[k] ? '✓' : '✗'} ${PART_NAMES[k]}</li>`).join('');
+    if (n >= 4 && !box.dataset.won) {
+      box.dataset.won = 1; sfx('right'); addXP(12, 'chef');
+      const q = $('.pd-quip', box); q.hidden = false; q.innerHTML = '<b>4 out of 4.</b> <span></span>';
+      amariLine($('span', q), 'Look at the difference. Same AI, way better answer, because you told it who, what, the details and the limits.');
+      const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'pd-btn'; nx.textContent = ri < 2 ? 'Next recipe ›' : 'Finish';
+      nx.onclick = () => {
+        V() && V().stop();
+        if (ri < 2) gameChef(box, ri + 1);
+        else { setBest('chef', '3/3'); addXP(20, 'chef'); badge('chef'); P.tricks.chef = 1; save(); finishScreen(box, 'chef', 'Head chef', 'Who it’s for, what you want back, the details, the limits. That’s every strong prompt, for any AI.', () => gameChef(box, 0)); }
+      };
+      q.after(nx);
+    }
+  };
+  box.querySelectorAll('.pd-chip').forEach(b => b.onclick = () => {
+    const c = chips[+b.dataset.j];
+    if (!c.k) { sfx('wrong'); b.disabled = true; b.classList.add('bad'); const q = $('.pd-quip', box); q.hidden = false; q.innerHTML = '<b>Doesn’t help.</b> <span></span>'; amariLine($('span', q), '“' + c.t + '” sounds nice, but it doesn’t tell the AI anything new. Pick something that does.'); return; }
+    on[c.k] = !on[c.k]; b.classList.toggle('on', !!on[c.k]); sfx('pop'); draw();
+  });
+  draw();
+}
+
+/* ---------------------------------------------------------------- Train the Robot (Lesson 1) */
+const THINGS = {
+  bird: ['🐦', 'Bird', ['wings', 'feathers', 'animal', 'small'], 1], dog: ['🐶', 'Dog', ['animal', 'legs', 'fur'], 0],
+  plane: ['✈️', 'Plane', ['wings', 'machine', 'big'], 1], fish: ['🐟', 'Fish', ['animal', 'swims', 'small'], 0],
+  butterfly: ['🦋', 'Butterfly', ['wings', 'animal', 'small'], 1], car: ['🚗', 'Car', ['machine', 'wheels', 'big'], 0],
+  eagle: ['🦅', 'Eagle', ['wings', 'feathers', 'animal', 'big'], 1], cat: ['🐱', 'Cat', ['animal', 'legs', 'fur'], 0],
+  heli: ['🚁', 'Helicopter', ['machine', 'big', 'blades'], 1], penguin: ['🐧', 'Penguin', ['wings', 'feathers', 'animal', 'swims'], 0],
+  bee: ['🐝', 'Bee', ['wings', 'animal', 'small'], 1], turtle: ['🐢', 'Turtle', ['animal', 'legs', 'swims'], 0],
+  duck: ['🦆', 'Duck', ['wings', 'feathers', 'animal', 'swims'], 1]
+};
+function predict(train, f) {
+  let best = null, bs = -1;
+  train.forEach(t => { const g = THINGS[t.k][2]; const inter = g.filter(x => f.includes(x)).length, uni = new Set([...g, ...f]).size; const s = inter / uni; if (s > bs) { bs = s; best = t; } });
+  return { label: best ? best.label : 0, like: best ? best.k : null, sure: Math.round(bs * 100) };
+}
+function gameRobot(box) {
+  const TRAIN = ['bird', 'dog', 'plane', 'fish', 'butterfly', 'car'], TEST = ['eagle', 'cat', 'heli', 'penguin', 'bee', 'turtle'];
+  const train = []; let i = 0, round = 1;
+  const teach = () => {
+    if (i >= TRAIN.length) return test();
+    const t = THINGS[TRAIN[i]];
+    box.innerHTML = `<p class="pd-k">step 1 · teach the robot · ${i + 1} of ${TRAIN.length}</p>
+      <div class="pd-robot"><div class="pd-bot" aria-hidden="true"><i></i><i></i></div><p class="pd-bot-say">Show me. Does this one fly?</p></div>
+      <div class="pd-thing"><span>${t[0]}</span><b>${t[1]}</b></div>
+      <div class="pd-row"><button type="button" class="pd-btn big" data-l="1">Flies</button><button type="button" class="pd-btn big ghost" data-l="0">Doesn’t fly</button></div>
+      <p class="pd-mem">Robot’s memory: ${train.map(x => THINGS[x.k][0] + (x.label ? '↑' : '↓')).join(' ') || 'empty'}</p>`;
+    box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { sfx('pop'); train.push({ k: TRAIN[i], label: +b.dataset.l }); i++; teach(); });
+  };
+  const test = (list = TEST) => {
+    const res = list.map(k => { const p = predict(train, THINGS[k][2]); return { k, ...p, right: p.label === THINGS[k][3] }; });
+    const score = res.filter(r => r.right).length;
+    box.innerHTML = `<p class="pd-k">step 2 · the robot takes a test${round > 1 ? ' again' : ''}</p>
+      <div class="pd-robot"><div class="pd-bot" aria-hidden="true"><i></i><i></i></div><p class="pd-bot-say">Beep. I’ve never seen these. Guessing from what you showed me…</p></div>
+      <ul class="pd-tests">${res.map(r => `<li class="${r.right ? 'ok' : 'no'}"><span>${THINGS[r.k][0]}</span><b>${THINGS[r.k][1]}</b><em>${r.label ? 'flies' : 'doesn’t fly'}</em><small>looks like ${THINGS[r.like][0]} · ${r.right ? '✓' : '✗ wrong'}</small></li>`).join('')}</ul>
+      <p class="pd-why"><b>${score} out of ${list.length}.</b> <span></span></p><div class="pd-row pd-next"></div>`;
+    const wrong = res.filter(r => !r.right);
+    sfx(wrong.length ? 'wrong' : 'right'); addXP(score * 4, 'robot');
+    const mislabeled = train.some(t => t.label !== THINGS[t.k][3]);
+    const line = !wrong.length ? 'Perfect. But notice: it only got smart because you showed it the tricky ones.'
+      : mislabeled ? 'Some of what you taught it was wrong, so it learned it wrong. Bad examples in, bad answers out. That happens to real AI too.'
+        : `It got ${wrong.map(r => THINGS[r.k][1].toLowerCase()).join(' and ')} wrong. It never saw anything like ${wrong.length > 1 ? 'those' : 'that'}, so it copied the closest thing it knew. AI doesn’t understand. It matches patterns.`;
+    amariLine($('.pd-why span', box), line);
+    const nx = $('.pd-next', box);
+    if (wrong.length && round === 1) {
+      const b = D.createElement('button'); b.type = 'button'; b.className = 'pd-btn'; b.textContent = 'Teach it the ones it missed ›';
+      b.onclick = () => { V() && V().stop(); fix(wrong.map(r => r.k)); }; nx.appendChild(b);
+    } else {
+      const b = D.createElement('button'); b.type = 'button'; b.className = 'pd-btn'; b.textContent = 'One more test ›';
+      b.onclick = () => { V() && V().stop(); bonus(); }; nx.appendChild(b);
+    }
+  };
+  const fix = (keys) => {
+    let j = 0;
+    const one = () => {
+      if (j >= keys.length) { round = 2; return test(); }
+      const t = THINGS[keys[j]];
+      box.innerHTML = `<p class="pd-k">step 3 · fix its mistakes · ${j + 1} of ${keys.length}</p>
+        <div class="pd-thing"><span>${t[0]}</span><b>${t[1]}</b></div>
+        <div class="pd-row"><button type="button" class="pd-btn big" data-l="1">Flies</button><button type="button" class="pd-btn big ghost" data-l="0">Doesn’t fly</button></div>`;
+      box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { sfx('pop'); train.push({ k: keys[j], label: +b.dataset.l }); j++; one(); });
+    };
+    one();
+  };
+  const bonus = () => {
+    const p = predict(train, THINGS.duck[2]); const right = p.label === 1;
+    box.innerHTML = `<p class="pd-k">bonus · a brand new one</p>
+      <div class="pd-thing"><span>🦆</span><b>Duck</b></div>
+      <div class="pd-robot"><div class="pd-bot" aria-hidden="true"><i></i><i></i></div><p class="pd-bot-say">Looks like ${THINGS[p.like][0]}. So… ${p.label ? 'it flies!' : 'it doesn’t fly.'}</p></div>
+      <p class="pd-why"><b>${right ? 'Right!' : 'Wrong. Ducks fly.'}</b> <span></span></p><div class="pd-row pd-next"></div>`;
+    amariLine($('.pd-why span', box), right ? 'Nice. The more good examples you give it, the better it guesses.' : 'A duck has wings, feathers and swims, just like the penguin you taught it. So it guessed the same. That’s why AI needs lots of good examples, and why you check its answers.');
+    const b = D.createElement('button'); b.type = 'button'; b.className = 'pd-btn'; b.textContent = 'Finish';
+    b.onclick = () => { V() && V().stop(); setBest('robot', 'trained'); addXP(20, 'robot'); badge('robot'); P.tricks.robot = 1; save(); finishScreen(box, 'robot', 'Robot trained', 'Real AI learns the same way, from millions of examples. Good examples, better AI. Bad examples, bad AI.', () => gameRobot(box)); };
+    $('.pd-next', box).appendChild(b);
+  };
+  teach();
+}
+
+/* ---------------------------------------------------------------- Hallucination Hunt (Lesson 1) */
+const HUNTS = [
+  [['An octopus has three hearts.', 'Sharks have been around longer than trees.', 'You can easily see the Great Wall of China from the Moon with just your eyes.'], 2, 'From the Moon the wall is way too thin to see. Astronauts have said so.'],
+  [['Honey sealed tight can last for thousands of years.', 'A day on Venus is longer than its whole year.', 'Goldfish can only remember things for 3 seconds.'], 2, 'Goldfish can remember things for months. People have trained them to do tricks.'],
+  [['Lightning never strikes the same place twice.', 'The Empire State Building gets hit by lightning many times every year.', 'To scientists, bananas count as berries.'], 0, 'Lightning hits tall things over and over. That’s why buildings have lightning rods.'],
+  [['The Eiffel Tower gets a little taller in summer heat.', 'People only use 10 percent of their brains.', 'A group of crows is called a murder.'], 1, 'You use pretty much all of your brain, just different parts for different things.'],
+  [['Wombat poop comes out shaped like cubes.', 'Bulls charge because they hate the color red.', 'Sea otters sometimes hold hands while they sleep so they don’t drift apart.'], 1, 'Bulls can’t see red well. They charge at the cape because it moves.'],
+  [['Garrett Morgan, a Black inventor, patented an early traffic signal.', 'Katherine Johnson’s math helped NASA send astronauts to space.', 'George Washington Carver invented peanut butter.'], 2, 'Carver found hundreds of uses for peanuts, but peanut butter was around before him.'],
+  [['AI can sound totally sure and still be wrong.', 'AI chatbots look up and double-check every fact before they answer.', 'Some AI tools can copy a person’s voice from a short recording.'], 1, 'Many chatbots don’t check anything. They predict words that sound right. That’s exactly why you verify.']
+];
+function gameHunt(box) {
+  const rounds = shuffle(HUNTS).slice(0, 5); let i = 0, score = 0;
+  const show = () => {
+    if (i >= rounds.length) {
+      setBest('hunt', score + '/5'); addXP(20, 'hunt');
+      if (score >= 4) { badge('hunt'); P.tricks.hunt = 1; save(); }
+      return finishScreen(box, 'hunt', score + ' out of 5', score >= 4 ? 'Lie detector. AI makes stuff up and says it with a straight face. You don’t fall for it.' : 'AI says made-up stuff like it’s facts. Run it back and trust your gut, then check.', () => gameHunt(box));
+    }
+    const [facts, lie, truth] = rounds[i]; const order = shuffle([0, 1, 2]);
+    box.innerHTML = `<p class="pd-k">round ${i + 1} of 5 · caught ${score}</p>
+      <div class="pd-robot amari"><p class="pd-bot-say">Here are three facts. One of them I made up. Which one?</p></div>
+      <div class="pd-facts">${order.map(j => `<button type="button" class="pd-fact" data-j="${j}">${esc(facts[j])}</button>`).join('')}</div>
+      <p class="pd-why" hidden></p>`;
+    amariLine($('.pd-bot-say', box), 'Here are three facts. One of them I made up. Which one?');
+    box.querySelectorAll('.pd-fact').forEach(b => b.onclick = () => {
+      if (box.dataset.lock) return; box.dataset.lock = 1;
+      const right = +b.dataset.j === lie; if (right) { score++; sfx('right'); addXP(8, 'hunt'); } else sfx('wrong');
+      box.querySelectorAll('.pd-fact').forEach(x => x.classList.add(+x.dataset.j === lie ? 'lie' : 'true'));
+      const why = $('.pd-why', box); why.hidden = false; why.innerHTML = `<b>${right ? 'Caught it.' : 'Got you.'} That one’s made up.</b> <span></span>`;
+      amariLine($('span', why), truth + ' To check a fact, look for two trusted sources that agree.');
+      const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'pd-btn'; nx.textContent = i + 1 < rounds.length ? 'Next ›' : 'See my score';
+      nx.onclick = () => { V() && V().stop(); delete box.dataset.lock; i++; show(); }; why.after(nx);
+    });
+  };
+  show();
+}
+
+/* ================================================================ the AI pet */
+const COLORS = ['#5eead4', '#e8b33a', '#b892ff', '#ff6b5e'];
+function petTick() {
+  const p = P.pet; if (!p) return;
+  const now = Date.now(), mins = (now - (p.last || now)) / 60000;
+  if (mins > 0) p.energy = Math.max(12, p.energy - mins / 20); // gets sleepy slowly, never sick, never gone
+  p.last = now;
+}
+function stage(l = level()) { return l >= 8 ? 3 : l >= 5 ? 2 : l >= 3 ? 1 : 0; }
+const STAGES = ['Baby', 'Kid', 'Teen', 'Legend'];
+function petSVG(p, mood) {
+  const s = stage(), sc = [.78, .9, 1, 1.08][s], c = p.color, sleepy = mood === 'sleepy', happy = mood === 'happy';
+  const gear = p.gear || {};
+  const eyes = (s === 3 ? [[-14, 0], [0, -6], [14, 0]] : [[-10, 0], [10, 0]]).map(([x, y]) => sleepy
+    ? `<path d="M${x - 5} ${y + 2} q5 4 10 0" stroke="#100d09" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="${x}" cy="${y}" r="6" fill="#fff"/><circle cx="${x + 1}" cy="${y + 1}" r="3.2" fill="#100d09"/><circle cx="${x + 2}" cy="${y - 1}" r="1.1" fill="#fff"/>`).join('');
+  const ants = (s >= 1 ? [-12, 12] : [0]).map(x => `<path d="M${x} -38 Q${x * 1.4} -52 ${x * 1.6} -60" stroke="${c}" stroke-width="3" fill="none"/><circle class="pd-glow" cx="${x * 1.6}" cy="-62" r="5" fill="#fff3c4"/>`).join('');
+  return `<svg viewBox="-60 -80 120 130" class="pd-petsvg${happy ? ' happy' : ''}${sleepy ? ' sleepy' : ''}" aria-hidden="true">
+    <ellipse cx="0" cy="44" rx="34" ry="6" fill="rgba(0,0,0,.35)"/>
+    <g class="pd-body" transform="scale(${sc})">
+      ${gear.afro ? `<g fill="#1a1410">${[-30, -18, -4, 10, 24, 34].map((x, k) => `<circle cx="${x}" cy="${-30 - (k % 2) * 6}" r="14"/>`).join('')}</g>` : ants}
+      <path d="M-36 10 C-38 -30 38 -30 36 10 C36 34 20 42 0 42 C-20 42 -36 34 -36 10Z" fill="${c}"/>
+      <path d="M-26 -8 C-22 -22 -6 -24 4 -22" stroke="rgba(255,255,255,.5)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g transform="translate(0,4)">${eyes}</g>
+      ${gear.shades && !sleepy ? `<g transform="translate(0,4)"><rect x="-22" y="-6" width="18" height="11" rx="4" fill="#100d09"/><rect x="4" y="-6" width="18" height="11" rx="4" fill="#100d09"/><path d="M-4 -2 h8" stroke="#100d09" stroke-width="3"/></g>` : ''}
+      <path d="${happy ? 'M-9 18 Q0 28 9 18' : sleepy ? 'M-4 20 h8' : 'M-7 19 Q0 24 7 19'}" stroke="#100d09" stroke-width="3" fill="${happy ? '#8a2f2f' : 'none'}" stroke-linecap="round"/>
+      <circle cx="-22" cy="14" r="4" fill="rgba(255,107,94,.45)"/><circle cx="22" cy="14" r="4" fill="rgba(255,107,94,.45)"/>
+      ${gear.phones ? `<path d="M-34 0 Q-34 -40 0 -40 Q34 -40 34 0" stroke="#100d09" stroke-width="5" fill="none"/><rect x="-42" y="-6" width="12" height="18" rx="5" fill="#ff6b5e"/><rect x="30" y="-6" width="12" height="18" rx="5" fill="#ff6b5e"/>` : ''}
+      ${gear.crown ? `<path d="M-16 -34 l6 -14 l10 10 l10 -10 l6 14z" fill="#e8b33a" stroke="#100d09" stroke-width="2"/>` : ''}
+    </g>${sleepy ? '<text x="30" y="-40" class="pd-zzz">z z</text>' : ''}</svg>`;
+}
+let petMood = null, petMoodT = 0;
+function petSay(text) {
+  const b = $('#pd-pet .pd-pet-say'); if (!b || !P.pet) return;
+  b.hidden = false; const v = V();
+  if (v) v.babble(text, { speed: 40, pitch: 430, vol: .16, onChar: i => b.textContent = text.slice(0, i) }); else b.textContent = text;
+}
+function renderPet() {
+  const ui = W.__pd; if (!ui) return;
+  const box = ui.pet, p = P.pet;
+  if (!p) {
+    box.innerHTML = `<p class="pd-k">your AI pet</p>
+      <button type="button" class="pd-egg" aria-label="Tap the egg to hatch your pet"><svg viewBox="-50 -60 100 110" aria-hidden="true"><ellipse cx="0" cy="42" rx="30" ry="5" fill="rgba(0,0,0,.35)"/><path d="M0 -50 C30 -50 38 0 34 14 C30 36 -30 36 -34 14 C-38 0 -30 -50 0 -50Z" fill="#f6efdf"/><g fill="#5eead4"><circle cx="-12" cy="-18" r="6"/><circle cx="14" cy="-4" r="8"/><circle cx="-8" cy="16" r="5"/></g><path class="pd-crack" d="M-20 -6 l8 6 l6 -8 l8 8 l6 -6 l8 4" stroke="#100d09" stroke-width="2.5" fill="none" opacity="0"/></svg></button>
+      <p class="pd-pet-help">Tap the egg 3 times to hatch it. Your pet grows when you learn.</p>`;
+    let taps = 0; const egg = $('.pd-egg', box);
+    egg.onclick = () => {
+      taps++; sfx('pop'); egg.classList.remove('wob'); void egg.offsetWidth; egg.classList.add('wob');
+      $('.pd-crack', egg).setAttribute('opacity', Math.min(1, taps / 2));
+      if (taps >= 3) { sfx('hatch'); setTimeout(nameScreen, 350); }
+    };
+    return;
+  }
+  petTick(); save();
+  const mood = petMood || (p.energy < 30 ? 'sleepy' : 'ok'), l = level(), s = stage(l);
+  const tricks = Object.keys(TRICKS).filter(k => P.tricks[k]);
+  box.innerHTML = `<p class="pd-k">your AI pet · ${STAGES[s]}</p>
+    <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Pet ${esc(p.name)}">${petSVG(p, mood)}</button></div>
+    <h3 class="pd-pet-name"></h3>
+    <div class="pd-meter-row"><span>Energy</span><div class="pd-bar small"><i style="width:${Math.round(p.energy)}%;background:${p.energy < 30 ? '#ff6b5e' : '#5eead4'}"></i></div></div>
+    <p class="pd-pet-help">${p.energy < 30 ? 'Sleepy. Learning anything wakes it up: games, lessons, talking to Amari.' : 'Every game, lesson and answer from Amari feeds it.'}</p>
+    <div class="pd-row"><button type="button" class="pd-btn small" data-p="snack">Brain snack</button><button type="button" class="pd-btn small ghost" data-p="trick"${tricks.length ? '' : ' disabled'}>Do a trick</button></div>
+    <div class="pd-gear">${GEAR.map(([k, n, need]) => `<button type="button" class="pd-g${p.gear && p.gear[k] ? ' on' : ''}" data-g="${k}"${l < need ? ' disabled' : ''}>${l < need ? '🔒 ' + n + ' · lvl ' + need : n}</button>`).join('')}</div>
+    <p class="pd-pet-help">Tricks: ${tricks.length ? tricks.map(k => TRICKS[k]).join(', ') : 'none yet. Win games to teach it some.'}</p>`;
+  $('.pd-pet-name', box).textContent = p.name;
+  $('.pd-pet-btn', box).onclick = () => { sfx('happy'); setMood('happy'); petSay(['Hehe!', 'Again!', 'I like learning with you.', 'Bzzt. Happy.', 'What are we learning next?'][Math.floor(Math.random() * 5)]); };
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { p.gear = p.gear || {}; p.gear[b.dataset.g] = !p.gear[b.dataset.g]; save(); sfx('pop'); renderPet(); });
+  $('[data-p="snack"]', box).onclick = snack;
+  $('[data-p="trick"]', box).onclick = () => {
+    const k = tricks[Math.floor(Math.random() * tricks.length)];
+    const lines = { fake: 'Sniff sniff… that link smells like a scam!', chef: 'Who, what, details, limits. Yum.', robot: 'Bird flies! Penguin… nope!', hunt: 'Beep! That fact is made up!' };
+    sfx('happy'); setMood('happy'); petSay(lines[k]);
+  };
+}
+function setMood(m) {
+  petMood = m; clearTimeout(petMoodT);
+  const btn = $('#pd-pet .pd-pet-btn'); if (btn && P.pet) btn.innerHTML = petSVG(P.pet, m);
+  petMoodT = setTimeout(() => { petMood = null; const b = $('#pd-pet .pd-pet-btn'); if (b && P.pet) b.innerHTML = petSVG(P.pet, P.pet.energy < 30 ? 'sleepy' : 'ok'); }, 2400);
+}
+// pet names come from a preset list, so kids never type anything personal
+const NAMES = ['Byte', 'Sparky', 'Pixel', 'Comet', 'Zuri', 'Bolt', 'Nebula', 'Juju', 'Mango', 'Glitch', 'Echo', 'Kiko', 'Orbit', 'Blip', 'Nova', 'Tango', 'Bloop', 'Ziggy', 'Waffles', 'Jet', 'Kwasi', 'Asha', 'Moxie', 'Biscuit'];
+function nameScreen() {
+  const box = W.__pd.pet;
+  let color = COLORS[0], name = null, picks = shuffle(NAMES).slice(0, 6);
+  const draw = () => {
+    box.innerHTML = `<p class="pd-k">it hatched!</p>
+      <div class="pd-pet-wrap">${petSVG({ color, gear: {} }, 'happy')}</div>
+      <p class="pd-label">Pick a name</p>
+      <div class="pd-names">${picks.map(n => `<button type="button" class="pd-g${n === name ? ' on' : ''}" data-n="${n}">${n}</button>`).join('')}<button type="button" class="pd-g" data-a="more">More names ↻</button></div>
+      <p class="pd-label">Pick a color</p>
+      <div class="pd-colors">${COLORS.map((c, j) => `<button type="button" class="pd-col${c === color ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${j + 1}"></button>`).join('')}</div>
+      <button type="button" class="pd-btn" data-a="go"${name ? '' : ' disabled'}>${name ? 'Meet ' + name : 'Pick a name first'}</button>`;
+    box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { name = b.dataset.n; sfx('pop'); draw(); });
+    $('[data-a="more"]', box).onclick = () => { picks = shuffle(NAMES.filter(n => !picks.includes(n))).slice(0, 6); sfx('pop'); draw(); };
+    box.querySelectorAll('.pd-col').forEach(b => b.onclick = () => { color = b.dataset.c; sfx('pop'); draw(); });
+    $('[data-a="go"]', box).onclick = () => {
+      if (!name) return;
+      P.pet = { name, color, energy: 70, last: Date.now(), born: Date.now(), gear: {} }; save();
+      badge('hatch'); addXP(10, 'hatch'); renderPet(); setTimeout(() => petSay('Hi! I’m ' + name + '. Teach me stuff!'), 300);
+    };
+  };
+  draw();
+}
+const SNACKS = [
+  ['AI is a person who thinks like you.', false, 'AI predicts patterns. It isn’t a person.'],
+  ['AI can be wrong even when it sounds sure.', true, 'Yep. Always check what matters.'],
+  ['You should type your password into AI tools.', false, 'Never. Passwords stay private.'],
+  ['A strong prompt says who it’s for and what you want back.', true, 'Facts. Details get better answers.'],
+  ['If a video looks real, it’s real.', false, 'Deepfakes can look real. Check the source.'],
+  ['AI learns from examples people give it.', true, 'Right. Good examples, better AI.'],
+  ['A message that rushes you to pay is probably a scam.', true, 'Rush plus money means stop and check.']
+];
+function snack() {
+  const box = W.__pd.pet, [q, ans, why] = SNACKS[Math.floor(Math.random() * SNACKS.length)];
+  const b = $('.pd-pet-help', box); if (!b) return;
+  b.innerHTML = `<b>Brain snack:</b> “${esc(q)}” <span class="pd-row"><button type="button" class="pd-btn small" data-s="1">True</button><button type="button" class="pd-btn small ghost" data-s="0">False</button></span>`;
+  b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
+    const right = (x.dataset.s === '1') === ans;
+    if (right) { sfx('right'); P.pet.energy = Math.min(100, P.pet.energy + 20); save(); addXP(5, 'snack'); setMood('happy'); petSay('Yum! ' + why); }
+    else { sfx('wrong'); renderPet(); petSay('Hmm, not quite. ' + why); }
+  });
+}
+
+const sec = $('#play');
+if (sec) {
+  const ui = {
+    card: $('#pd-card'), pet: $('#pd-pet'), games: $('#pd-games'), main: $('#pd-main'), stage: $('#pd-stage')
+  };
+  W.__pd = ui;
+  renderCard(); renderPet(); renderGames();
+}
+
+W.OTAI_PLAY = { addXP, open: openGame, level, progress: P };

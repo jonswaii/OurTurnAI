@@ -7,6 +7,7 @@
    Text keeps showing either way, and the mouth follows the audio when it plays. */
 
 const VOICE = { on: false, dir: 'voice/', ext: '.mp3' };
+window.OTAI_VOICE = VOICE;
 // The chat's lines (chat-hello, lesson-1 ... lesson-6 and the rest) live in amari-chat.js and use the same voice files.
 
 const LINES = {
@@ -14,7 +15,7 @@ const LINES = {
   'intro-2': "Up here, we learn AI by doing stuff, not just reading about it. Kids, grown folks, everybody in between.",
   'intro-3': "Tap anything that glows, or just tap me and start talking. I'm your tutor, and it's free to try.",
   'lessons': "Six lessons, in order. Every one ends with a mission you can finish today.",
-  'holo': "Holo game! I show you two ways to ask AI something. You pick the one that gets the better answer.",
+  'holo': "Play deck! Four games that show you how AI really works, plus your own AI pet. Every win levels you up.",
   'safety': "These rules don't bend. AI can sound sure and still be wrong, so we check everything.",
   'manifesto': "This is why we built the ship. Read it out loud.",
   'join': "Want to hear what's next? Put your name down here.",
@@ -24,7 +25,7 @@ const LINES = {
   'game-mid': "Not bad. Run it back and you'll get them all."
 };
 
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const THREE_URL = new URL('vendor/three.module.min.js', import.meta.url).href; // three.js 0.170, hosted here (MIT)
 
 const D = document, H = D.documentElement, W = window;
 const $ = s => D.querySelector(s);
@@ -51,10 +52,10 @@ const STATIONS = [
   { key: 'full', a: 300, label: 'FULL SHIP', sub: 'BACK THE BUILD', color: '#e8b33a', icon: 'lock', title: 'The full ship', el: '#full' }
 ];
 const ST = {}; STATIONS.forEach(s => ST[s.key] = s);
-ST.holo = { key: 'holo', label: 'HOLO GAME', title: 'Holo game: Prompt or Nah', center: true };
+ST.holo = { key: 'holo', label: 'PLAY DECK', title: 'Play deck', el: '#play', center: true };
 ST.plan = { key: 'plan', title: 'Amari’s 3-question plan', el: '#teacher', panelOnly: true };
 const DOCK = ['tutor', 'lessons', 'holo', 'safety', 'manifesto', 'join', 'full'];
-const HASH = { '#amari-talk': 'tutor', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
+const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
 /* ------------------------------------------------------------ helpers */
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -432,7 +433,7 @@ function buildInside() {
   mesh(new THREE.IcosahedronGeometry(.48, 1), basic({ color: '#5eead4', wireframe: true, transparent: true, opacity: .75, blending: THREE.AdditiveBlending }), null, G.holo);
   mesh(new THREE.IcosahedronGeometry(.2, 2), basic({ color: '#e9fffb' }), null, G.holo);
   G.orbits = [0, 1, 2].map(i => { const r = mesh(new THREE.TorusGeometry(.72 + i * .12, .012, 6, 80), basic({ color: ['#e8b33a', '#ff6b5e', '#b892ff'][i], transparent: true, opacity: .9 }), null, G.holo); r.rotation.set(rand(0, 3), rand(0, 3), 0); return r; });
-  const holoSign = signSprite({ label: 'HOLO GAME', sub: 'PROMPT OR NAH', color: '#5eead4' }, 2.2); holoSign.position.set(0, 3.15, 0); table.add(holoSign);
+  const holoSign = signSprite({ label: 'PLAY DECK', sub: 'GAMES · PET · XP', color: '#5eead4' }, 2.2); holoSign.position.set(0, 3.15, 0); table.add(holoSign);
   [tb, tt, holoSign].forEach(m => { m.userData.key = 'holo'; G.pick.push(m); });
   G.holo.children.forEach(m => { m.userData.key = 'holo'; G.pick.push(m); });
 
@@ -672,7 +673,7 @@ function tickInside(dt, t) {
   G.blinkAt -= dt; let bl = 1; if (G.blinkAt < 0) { bl = Math.max(.08, Math.abs(G.blinkAt + .09) / .09); if (G.blinkAt < -.18) G.blinkAt = rand(2.2, 5); }
   G.eyes.forEach(e => e.scale.y = bl);
   let m = 0;
-  if (talk.level != null) m = talk.level; else if (talk.on) m = .35 + .4 * Math.abs(Math.sin(t * 17)) * (.6 + .4 * Math.sin(t * 5.3));
+  if (talk.level != null) m = talk.level; else if (W.AMARI_VOICE && W.AMARI_VOICE.level > 0) m = W.AMARI_VOICE.level; else if (talk.on) m = .35 + .4 * Math.abs(Math.sin(t * 17)) * (.6 + .4 * Math.sin(t * 5.3));
   G.mouthOpen += (m - G.mouthOpen) * Math.min(1, dt * 18);
   G.inner.scale.y = .15 + G.mouthOpen * .55; G.lipL.scale.y = .7 + G.mouthOpen * .55; G.lipU.position.y = .03 + G.mouthOpen * .006;
   if (G.wave > 0) { G.wave -= dt; G.armR.rotation.z = 2.5 + Math.sin(t * 12) * .35; } else G.armR.rotation.z += (.35 + Math.sin(t * 1.3) * .05 - G.armR.rotation.z) * Math.min(1, dt * 5);
@@ -749,11 +750,11 @@ function bindInput() {
 }
 
 /* ------------------------------------------------------------ Amari talks */
-const talk = { on: false, level: null, queue: [], done: null, timer: 0, audio: null, ctx: null, an: null };
+const talk = { on: false, level: null, queue: [], done: null, timer: 0, audio: null, ctx: null, an: null, cancel: null };
 function say(ids, done) {
   stopTalk(); talk.queue = ids.slice(); talk.done = done || null; nextLine();
 }
-function stopTalk() { clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { try { talk.audio.pause(); } catch (e) { } talk.audio = null; } }
+function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { try { talk.audio.pause(); } catch (e) { } talk.audio = null; } }
 function nextLine() {
   stopTalk();
   const id = talk.queue.shift();
@@ -762,6 +763,10 @@ function nextLine() {
   ui.sayNext.hidden = !talk.queue.length; ui.sayNext.textContent = talk.queue.length ? 'Next ›' : '';
   let i = 0; talk.on = true; ui.sayText.textContent = '';
   if (reduced) { ui.sayText.textContent = text; i = text.length; }
+  else if (!VOICE.on && W.AMARI_VOICE) { // no recording yet: Amari babbles in his alien voice while the line types out
+    talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
+    return;
+  }
   talk.timer = setInterval(() => {
     i += 2; ui.sayText.textContent = text.slice(0, i);
     if (i >= text.length) { clearInterval(talk.timer); if (!talk.audio) { talk.on = false; lineDone(); } }
@@ -788,13 +793,10 @@ function playVoice(id) {
 
 /* ------------------------------------------------------------ panels */
 let panelOpen = null; const homes = {};
-function panelEl(key) {
-  if (key === 'holo') return holoGame();
-  return D.querySelector(ST[key].el);
-}
+function panelEl(key) { return D.querySelector(ST[key].el); }
 function openPanel(key) {
   const el = panelEl(key); if (!el) return;
-  if (key !== 'holo' && !homes[key]) { const ph = D.createComment('home:' + key); el.parentNode.insertBefore(ph, el); homes[key] = ph; }
+  if (!homes[key]) { const ph = D.createComment('home:' + key); el.parentNode.insertBefore(ph, el); homes[key] = ph; }
   ui.pBody.innerHTML = ''; ui.pBody.appendChild(el); ui.pTitle.textContent = ST[key].title;
   ui.panel.hidden = false; ui.panel.dataset.key = key; panelOpen = key; ui.pBody.scrollTop = 0;
   requestAnimationFrame(() => ui.panel.classList.add('open'));
@@ -812,46 +814,6 @@ function closePanel(quiet) {
   if (!quiet) say(['back']);
 }
 function returnAll() { if (panelOpen) closePanel(true); }
-
-/* holo game: pick the prompt that gets the better answer */
-const ROUNDS = [
-  ['Write a story.', 'Write a 5-sentence funny story about a dog who learns to skateboard, for a 9-year-old.', 'The second one says how long, how it should feel, what it’s about, and who it’s for. AI can’t read your mind, so tell it.'],
-  ['Help with my resume.', 'Rewrite these 3 resume bullets for a warehouse job so they sound strong but honest. Keep each under 15 words.', 'The second one gives the job, the goal, and a limit. Vague in, vague out.'],
-  ['Is this true?', 'Here’s a claim I saw online. What would need to be true for it to be right, and what sources should I check?', 'The second one makes AI show its work and points you to real sources. Trust, then verify.'],
-  ['Make me rich with AI.', 'Give me 3 small side-hustle ideas I could test this month with $50 and a phone, plus the risks of each.', 'The second one is real and testable. Anybody promising AI will make you rich is selling you something.'],
-  ['Make a logo.', 'Describe 3 logo ideas for a Richmond barbershop called Fresh Lines: colors, shapes, and the feeling each one gives.', 'The second one names the business, the city, and what you want back. Details get you real options.']
-];
-let game = null;
-function holoGame() {
-  const wrap = D.createElement('div'); wrap.className = 'holo-game';
-  game = { i: 0, score: 0, wrap };
-  renderRound(); return wrap;
-}
-function renderRound() {
-  const g = game, w = g.wrap;
-  if (g.i >= ROUNDS.length) {
-    w.innerHTML = `<p class="hg-k">score</p><p class="hg-score">${g.score} / ${ROUNDS.length}</p><p class="hg-why">${g.score === ROUNDS.length ? 'Clean sweep. Strong prompts say who it’s for, what you want, and any limits. That’s Lesson 2.' : 'The trick: say who it’s for, what you want back, and any limits. That’s Lesson 2.'}</p><div class="hg-row"><button type="button" class="hg-btn" data-act="again">Run it back</button><button type="button" class="hg-btn ghost" data-act="lesson">Go to Lesson 2</button></div>`;
-    say([g.score === ROUNDS.length ? 'game-win' : 'game-mid']);
-  } else {
-    const [weak, strong] = ROUNDS[g.i]; const flip = Math.random() < .5; const opts = flip ? [strong, weak] : [weak, strong];
-    w.innerHTML = `<p class="hg-k">round ${g.i + 1} of ${ROUNDS.length} · score ${g.score}</p><h3 class="hg-q">Which one gets you the better answer?</h3>` +
-      opts.map((o, j) => `<button type="button" class="hg-opt" data-strong="${o === strong ? 1 : 0}"><span class="hg-l">${'AB'[j]}</span><span class="hg-t"></span></button>`).join('') + `<p class="hg-why" hidden></p>`;
-    w.querySelectorAll('.hg-opt .hg-t').forEach((s, j) => s.textContent = opts[j]);
-  }
-  w.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.act === 'again') { g.i = 0; g.score = 0; renderRound(); return; }
-    if (b.dataset.act === 'lesson') { closePanel(true); goStation('lessons'); return; }
-    if (b.classList.contains('hg-opt') && !w.dataset.locked) {
-      w.dataset.locked = '1'; const right = b.dataset.strong === '1'; if (right) g.score++;
-      w.querySelectorAll('.hg-opt').forEach(x => x.classList.add(x.dataset.strong === '1' ? 'good' : 'bad'));
-      const why = w.querySelector('.hg-why'); why.hidden = false; why.innerHTML = `<b>${right ? 'Facts.' : 'Nah, the other one.'}</b> ` + esc(ROUNDS[g.i][2]);
-      const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'hg-btn'; nx.textContent = g.i + 1 < ROUNDS.length ? 'Next round ›' : 'See my score';
-      nx.onclick = () => { delete w.dataset.locked; g.i++; renderRound(); }; why.after(nx); nx.focus({ preventScroll: true });
-    }
-  };
-}
-function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 /* ------------------------------------------------------------ talking with Amari */
 let chatOpen = false, chatHome = null, speakT = 0;
@@ -896,7 +858,7 @@ function buildDock() {
   ui.dock.innerHTML = '';
   DOCK.forEach(k => {
     const st = ST[k], b = D.createElement('button'); b.type = 'button'; b.dataset.k = k;
-    b.innerHTML = `<i style="background:${st.color || '#5eead4'}"></i>${{ tutor: 'Talk to Amari', lessons: 'Lessons', holo: 'Holo game', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship' }[k]}`;
+    b.innerHTML = `<i style="background:${st.color || '#5eead4'}"></i>${{ tutor: 'Talk to Amari', lessons: 'Lessons', holo: 'Play deck', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship' }[k]}`;
     b.onclick = () => goStation(k); ui.dock.appendChild(b);
   });
 }

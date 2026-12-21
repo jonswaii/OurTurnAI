@@ -24,6 +24,9 @@ const LESSON_NAMES = ['What AI Actually Is', 'Stop Asking AI Like Google', 'AI f
 const STARTERS = ['What even is AI?', 'How do I ask AI better questions?', 'How do I spot a fake video?', 'Can AI help me with a resume?'];
 
 const D = document, W = window;
+const V = () => W.AMARI_VOICE; // babble.js: alien voice + sound pops
+const FOLLOW = ['Show me an example', 'Make it simpler', 'Quiz me on it', "What's next?"];
+const FACE = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="12" r="8" fill="#1a1410"/><circle cx="31" cy="12" r="8" fill="#1a1410"/><circle cx="20" cy="8" r="9" fill="#1a1410"/><ellipse cx="20" cy="23" rx="14" ry="13" fill="#6b412b"/><g class="af-eyes"><circle cx="13" cy="21" r="3.2" fill="#fff"/><circle cx="20" cy="18.5" r="3.4" fill="#fff"/><circle cx="27" cy="21" r="3.2" fill="#fff"/><circle cx="13" cy="21.3" r="1.7" fill="#d99a3a"/><circle cx="20" cy="18.8" r="1.8" fill="#d99a3a"/><circle cx="27" cy="21.3" r="1.7" fill="#d99a3a"/></g><path class="af-mouth" d="M14 28 Q20 33 26 28" stroke="#2a1208" stroke-width="2" fill="#8a2f2f" stroke-linecap="round"/></svg>';
 const $ = s => D.querySelector(s);
 const el = {
   sec: $('#amari-talk'), log: $('#at-log'), form: $('#at-form'), input: $('#at-input'), send: $('#at-send'),
@@ -39,15 +42,36 @@ function save() { try { sessionStorage.setItem('otai-chat', JSON.stringify({ his
 
 function bubble(role, text, cls) {
   const b = D.createElement('div'); b.className = 'at-msg ' + (role === 'user' ? 'me' : 'amari') + (cls ? ' ' + cls : '');
-  if (role !== 'user') { const n = D.createElement('span'); n.className = 'at-who'; n.textContent = 'Amari'; b.appendChild(n); }
+  if (role !== 'user') { const n = D.createElement('span'); n.className = 'at-who'; n.innerHTML = '<i class="at-face">' + FACE + '</i>Amari'; b.appendChild(n); }
   const p = D.createElement('p'); p.textContent = text; b.appendChild(p);
   el.log.appendChild(b); el.log.scrollTop = el.log.scrollHeight; return b;
+}
+// Amari's answer types out while his alien voice babbles along. Tap the bubble to skip ahead.
+let typing = null;
+function typeOut(b, text) {
+  const p = b.querySelector('p'); p.textContent = ''; b.classList.add('talking');
+  if (/!|\bayy\b|let's go|nice|strong/i.test(text)) b.classList.add('hype');
+  const near = () => el.log.scrollHeight - el.log.scrollTop - el.log.clientHeight < 80;
+  const v = V(), reduced = W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish = () => { b.classList.remove('talking'); typing = null; };
+  if (!v || reduced) { p.textContent = text; finish(); el.log.scrollTop = el.log.scrollHeight; return; }
+  const cancel = v.babble(text, { speed: 52, pitch: 205, onChar: i => { const stick = near(); p.textContent = text.slice(0, i); if (stick) el.log.scrollTop = el.log.scrollHeight; }, onDone: finish });
+  typing = cancel; b.addEventListener('click', () => { if (typing === cancel) cancel(true); }, { once: true });
+}
+function followChips() {
+  el.chips.innerHTML = ''; el.chips.hidden = false;
+  FOLLOW.forEach(s => { const b = D.createElement('button'); b.type = 'button'; b.textContent = s; b.onclick = () => ask(s); el.chips.appendChild(b); });
+}
+function starterChips() {
+  el.chips.innerHTML = '';
+  STARTERS.forEach(s => { const b = D.createElement('button'); b.type = 'button'; b.textContent = s; b.onclick = () => ask(s); el.chips.appendChild(b); });
 }
 function render() {
   el.log.innerHTML = '';
   if (!state.history.length && state.lesson < 0) bubble('assistant', SAY['chat-hello']);
   state.history.forEach(m => bubble(m.role, m.content));
-  el.chips.hidden = state.history.length > 0 || state.lesson >= 0;
+  if (state.history.length && state.history[state.history.length - 1].role === 'assistant') followChips();
+  else { starterChips(); el.chips.hidden = state.history.length > 0 || state.lesson >= 0; }
   el.lesson.hidden = state.lesson < 0;
   if (state.lesson >= 0) el.lessonName.textContent = 'Lesson ' + (state.lesson + 1) + ': ' + LESSON_NAMES[state.lesson];
 }
@@ -56,14 +80,16 @@ function speak(text, id) { state.listeners.forEach(f => { try { f(text, id); } c
 
 function amariSays(id, keep) {
   const text = SAY[id]; if (!text) return;
-  if (keep) { state.history.push({ role: 'assistant', content: text }); save(); bubble('assistant', text); }
-  else bubble('assistant', text, 'note');
+  const b = keep ? bubble('assistant', text) : bubble('assistant', text, 'note');
+  if (keep) { state.history.push({ role: 'assistant', content: text }); save(); }
+  if (!(W.OTAI_VOICE && W.OTAI_VOICE.on && W.OTAI_SHIP && W.OTAI_SHIP.isOn())) typeOut(b, text); // Jon's recording plays in the ship when it exists
   speak(text, id);
 }
 
 async function ask(text) {
   text = (text || '').trim(); if (!text || state.busy) return;
   state.busy = true; el.send.disabled = true; el.chips.hidden = true;
+  if (typing) typing(true); V() && V().sfx('send');
   state.history.push({ role: 'user', content: text.slice(0, 600) }); save(); bubble('user', text);
   const wait = bubble('assistant', '…', 'typing');
   try {
@@ -71,8 +97,11 @@ async function ask(text) {
     const j = await r.json().catch(() => ({}));
     wait.remove();
     if (j.reply) {
-      state.history.push({ role: 'assistant', content: j.reply }); save(); bubble('assistant', j.reply); speak(j.reply, null);
+      state.history.push({ role: 'assistant', content: j.reply }); save();
+      V() && V().sfx('get'); typeOut(bubble('assistant', j.reply), j.reply); speak(j.reply, null);
       if (typeof j.left === 'number') showLeft(j.left);
+      followChips();
+      D.dispatchEvent(new CustomEvent('otai:xp', { detail: { amount: 3, why: 'chat', cap: 'chat' } }));
     } else {
       state.history.pop(); save(); // nothing was answered, let them send it again later
       if (j.limit) { showLeft(0); amariSays('chat-limit'); }
@@ -92,7 +121,11 @@ function setLesson(i, quiet) {
   const n = Number.isInteger(i) && i >= 0 && i < LESSON_NAMES.length ? i : -1;
   if (n !== state.lesson) { state.lesson = n; state.history = []; save(); }
   render();
-  if (n >= 0 && !quiet && !state.history.length) amariSays('lesson-' + (n + 1), true);
+  if (n >= 0 && !quiet && !state.history.length) {
+    amariSays('lesson-' + (n + 1), true);
+    el.chips.innerHTML = ''; el.chips.hidden = false;
+    ["Let's go", 'Give me an example first', 'Why does this matter?'].forEach(s => { const b = D.createElement('button'); b.type = 'button'; b.textContent = s; b.onclick = () => ask(s); el.chips.appendChild(b); });
+  }
 }
 
 /* talk instead of type, where the browser can turn speech into text */
@@ -112,7 +145,12 @@ el.mic.addEventListener('click', () => {
 
 el.form.addEventListener('submit', e => { e.preventDefault(); const t = el.input.value; el.input.value = ''; ask(t); });
 el.input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.form.requestSubmit ? el.form.requestSubmit() : el.form.dispatchEvent(new Event('submit')); } });
-STARTERS.forEach(s => { const b = D.createElement('button'); b.type = 'button'; b.textContent = s; b.onclick = () => ask(s); el.chips.appendChild(b); });
+// voice on/off for the babble and the sound pops
+const muteBtn = D.createElement('button'); muteBtn.type = 'button'; muteBtn.className = 'at-mute';
+function muteLabel() { const m = V() && V().muted(); muteBtn.textContent = m ? '🔇 Voice off' : '🔊 Voice on'; muteBtn.setAttribute('aria-pressed', m ? 'true' : 'false'); }
+muteBtn.onclick = () => { if (V()) { V().setMuted(!V().muted()); muteLabel(); } };
+D.addEventListener('otai:mute', muteLabel);
+el.left.parentNode.insertBefore(muteBtn, el.left); muteLabel();
 el.lessonExit.addEventListener('click', () => setLesson(-1));
 
 // "Practice with Amari" on every lesson
