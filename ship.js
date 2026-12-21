@@ -7,7 +7,7 @@
    Text keeps showing either way, and the mouth follows the audio when it plays. */
 
 // lines: the ids that have a recording. Lines without one keep the alien babble.
-const VOICE = { on: true, dir: 'voice/', ext: '.mp3', lines: ['back', 'chat-hello', 'chat-limit', 'chat-resting', 'chat-warming', 'crew', 'critter', 'full', 'g-chef', 'g-fake', 'g-hunt', 'g-robot', 'game-mid', 'game-win', 'holo', 'intro-1', 'intro-2', 'intro-3', 'join', 'lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lessons', 'manifesto', 'pet', 'room-arcade', 'room-bridge', 'room-crew', 'room-crib', 'safety'] };
+const VOICE = { on: true, girl: false, dir: 'voice/', ext: '.mp3', lines: ['back', 'chat-hello', 'chat-limit', 'chat-resting', 'chat-warming', 'crew', 'critter', 'full', 'g-chef', 'g-fake', 'g-hunt', 'g-robot', 'game-mid', 'game-win', 'holo', 'intro-1', 'intro-2', 'intro-3', 'join', 'lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lessons', 'manifesto', 'pet', 'room-arcade', 'room-bridge', 'room-crew', 'room-crib', 'safety'] };
 VOICE.has = id => !!(VOICE.on && id && VOICE.lines.indexOf(id) >= 0);
 window.OTAI_VOICE = VOICE;
 // The chat's lines (chat-hello, lesson-1 ... lesson-6 and the rest) live in amari-chat.js and use the same voice files.
@@ -829,6 +829,10 @@ function buildAmari() {
   // body: a gold hoodie, OUR TURN patch
   // baby proportions: little round body, big head, big eyes
   const body = G.aBody = mesh(new THREE.SphereGeometry(.3, 32, 20), gold, [0, .52, 0], rig); body.scale.set(1, .92, .9);
+  // her body: an A-line hoodie dress, same gold, same fits
+  const dressPts = [[0, -.3], [.36, -.3], [.33, -.2], [.27, -.04], [.22, .12], [.2, .22], [.13, .3], [0, .32]].map(([x, y]) => new THREE.Vector2(x, y));
+  G.aBodyG = mesh(new THREE.LatheGeometry(dressPts, 36), gold, [0, .52, 0], rig); G.aBodyG.visible = false;
+  G.aHem = mesh(new THREE.TorusGeometry(.355, .022, 8, 48), basic({ color: '#ffd76a' }), [0, .25, 0], rig); G.aHem.rotation.x = Math.PI / 2; G.aHem.visible = false;
   const patch = mesh(new THREE.PlaneGeometry(.26, .13), basic({ map: patchTexture(), toneMapped: true }), [0, .54, .275], rig); patch.scale.setScalar(.8);
   patch.material.color.set('#ffffff');
   G.collarMat = std({ color: '#c99520', roughness: .6 }); G.patch = patch;
@@ -935,7 +939,10 @@ const STAGE_FIT = [
 function setStage(i, girl) {
   if (!G.aBody) return; const f = STAGE_FIT[Math.max(0, Math.min(3, i | 0))]; G.stageNow = i; G.stageScale = f.s;
   if (!(G.popT > 0)) G.amari.scale.setScalar(f.s);
-  G.aBody.position.y = f.bodyY; G.aBody.scale.y = f.bodySY; G.patch.position.y = f.bodyY + .02; G.patch.position.z = .275 + (f.bodySY - .92) * .01;
+  G.aBody.position.y = f.bodyY; G.aBody.scale.y = f.bodySY;
+  const gs = f.bodySY / .92; G.aBodyG.position.y = f.bodyY; G.aBodyG.scale.set(1, gs * .92, .92); G.aHem.position.y = f.bodyY - .3 * gs * .92 + .01;
+  G.aBody.visible = !girl; G.aBodyG.visible = G.aHem.visible = !!girl;
+  if (girl) { G.patch.position.y = f.bodyY + .02 * gs; G.patch.position.z = .24; } else { G.patch.position.y = f.bodyY + .02; G.patch.position.z = .275 + (f.bodySY - .92) * .01; }
   G.aCollar.position.y = f.collarY; G.aHead.position.y = f.headY; G.aHead.scale.setScalar(f.headS);
   [G.armL, G.armR].forEach(a => { a.position.y = f.armY; a.scale.y = f.armS; });
   ['chain', 'ice'].forEach(k => { if (G.gear[k]) G.gear[k].position.y = f.neck; });
@@ -1230,14 +1237,18 @@ const vbuf = {};
 function loadVoice(id) { // fetch + decode ahead so the line starts right away
   const V = W.AMARI_VOICE, c = V && V.audio && V.audio();
   if (!c || !VOICE.has(id)) return null;
-  if (!vbuf[id]) {
-    vbuf[id] = fetch(VOICE.dir + 'amari-' + id + VOICE.ext, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+  // girl Amari gets her own recordings (voice/amari-girl-<id>.mp3); until they're in, she talks in babble
+  const girl = W.OTAI_PLAY && W.OTAI_PLAY.kind && W.OTAI_PLAY.kind() === 'girl';
+  if (girl && !VOICE.girl) return null;
+  const key = (girl ? 'girl-' : '') + id;
+  if (!vbuf[key]) {
+    vbuf[key] = fetch(VOICE.dir + 'amari-' + key + VOICE.ext, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
       .then(b => new Promise((res, rej) => { const p = c.decodeAudioData(b, res, rej); if (p && p.then) p.then(res, rej); }));
-    vbuf[id].catch(e => { vLog.err = 'decode: ' + (e && (e.message || e.name)); delete vbuf[id]; });
+    vbuf[key].catch(e => { vLog.err = 'decode: ' + (e && (e.message || e.name)); delete vbuf[key]; });
   }
-  return vbuf[id];
+  return vbuf[key];
 }
-const BUILD = 'ship-25';
+const BUILD = 'ship-26';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {

@@ -706,6 +706,33 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 .full-card .fine{font-size:.92rem;color:#cfc4ab}
 
 /* Amari's life: meters on screen, missions with goals, the shop (life.js) */
+.pa-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.pa-stage{font-family:Anton,Impact,sans-serif;font-size:1.25rem;letter-spacing:.02em;color:#ffd76a;text-transform:uppercase}
+.pa-help{margin:6px 0 8px;font-weight:700;color:#f6efdf;font-size:1rem}
+.pa-meters{display:grid;gap:4px;margin:0 0 10px}
+.pa-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;position:sticky;bottom:6px;z-index:2;padding:6px;border-radius:18px;background:rgba(12,6,24,.92);border:1.5px solid rgba(232,179,58,.45)}
+.pa-btn{position:relative;display:grid;justify-items:center;gap:2px;padding:9px 2px 7px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f6efdf;cursor:pointer;font:800 .74rem/1.1 system-ui,sans-serif}
+.pa-btn i{font-style:normal;font-size:1.65rem;line-height:1}
+.pa-btn.on{border-color:#5eead4;background:rgba(94,234,212,.14)}
+.pa-btn.need{border-color:#ff6b5e;background:rgba(255,107,94,.16);animation:paNeed 1.3s ease-in-out infinite}
+@keyframes paNeed{50%{transform:scale(1.07);box-shadow:0 0 0 5px rgba(255,107,94,.18)}}
+.pa-btn[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#ff6b5e;color:#160b26;font-size:.7rem;line-height:18px;font-weight:900}
+.pa-tray:empty{display:none}
+.pa-tray{margin:10px 0 4px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid rgba(94,234,212,.35);text-align:center}
+.pa-tt{margin:0 0 8px;font-weight:800;color:#5eead4}
+.pa-q{margin:0 0 10px;font-size:1.02rem;color:#f6efdf}
+.pa-tf{display:flex;gap:8px;justify-content:center}
+.pa-foods,.pa-games{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pa-games{grid-template-columns:repeat(3,1fr)}
+.pa-food,.pa-game{display:grid;justify-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#f6efdf;cursor:pointer;font:700 .72rem/1.15 system-ui,sans-serif}
+.pa-food i{font-style:normal;font-size:2rem}.pa-game i{font-style:normal;font-size:1.4rem;color:var(--c)}
+.pa-game{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.pa-gtop{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px;text-align:left}
+.pa-fly{position:absolute;left:50%;top:62%;font-size:2.2rem;pointer-events:none;animation:paFly .85s ease-in forwards}
+@keyframes paFly{to{transform:translate(-50%,-150px) scale(.4);opacity:0}}
+.pd-pet{position:relative}
+.pd-pet.pa-night .pd-pet-wrap{filter:brightness(.45) saturate(.6);transition:filter .6s}
+.pd-pet.pa-night .pa-help::after{content:" 💤 Shh… napping";color:#b892ff}
 .otai-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .otai-modal .gf-card{position:relative;width:min(380px,100%);padding:22px 18px 18px;border-radius:20px;border:2px solid #e8b33a;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
 .otai-modal .gf-ico{font-size:2.4rem;line-height:1}
@@ -1762,13 +1789,13 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=5"></script>
 <script type="module" src="amari-chat.js?v=8"></script>
-<script type="module" src="play.js?v=16"></script>
-<script type="module" src="life.js?v=8"></script>
+<script type="module" src="play.js?v=17"></script>
+<script type="module" src="life.js?v=9"></script>
 <script type="module" src="sound.js?v=5"></script>
 <script>
 /* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
    and a new service worker takes over and reloads the page by itself. */
-window.OTAI_BUILD = 'ship-25';
+window.OTAI_BUILD = 'ship-26';
 (function () {
   const KEY = 'otai-reloaded-for';
   function check() {
@@ -1790,7 +1817,7 @@ window.OTAI_BUILD = 'ship-25';
   }
 })();
 </script>
-<script type="module" src="ship.js?v=24"></script>
+<script type="module" src="ship.js?v=26"></script>
 
 </body>
 </html>

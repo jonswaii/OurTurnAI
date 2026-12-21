@@ -289,7 +289,7 @@ async function redeem(raw, msg) {
   const c = await PL().ensureCode(); if (!c) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return false; }
   let r = 'bad'; try { r = await PL().rpc('otai_gift_redeem', { p_ship: c, p_gift: v }); } catch (e) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return false; }
   if (r === 'ok') { P().full = true; PL().save(); sfx('fanfare'); PL().toast('Ship unlocked! 🎁', '#5eead4'); msg.innerHTML = '✓ Unlocked! Your ship code is <b>' + esc(c) + '</b>. Keep it, it’s how you get back in.'; drawFull(); refreshBanners(); renderShop(); drawGiftBtn(); return true; }
-  msg.textContent = r === 'used' ? 'That gift code was already used.' : r === 'noship' ? 'Couldn’t find your ship. Try again in a minute.' : 'That code doesn’t look right. It looks like GIFT-XXXX-XXXX.';
+  msg.textContent = r === 'used' ? 'That gift code was already used on another ship.' : r === 'noship' ? 'Couldn’t find your ship. Try again in a minute.' : 'We read it as “' + v + '” and that’s not a code we have. Check each letter and try again. It looks like GIFT-AB23-CD45.';
   return false;
 }
 function giftOpen(pre) {

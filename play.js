@@ -713,7 +713,7 @@ function amariSVG(m, look, o) {
   return `<svg viewBox="-70 -110 140 176" class="pd-petsvg${happy ? ' happy' : ''}${sleepy ? ' sleepy' : ''}" aria-hidden="true">
     <ellipse cx="0" cy="62" rx="40" ry="6" fill="rgba(0,0,0,.35)"/>
     <g class="pd-body">
-      <g transform="translate(0 62) scale(${bw} ${bh}) translate(0 -62)"><path d="M-34 62 C-36 36 -22 26 0 26 C22 26 36 36 34 62Z" fill="${hood}"/>
+      <g transform="translate(0 62) scale(${bw} ${bh}) translate(0 -62)">${girl ? `<path d="M-40 62 C-32 50 -24 30 0 27 C24 30 32 50 40 62Z" fill="${hood}"/><path d="M-39 60 Q0 66 39 60" stroke="#ffd76a" stroke-width="2.5" fill="none"/>` : `<path d="M-34 62 C-36 36 -22 26 0 26 C22 26 36 36 34 62Z" fill="${hood}"/>`}
       <rect x="-12" y="40" width="24" height="12" rx="3" fill="${patch}"/>
       ${neck}</g>
       <g transform="translate(0 ${(-up).toFixed(1)}) translate(0 -2) scale(${hs}) translate(0 2)">
@@ -738,50 +738,88 @@ const amariChanged = () => D.dispatchEvent(new CustomEvent('otai:amari'));
 function meter(label, icon, v, col, extra) {
   return `<div class="pd-meter-row"><span>${icon} ${label}</span><div class="pd-bar small"><i style="width:${Math.max(3, Math.round(v))}%;background:${col}"></i></div>${extra ? `<small>${extra}</small>` : ''}</div>`;
 }
+/* Amari's card: Tamagotchi-simple. Picture, meters, then one action bar that never moves:
+   Feed, Dress, Play, Clean, Sleep. Each button does one thing. What he needs right now glows. */
+const FOODS = [['pizza', '🍕', 'Star pizza'], ['donut', '🍩', 'Moon donut'], ['mango', '🥭', 'Space mango'], ['juice', '🧃', 'Nova juice']];
+let petTray = null;
+function petNeed(m, a) { return m === 'sleepy' ? 'sleep' : m === 'messy' || a.mess >= 3 ? 'clean' : m === 'hungry' ? 'feed' : m === 'bored' ? 'play' : ''; }
 function renderPet() {
   const ui = W.__pd; if (!ui) return;
-  const box = ui.pet, a = amariNow(); petTick(); a.seen = Date.now(); const q = pr(), si = stageNow(), nx = nextStage();
+  const box = ui.pet, a = amariNow(); petTick(); a.seen = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
-  const m = mood(), got = learned(), tricks = Object.keys(TRICKS).filter(k => P.tricks[k]), bl = brainLvl(), bp = (a.brain % BRAIN_STEP) / BRAIN_STEP * 100;
+  const q = pr(), si = stageNow(), nx = nextStage(), m = mood(), bl = brainLvl(), bp = (a.brain % BRAIN_STEP) / BRAIN_STEP * 100, need = petNeed(m, a);
   const help = {
-    sleepy: `${q.Hes} out of energy. Feed ${q.him} a fact or run a mission to wake ${q.him} up.`,
-    messy: `${q.His} crib is a mess and ${q.he} can’t stand it. Clean it up: tap the trash on the floor, or hit Clean up.`,
-    hungry: `${q.Hes} hungry for something new. Feed ${q.him} a fact, or play a mission.`,
-    bored: `${q.Hes} bored. Play a mission or a game with ${q.him}. Every win cheers ${q.him} up.`,
-    ok: `Keep all three bars up. Missions grow ${q.his} brain, facts give ${q.him} energy, games keep ${q.him} hyped.`,
-    happy: `${q.Hes} hyped. Keep it going: every mission you finish makes ${q.his} brain bigger.`
+    sleepy: `${q.Hes} worn out. Tap 💤 Sleep to tuck ${q.him} in.`,
+    messy: `${q.His} crib is gross. Tap 🧽 Clean.`,
+    hungry: `${q.Hes} hungry. Tap 🍕 Feed.`,
+    bored: `${q.Hes} bored. Tap 🎮 Play.`,
+    ok: `${q.Hes} chillin. Keep the bars up and ${q.he} grows.`,
+    happy: `${q.Hes} hyped! Keep it going.`
   }[m];
-  box.innerHTML = `<p class="pd-k">your Amari · ${MOOD_WORD[m]}</p>
+  const napOk = !(a.napAt && Date.now() - a.napAt < 20 * 60e3);
+  const btn = (k, ico, label, extra) => `<button type="button" class="pa-btn${need === k ? ' need' : ''}${petTray === k ? ' on' : ''}" data-a="${k}"${extra || ''}><i>${ico}</i><b>${label}</b></button>`;
+  box.innerHTML = `<div class="pa-top"><span class="pa-stage">${STAGES[si].name} Amari</span><span class="pd-dust">✦ ${P.dust || 0}</span></div>
     <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Tap Amari">${amariSVG(m)}</button></div>
-    <h3 class="pd-pet-name">${STAGES[si].name} Amari <small>· brain level ${bl}</small></h3>
-    ${nx ? `<div class="pd-grow"><span>🌱 Grows into ${nx.name}</span><div class="pd-bar small"><i style="width:${Math.max(3, Math.round(nx.care * 100))}%;background:#7ee08a"></i></div><small>${nx.care >= 1 && nx.daysLeft ? 'come back ' + nx.daysLeft + (nx.daysLeft > 1 ? ' more days' : ' more day') : Math.round(nx.care * 100) + '%'}</small></div>` : '<p class="pd-grow-done">★ All grown up. Keep ' + q.him + ' happy.</p>'}
-    ${meter('Energy', '⚡', a.energy, a.energy < 25 ? '#ff6b5e' : a.energy < 50 ? '#e8b33a' : '#5eead4')}
-    ${meter('Fun', '☺', a.fun, a.fun < 30 ? '#ff6b5e' : '#ff6bd5')}
-    ${meter('Brain', '🧠', bp, '#b892ff', 'lvl ' + bl)}
-    ${a.mess ? `<p class="pd-mess">🗑 ${q.His} crib: ${a.mess} piece${a.mess > 1 ? 's' : ''} of trash</p>` : ''}
-    <p class="pd-pet-help">${help}</p>
-    <div class="pd-row"><button type="button" class="pd-btn small" data-p="snack">Feed ${q.him} a fact</button><button type="button" class="pd-btn small" data-p="mission">Play a mission</button>${a.mess ? '<button type="button" class="pd-btn small ghost" data-p="clean">Clean up</button>' : ''}<button type="button" class="pd-btn small ghost" data-p="trick"${tricks.length ? '' : ' disabled'}>Do a move</button></div>
-    <div class="pd-dustrow"><span class="pd-dust">✦ ${P.dust || 0} stardust</span><button type="button" class="pd-btn small" data-p="shop">Shop: dress ${q.him} + the crib ›</button></div>
-    <p class="pd-label">What ${q.he} picked up from you</p>
-    <p class="pd-pet-help">${got.length ? got.map(([, t]) => '<b>' + t + '</b>').join(' · ') : `Nothing yet. Every mission you finish, ${q.he} learns it too.`}</p>
+    <p class="pa-help">${help}</p>
+    <div class="pa-meters">
+      ${meter('Energy', '⚡', a.energy, a.energy < 25 ? '#ff6b5e' : a.energy < 50 ? '#e8b33a' : '#5eead4')}
+      ${meter('Fun', '☺', a.fun, a.fun < 30 ? '#ff6b5e' : '#ff6bd5')}
+      ${meter('Brain', '🧠', bp, '#b892ff', 'lvl ' + bl)}
+      ${nx ? meter('Grows', '🌱', nx.care * 100, '#7ee08a', nx.care >= 1 && nx.daysLeft ? nx.daysLeft + (nx.daysLeft > 1 ? ' days' : ' day') : nx.name) : '<p class="pd-grow-done">★ All grown up</p>'}
+    </div>
+    <div class="pa-bar" role="toolbar" aria-label="Take care of Amari">
+      ${btn('feed', '🍕', 'Feed')}${btn('dress', '👕', 'Dress')}${btn('play', '🎮', 'Play')}${btn('clean', '🧽', 'Clean', a.mess ? ` data-n="${a.mess}"` : '')}${btn('sleep', '💤', 'Sleep')}
+    </div>
+    <div class="pa-tray" aria-live="polite"></div>
     <p class="pd-kind">Your Amari: <button type="button" class="pd-btn small ghost" data-k="boy"${kindNow() !== 'girl' ? ' aria-pressed="true"' : ''}>Boy</button><button type="button" class="pd-btn small ghost" data-k="girl"${kindNow() === 'girl' ? ' aria-pressed="true"' : ''}>Girl</button></p>`;
   box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx('pop'); setKind(b.dataset.k); });
+  const tray = $('.pa-tray', box);
   $('.pd-pet-btn', box).onclick = () => {
     const was = mood(); sfx(was === 'hungry' ? 'growl' : was === 'sleepy' ? 'yawn' : 'happy'); setMood('happy');
     a.fun = Math.min(100, a.fun + 3); save();
     if (!P.badges.hatch) { badge('hatch'); addXP(5, 'crib'); }
-    const pool = got.length && Math.random() < .7 ? got.map(x => x[2]) : ['Ayy, that tickles!', 'You came back to the crib!', 'What are we getting into today?', 'Hehe. Again!', 'Teach me something new and watch what happens.'];
+    const got = learned();
+    const pool = got.length && Math.random() < .6 ? got.map(x => x[2]) : ['Ayy, that tickles!', 'You came back to the crib!', 'What are we getting into today?', 'Hehe. Again!', 'Teach me something new and watch me grow.'];
     petSay(pool[Math.floor(Math.random() * pool.length)]);
   };
-  $('[data-p="snack"]', box).onclick = snack;
-  $('[data-p="mission"]', box).onclick = () => { sfx('pop'); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('lessons'); else { const l = D.getElementById('lessons'); l && l.scrollIntoView({ behavior: 'smooth' }); } };
-  $('[data-p="shop"]', box).onclick = () => { sfx('pop'); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('shop'); else { const s2 = D.getElementById('pd-shop'); s2 && s2.scrollIntoView({ behavior: 'smooth' }); } };
-  const cl = $('[data-p="clean"]', box); if (cl) cl.onclick = () => { cleanOne(); petSay(amariNow().mess ? 'Better. Keep going!' : 'Ahh, clean crib. Thank you!'); };
-  $('[data-p="trick"]', box).onclick = () => {
-    const k = tricks[Math.floor(Math.random() * tricks.length)];
-    const lines = { fake: 'Sniff sniff… that link smells like a scam!', chef: 'Who, what, details, limits. Chef’s kiss.', robot: 'Bird flies! Penguin… nope!', hunt: 'Beep! That fact is made up!' };
-    sfx('happy'); setMood('happy'); petSay(lines[k]);
+  const go = k => {
+    sfx('pop');
+    if (k === 'dress') { petTray = null; if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('shop'); else { const s2 = D.getElementById('pd-shop'); s2 && s2.scrollIntoView({ behavior: 'smooth' }); } return; }
+    if (k === 'clean') { petTray = null; if (cleanOne()) petSay(amariNow().mess ? 'Better. Keep going!' : 'Ahh, clean crib. Thank you!'); else petSay('Crib’s already spotless!'); return; }
+    if (k === 'sleep') {
+      petTray = null;
+      if (a.energy >= 85) { petSay('I’m not tired! Let’s do something.'); return; }
+      if (!napOk) { petSay('Just napped. Feed me or let’s play.'); return; }
+      a.napAt = Date.now(); save(); sfx('yawn'); box.classList.add('pa-night');
+      const b2 = $('.pd-pet-btn', box); if (b2) b2.innerHTML = amariSVG('sleepy');
+      setTimeout(() => { a.energy = Math.min(100, a.energy + 35); save(); gameEv('clean', 'right'); box.classList.remove('pa-night'); renderPet(); petSay('Ahh, good nap. I feel brand new!'); }, 5000);
+      return;
+    }
+    petTray = petTray === k ? null : k; renderPet();
   };
+  box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => go(b.dataset.a));
+  if (petTray === 'feed') {
+    tray.innerHTML = `<p class="pa-tt">Pick a snack</p><div class="pa-foods">${FOODS.map(([k, e, n]) => `<button type="button" class="pa-food" data-f="${k}"><i>${e}</i><small>${n}</small></button>`).join('')}</div>`;
+    tray.querySelectorAll('[data-f]').forEach(f => f.onclick = () => {
+      const food = FOODS.find(x => x[0] === f.dataset.f), [qq, ans, why] = SNACKS[Math.floor(Math.random() * SNACKS.length)];
+      sfx('pop');
+      tray.innerHTML = `<p class="pa-tt">${food[1]} Amari only eats the truth. True or cap?</p><p class="pa-q">“${esc(qq)}”</p><div class="pa-tf"><button type="button" class="pd-btn" data-s="1">True</button><button type="button" class="pd-btn ghost" data-s="0">Cap</button></div>`;
+      tray.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
+        const right = (x.dataset.s === '1') === ans;
+        const fly = D.createElement('div'); fly.className = 'pa-fly'; fly.textContent = food[1]; box.appendChild(fly); setTimeout(() => fly.remove(), 900);
+        if (right) { sfx('right'); a.energy = Math.min(100, a.energy + 25); save(); addXP(5, 'snack'); gameEv('snack', 'right'); petTray = null; renderPet(); setMood('happy'); petSay('Nom nom! ' + why); }
+        else { sfx('wrong'); a.energy = Math.min(100, a.energy + 5); save(); petTray = null; renderPet(); petSay((ans ? 'That was true! ' : 'Bleh, that was cap! ') + why); }
+      });
+    });
+  } else if (petTray === 'play') {
+    tray.innerHTML = `<p class="pa-tt">Pick a game</p><div class="pa-games">${GAMES.map(g => `<button type="button" class="pa-game" data-g="${g.k}" style="--c:${g.c}"><i>${g.icon}</i><small>${esc(g.t)}</small></button>`).join('')}</div>`;
+    tray.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => {
+      const g = GAMES.find(x => x.k === gb.dataset.g); sfx('pop');
+      tray.innerHTML = `<div class="pa-gtop"><button type="button" class="pd-btn small ghost pa-x">‹ Back to Amari</button><b>${esc(g.t)}</b></div><div class="pd-goal" data-goal="${g.k}">${goalBar(g.k)}</div><div class="pd-play"></div>`;
+      $('.pa-x', tray).onclick = () => { petTray = null; renderPet(); };
+      runGame(g.k, $('.pd-play', tray)); scrollIntoViewSafe(tray);
+    });
+  }
   if (missed && !renderPet.greeted) { renderPet.greeted = true; setTimeout(() => petSay(a.mess ? 'You’re back! I missed you. My crib got kinda messy though…' : 'You’re back! I missed you. What are we getting into?'), 400); }
   amariChanged();
 }
