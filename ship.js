@@ -1081,7 +1081,7 @@ const talk = { on: false, level: null, queue: [], done: null, timer: 0, audio: n
 function say(ids, done) {
   stopTalk(); talk.queue = ids.slice(); talk.done = done || null; ids.forEach(loadVoice); nextLine();
 }
-function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { const a = talk.audio; talk.audio = null; try { a.el && a.el.pause(); } catch (e) { } duck(false); } talk.typed = false; }
+function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { const a = talk.audio; talk.audio = null; try { a.src && a.src.stop(); } catch (e) { } try { a.el && a.el.pause(); } catch (e) { } duck(false); } talk.typed = false; }
 function nextLine() {
   stopTalk();
   const id = talk.queue.shift();
@@ -1115,19 +1115,26 @@ if (vEl) ['pointerdown', 'touchend', 'keydown', 'click'].forEach(ev => D.addEven
   if (vUnlocked || talk.audio) return;
   try { vEl.src = SILENT; const p = vEl.play(); if (p && p.then) p.then(() => { vUnlocked = true; }).catch(() => { }); else vUnlocked = true; } catch (e) { }
 }, { passive: true, capture: true }));
-const vPre = {};
-function loadVoice(id) { // warm the browser cache so the line starts right away
-  if (!VOICE.has(id) || vPre[id]) return; vPre[id] = 1;
-  try { fetch(VOICE.dir + 'amari-' + id + VOICE.ext).catch(() => { delete vPre[id]; }); } catch (e) { }
+const vbuf = {};
+function loadVoice(id) { // fetch + decode ahead so the line starts right away
+  const V = W.AMARI_VOICE, c = V && V.audio && V.audio();
+  if (!c || !VOICE.has(id)) return null;
+  if (!vbuf[id]) {
+    vbuf[id] = fetch(VOICE.dir + 'amari-' + id + VOICE.ext, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((res, rej) => { const p = c.decodeAudioData(b, res, rej); if (p && p.then) p.then(res, rej); }));
+    vbuf[id].catch(e => { vLog.err = 'decode: ' + (e && (e.message || e.name)); delete vbuf[id]; });
+  }
+  return vbuf[id];
 }
-const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.8);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
-const vLog = { last: '-', err: '-' };
+const BUILD = 'ship-18';
+const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
+const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
   if (!VDBG) return;
-  const V = W.AMARI_VOICE, c = V && V.audio && V.audio(), S = W.OTAI_SOUND && W.OTAI_SOUND.state ? W.OTAI_SOUND.state() : {};
-  VDBG.textContent = 'voice unlocked: ' + vUnlocked + '\nvoice el: ' + (vEl ? (vEl.paused ? 'paused' : 'playing') + ' t=' + (vEl.currentTime || 0).toFixed(1) + ' ready=' + vEl.readyState : 'none') +
-    '\nlast line: ' + vLog.last + '\nlast error: ' + vLog.err + '\nbabble ctx: ' + (c ? c.state : 'none') + '  muted: ' + (V && V.muted ? V.muted() : '?') +
-    '\nsound mode: ' + S.mode + '  ctx: ' + S.ctx + '  started: ' + S.started + '\naudioSession: ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a');
+  const V = W.AMARI_VOICE, c = V && V.audio ? V.audio() : null, S = W.OTAI_SOUND && W.OTAI_SOUND.state ? W.OTAI_SOUND.state() : {};
+  VDBG.textContent = 'build: ' + BUILD + '  lines: ' + VOICE.lines.length + '\nvoice via: ' + vLog.mode + '\nlast line: ' + vLog.last + '\nlast error: ' + vLog.err +
+    '\nelement: unlocked=' + vUnlocked + ' ' + (vEl ? (vEl.paused ? 'paused' : 'playing') + ' ready=' + vEl.readyState : 'none') +
+    '\naudio: ' + (c ? c.state : 'none') + '  muted: ' + (V && V.muted ? V.muted() : '?') + '  sound: ' + S.mode + '\naudioSession: ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a');
 }
 if (VDBG) setInterval(vDebug, 500);
 function voiceGone(tok) { // the recording failed: let the line finish like a typed one
@@ -1138,9 +1145,30 @@ function duck(on) { if (W.OTAI_SOUND && W.OTAI_SOUND.duck) W.OTAI_SOUND.duck(on)
 function playVoice(id) {
   const V = W.AMARI_VOICE;
   vLog.last = id;
-  if (!vEl) { vLog.err = 'no audio element'; return; }
   if (V && V.muted && V.muted()) { vLog.err = 'muted'; return; }
-  const tok = { el: vEl }; talk.audio = tok;
+  const c = V && V.audio && V.audio();
+  const tok = {}; talk.audio = tok;
+  // first choice: the same audio the music plays through (it already works on the phone)
+  const p = c && loadVoice(id);
+  if (p) {
+    p.then(buf => {
+      if (talk.audio !== tok) return;
+      if (c.state !== 'running' && c.resume) c.resume().catch(() => { });
+      const src = c.createBufferSource(), an = c.createAnalyser(), g = c.createGain();
+      src.buffer = buf; an.fftSize = 512; g.gain.value = 1.2; src.connect(an); an.connect(g); g.connect(c.destination);
+      tok.src = src; vLog.mode = 'webaudio ' + c.state; duck(true);
+      const data = new Uint8Array(an.fftSize);
+      const read = () => { if (talk.audio !== tok) return; an.getByteTimeDomainData(data); let s2 = 0; for (let k = 0; k < data.length; k++) { const v = (data[k] - 128) / 128; s2 += v * v; } talk.level = clamp(Math.sqrt(s2 / data.length) * 5, 0, 1); requestAnimationFrame(read); };
+      src.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
+      src.start(); read();
+    }).catch(() => { if (talk.audio === tok) playEl(id, tok); });
+    return;
+  }
+  playEl(id, tok);
+}
+function playEl(id, tok) { // backup: a plain audio element
+  if (!vEl) { vLog.err = 'no audio at all'; voiceGone(tok); return; }
+  tok.el = vEl; vLog.mode = 'element';
   vEl.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
   vEl.onerror = () => { vLog.err = 'load error ' + (vEl.error ? vEl.error.code : ''); voiceGone(tok); };
   try {
