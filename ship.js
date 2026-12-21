@@ -716,6 +716,7 @@ function landInside(fromLight) {
   setTimeout(() => { G.wave = 2.4; say(['intro-1', 'intro-2', 'intro-3'], () => showHint()); }, reduced ? 200 : 1100);
   setTimeout(() => { if (G.aTarget.distanceTo(new THREE.Vector3(0, 0, 2.3)) < .1) G.aTarget.set(-1.25, 0, 3.0); }, reduced ? 3000 : 5200);
   ui.dock.hidden = false; if (ui.nw) ui.nw.hidden = false;
+  if (/[?&]beat=/.test(location.search)) setTimeout(() => { stopTalk(); goStation('holo'); }, reduced ? 300 : 1600); // a friend's challenge link opens the Play deck
 }
 function showHint() { if (!ui.hint) return; ui.hint.hidden = false; setTimeout(() => ui.hint.hidden = true, 6000); }
 const tmpV = () => new THREE.Vector3();

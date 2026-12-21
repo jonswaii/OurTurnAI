@@ -173,11 +173,33 @@ function scrollIntoViewSafe(el) {
   else { const r = el.getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight * .6) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function setBest(k, score) { if (P.best[k] == null || score > P.best[k]) { P.best[k] = score; save(); } }
-function finishScreen(box, k, title, line, again) {
-  box.innerHTML = `<div class="pd-done"><p class="pd-k">done</p><h3>${esc(title)}</h3><p>${esc(line)}</p>
-    <div class="pd-row"><button type="button" class="pd-btn" data-a="again">Play again</button><button type="button" class="pd-btn ghost pd-back">Back to the deck</button></div></div>`;
+function finishScreen(box, k, title, line, again, score) {
+  const beat = BEAT && BEAT.k === k ? (score != null && score > BEAT.s ? 'You beat your friend’s ' + BEAT.s + '! Send it back.' : score === BEAT.s ? 'Tied with your friend. Run it back?' : score != null ? 'Your friend still has you at ' + BEAT.s + '. Run it back.' : '') : '';
+  box.innerHTML = `<div class="pd-done"><p class="pd-k">done</p><h3>${esc(title)}</h3><p>${esc(line)}</p>${beat ? `<p class="pd-beat-res">${esc(beat)}</p>` : ''}
+    <div class="pd-row">${score != null ? '<button type="button" class="pd-btn" data-a="dare">Challenge a friend</button>' : ''}<button type="button" class="pd-btn${score != null ? ' ghost' : ''}" data-a="again">Play again</button><button type="button" class="pd-btn ghost pd-back">Back to the deck</button></div><p class="pd-note pd-dare-note"></p></div>`;
   $('[data-a="again"]', box).onclick = again;
+  const d = $('[data-a="dare"]', box); if (d) d.onclick = () => dare(k, score, $('.pd-dare-note', box));
 }
+/* beat my score: a link with only the game and the score in it. No names, nothing about the player. */
+const BEAT = (() => { const m = location.search.match(/[?&]beat=(fake|hunt|chef)\.(\d{1,2})\b/); return m ? { k: m[1], s: +m[2] } : null; })();
+async function dare(k, score, note) {
+  const g = GAMES.find(x => x.k === k), url = location.origin + '/?beat=' + k + '.' + score + '#play';
+  const text = 'I got ' + score + ' on ' + g.t + ' on Our Turn AI. Bet you can’t beat it.';
+  try { if (navigator.share) { await navigator.share({ title: 'Beat my score', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); note.textContent = 'Link copied. Paste it to your friend.'; sfx('pop'); }
+  catch (e) { note.textContent = 'Send your friend this link: ' + url; }
+}
+function beatBanner() {
+  const ui = W.__pd; if (!ui || !BEAT) return;
+  const g = GAMES.find(x => x.k === BEAT.k); if (!g) return;
+  const max = { fake: 6, hunt: 5, chef: 3 }[BEAT.k];
+  const b = D.createElement('div'); b.className = 'pd-beat'; b.style.setProperty('--c', g.c);
+  b.innerHTML = `<b>A friend challenged you.</b> They got ${BEAT.s} out of ${max} on ${esc(g.t)}. Can you beat it? <button type="button" class="pd-btn small">Play ${esc(g.t)} ›</button>`;
+  $('button', b).onclick = () => openGame(BEAT.k);
+  ui.card.parentNode.insertBefore(b, ui.card);
+  if (!H_SHIP()) setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+}
+const H_SHIP = () => D.documentElement.classList.contains('ship-on');
 // Amari's line inside a game: typed out with his babble voice
 function amariLine(el, text) {
   el.textContent = '';
@@ -204,7 +226,7 @@ function gameFake(box) {
     if (i >= rounds.length) {
       setBest('fake', score + '/6'); addXP(20, 'fake');
       if (score >= 5) { badge('fake'); P.tricks.fake = 1; save(); }
-      return finishScreen(box, 'fake', score + ' out of 6', score >= 5 ? 'Scam sniffer. Nobody’s playing you. Teach the 60-second check to somebody today.' : 'Run it back. Look for rush, secrets, money and weird links.', () => gameFake(box));
+      return finishScreen(box, 'fake', score + ' out of 6', score >= 5 ? 'Scam sniffer. Nobody’s playing you. Teach the 60-second check to somebody today.' : 'Run it back. Look for rush, secrets, money and weird links.', () => gameFake(box), score);
     }
     const r = rounds[i];
     box.innerHTML = `<p class="pd-k">round ${i + 1} of 6 · score ${score}</p>
@@ -271,7 +293,7 @@ function gameChef(box, ri = 0) {
       nx.onclick = () => {
         V() && V().stop();
         if (ri < 2) gameChef(box, ri + 1);
-        else { setBest('chef', '3/3'); addXP(20, 'chef'); badge('chef'); P.tricks.chef = 1; save(); finishScreen(box, 'chef', 'Head chef', 'Who it’s for, what you want back, the details, the limits. That’s every strong prompt, for any AI.', () => gameChef(box, 0)); }
+        else { setBest('chef', '3/3'); addXP(20, 'chef'); badge('chef'); P.tricks.chef = 1; save(); finishScreen(box, 'chef', 'Head chef', 'Who it’s for, what you want back, the details, the limits. That’s every strong prompt, for any AI.', () => gameChef(box, 0), 3); }
       };
       q.after(nx);
     }
@@ -377,7 +399,7 @@ function gameHunt(box) {
     if (i >= rounds.length) {
       setBest('hunt', score + '/5'); addXP(20, 'hunt');
       if (score >= 4) { badge('hunt'); P.tricks.hunt = 1; save(); }
-      return finishScreen(box, 'hunt', score + ' out of 5', score >= 4 ? 'Lie detector. AI makes stuff up and says it with a straight face. You don’t fall for it.' : 'AI says made-up stuff like it’s facts. Run it back and trust your gut, then check.', () => gameHunt(box));
+      return finishScreen(box, 'hunt', score + ' out of 5', score >= 4 ? 'Lie detector. AI makes stuff up and says it with a straight face. You don’t fall for it.' : 'AI says made-up stuff like it’s facts. Run it back and trust your gut, then check.', () => gameHunt(box), score);
     }
     const [facts, lie, truth] = rounds[i]; const order = shuffle([0, 1, 2]);
     box.innerHTML = `<p class="pd-k">round ${i + 1} of 5 · caught ${score}</p>
@@ -526,7 +548,7 @@ if (sec) {
     card: $('#pd-card'), pet: $('#pd-pet'), games: $('#pd-games'), main: $('#pd-main'), stage: $('#pd-stage')
   };
   W.__pd = ui;
-  renderCard(); renderPet(); renderGames();
+  renderCard(); renderPet(); renderGames(); beatBanner();
 }
 
 W.OTAI_PLAY = { addXP, open: openGame, level, progress: P };
