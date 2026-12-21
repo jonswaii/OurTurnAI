@@ -397,6 +397,11 @@ html.ship-on body{overflow:hidden}
 #ship{position:fixed;inset:0;z-index:900;background:#020208;color:#f5efe6;font-family:var(--body);-webkit-tap-highlight-color:transparent;overflow:hidden;touch-action:none}
 #ship button{font:inherit;-webkit-appearance:none;appearance:none;cursor:pointer}
 #ship-gl{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#ship-door{position:absolute;inset:0;z-index:4;pointer-events:none;display:flex}
+#ship-door i{flex:1;background:linear-gradient(90deg,#1c0f33,#2a1650);transition:transform .36s cubic-bezier(.7,0,.3,1)}
+#ship-door i:first-child{transform:translateX(-101%);border-right:2px solid #e8b33a}
+#ship-door i:last-child{transform:translateX(101%);border-left:2px solid #e8b33a;background:linear-gradient(270deg,#1c0f33,#2a1650)}
+#ship-door.shut i{transform:none}
 #ship-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(70% 60% at 50% 45%,#ffffff 0%,#f1fffc 45%,#c8fbf2 80%,#9ff5e8 100%);z-index:3}
 #ship-load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:4;background:#020208}
 #ship-load[hidden]{display:none}
@@ -720,6 +725,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 <div id="ship" hidden>
   <canvas id="ship-gl" aria-hidden="true"></canvas>
   <div id="ship-flash" aria-hidden="true"></div>
+  <div id="ship-door" aria-hidden="true"><i></i><i></i></div>
   <div id="ship-load"><span class="dot"></span><p>Ship incoming…</p></div>
   <div class="ship-top">
     <span class="ship-logo">Our Turn <b>AI.</b></span>
@@ -1641,7 +1647,7 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 <script type="module" src="play.js?v=9"></script>
 <script type="module" src="sound.js?v=3"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
-<script type="module" src="ship.js?v=10"></script>
+<script type="module" src="ship.js?v=11"></script>
 
 </body>
 </html>
