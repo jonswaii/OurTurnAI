@@ -73,7 +73,8 @@ const BADGES = {
   hunt: ['Lie detector', 'Caught 4 made-up facts', '#b892ff'],
   mission: ['Mechanic', 'Fixed a ship system with a mission', '#5eead4'],
   captain: ['Captain material', 'Reached level 7', '#e8b33a'],
-  tamer: ['Critter whisperer', 'Got the stowaway to pick 5 out of 5', '#2fd2b0']
+  tamer: ['Critter whisperer', 'Got the stowaway to pick 5 out of 5', '#2fd2b0'],
+  builder: ['Builder', 'Built something real in a Builder mission', '#ffd23f']
 };
 const TRICKS = { fake: 'Scam sniff', chef: 'Recipe flip', robot: 'Sky sort', hunt: 'Lie detect' };
 const GEAR = [['shades', 'Shades', 2], ['phones', 'Headphones', 3], ['chain', 'Gold chain', 4], ['crown', 'Crown', 6]];

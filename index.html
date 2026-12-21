@@ -754,6 +754,23 @@ html.ship-on #otai-hud[hidden]{display:none}
 .vs-stick{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;font-size:1.3rem;pointer-events:none}
 .vs-gifts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:180px;overflow:auto}
 .pd-crew-list .pd-visit{grid-column:3;grid-row:2;min-height:32px;font-size:.75rem;justify-self:end}
+
+.builder{background:#160b26;color:#f6efdf;padding:64px 0}
+.bd{margin:0 0 12px;border-radius:18px;border:2px solid rgba(255,210,63,.5);background:rgba(255,255,255,.03);overflow:hidden}
+.bd.done{border-color:#2fd27a}
+.bd summary{display:flex;gap:12px;align-items:center;padding:14px 16px;cursor:pointer;list-style:none}
+.bd summary::-webkit-details-marker{display:none}
+.bd summary b{display:block;font-size:1.1rem}.bd summary small{opacity:.75}
+.bd-n{flex:0 0 42px;height:42px;border-radius:12px;background:#ffd23f;color:#160b26;font-weight:900;display:grid;place-items:center}
+.bd-why{margin:0 16px 8px;opacity:.85}
+.bd-steps{margin:0;padding:0 16px 8px 36px}
+.bd-steps li{margin:0 0 12px}.bd-steps li.on b{text-decoration:line-through;opacity:.7}
+.bd-steps label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.bd-steps input{margin-top:4px;width:18px;height:18px;flex:0 0 18px}
+.bd-steps em{font-style:normal;font-size:.7rem;padding:2px 8px;border-radius:99px;background:#ff6b5e;color:#160b26;font-weight:800;white-space:nowrap}
+.bd-steps p{margin:4px 0 0 26px;opacity:.85;font-size:.92rem}.bd-steps a{color:#5eead4}
+.bd-prompt{margin:6px 0 0 26px;padding:10px;border-radius:12px;background:#070a1c;display:grid;gap:8px}.bd-prompt code{white-space:pre-wrap;font-size:.82rem;color:#ffe0a3}
+.bd .pd-btn{margin:0 16px 16px}.bd-done{margin:0 16px 16px;color:#2fd27a;font-weight:800}
+#ship-panel-body .builder{padding:24px 0}
 </style>
 <script>
 /* Decide before first paint whether the 3D ship takes over the screen.
@@ -977,7 +994,7 @@ html.ship-on #otai-hud[hidden]{display:none}
           <p class="kicker">play deck · games · your Amari ↓</p>
           <h2 id="play-title">Play<br>deck<span class="gold">.</span></h2>
         </div>
-        <p>Four games that show you how AI really works, and an Amari who levels up with you: new drip, a nicer crib, and he picks up everything you learn. No account.</p>
+        <p>Six games that show you how AI really works, and an Amari who lives on the ship: keep his energy, fun and brain up, earn stardust, dress him and fix up his crib. No account.</p>
       </div>
       <div class="pd-card" id="pd-card"></div>
       <div class="pd-main" id="pd-main">
@@ -1102,6 +1119,17 @@ html.ship-on #otai-hud[hidden]{display:none}
       </div>
 
       <div id="lesson-list"></div>
+    </div>
+  </section>
+
+  <!-- BUILDER MISSIONS (life.js) -->
+  <section class="builder" id="builder">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">door 3 · builder missions</p><h2>Build it<br>for real<span class="gold">.</span></h2></div>
+        <p>The ship’s fixed. Now build your own: a real website, a real name for it, a real voice, a real little store, with the same tools we used to build this ship. Tick each step as you go.</p>
+      </div>
+      <div id="builder-list"></div>
     </div>
   </section>
 
@@ -1701,11 +1729,11 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=4"></script>
 <script type="module" src="amari-chat.js?v=6"></script>
-<script type="module" src="play.js?v=12"></script>
-<script type="module" src="life.js?v=4"></script>
+<script type="module" src="play.js?v=13"></script>
+<script type="module" src="life.js?v=5"></script>
 <script type="module" src="sound.js?v=4"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
-<script type="module" src="ship.js?v=21"></script>
+<script type="module" src="ship.js?v=22"></script>
 
 </body>
 </html>

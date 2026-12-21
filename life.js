@@ -226,6 +226,67 @@ D.addEventListener('click', async e => {
   W.open(url, '_blank', 'noopener') || (location.href = url);
 }, true);
 
+
+/* ---------------------------------------------------------------- Builder missions: real things, built for real
+   Step by step, with the real tools. Plain links, no tracking. Anything that needs an account or money says so,
+   because those sites are for 13+ (GitHub) or 18+ (buying a domain, ElevenLabs, Stripe). */
+const BUILDS = [
+  { t: 'Build your first website', tools: 'Claude + GitHub', why: 'Every business, artist and team needs a home online. You can build one in an afternoon, free.',
+    steps: [
+      ['Pick what it’s about', 'One thing you love: your art, your team, your pet, your neighborhood. Keep it to one page.'],
+      ['Have Claude write it', 'Go to claude.ai with a grown-up and paste the prompt below. Fill in the brackets.', 'Make me a one-page website about [my thing]. Use one HTML file with the styling inside it. Make it feel [colors and vibe]. Explain each part in simple words so I can change it myself.'],
+      ['Open it on your computer', 'Copy the code into a file called index.html and double-click it. It opens in your browser. Now change one thing yourself: a color or a sentence.'],
+      ['Put it on GitHub', 'GitHub is free, and you need to be 13 to have an account, so a grown-up can make it if you’re younger. Make a new repository and upload index.html.', '', 'grown-up if under 13'],
+      ['Make it live', 'In the repository go to Settings, then Pages, pick “Deploy from a branch” and choose main. In a minute your site is live at yourname.github.io/your-repo.'],
+      ['Check it on a phone', 'Open it on a phone. If anything looks off, ask Claude to fix it and upload the new file.', 'My website looks off on a phone: [what looks wrong]. Here is my code: [paste it]. Fix it and tell me what you changed.']
+    ] },
+  { t: 'Give it a real name', tools: 'Porkbun', why: 'A real domain like yourname.com makes it look legit. It’s the same thing Our Turn AI did.',
+    steps: [
+      ['Brainstorm names with Claude', 'Short, easy to spell, easy to say out loud.', 'Give me 10 short website names for [what my site is about]. Easy to spell, easy to say, no numbers or dashes.'],
+      ['Check what’s free', 'Search your favorites at porkbun.com. Prices change, so look at the yearly price and the renewal price, not just the first year.'],
+      ['A grown-up buys it', 'Buying a domain takes a card and an adult account. Usually it’s a yearly fee, so put a reminder on the calendar.', '', 'grown-up buys it'],
+      ['Point it at your site', 'In Porkbun, open DNS for your domain. Ask Claude for the exact records for GitHub Pages, and check them against GitHub’s own help page.', 'Walk me step by step through pointing my Porkbun domain [name] at my GitHub Pages site [address]. Tell me exactly which DNS records to add.'],
+      ['Turn on the lock', 'In GitHub, Settings, Pages, type your domain in “Custom domain”. When it lets you, tick “Enforce HTTPS”. It can take up to a day.']
+    ] },
+  { t: 'Give it a voice', tools: 'Claude + ElevenLabs', why: 'AI voices are everywhere now. Making one yourself shows you how they work, and how they can fool people.',
+    steps: [
+      ['Write a welcome', 'Two or three sentences that welcome people to your site. Write it with Claude, then make it sound like you.', 'Help me write a 3-sentence welcome for my website about [my thing]. Make it sound like a real [age] year old, not a robot.'],
+      ['Make the audio', 'ElevenLabs accounts are for adults, so do this with a grown-up at elevenlabs.io. Pick a voice from their library, paste your welcome, download the MP3.', '', 'grown-up’s account'],
+      ['The rule about voices', 'Never copy somebody’s voice without them saying yes. Not a friend, not a celebrity, not a parent. That’s how voice scams work.'],
+      ['Put it on your site', 'Upload the MP3 to your GitHub repository, then ask Claude to add a play button.', 'Add a nice play button to my page that plays welcome.mp3 when you tap it. Here is my code: [paste it].']
+    ] },
+  { t: 'Open a little store', tools: 'Claude + Stripe', why: 'Real money comes from real people paying for something real. Start small and keep it honest.',
+    steps: [
+      ['Pick one real thing', 'Something you can actually make or do: stickers, drawings, a service for neighbors. Not a get-rich scheme.'],
+      ['Price it for real', 'Add up what it costs you, then decide a fair price.', 'Help me price [my thing]. It costs me [costs] to make and takes [time]. What’s a fair price for people in my neighborhood? Show your math.'],
+      ['Write the product page', 'Have Claude draft it, then rewrite it in your own words so it sounds like you.'],
+      ['A grown-up sets up payments', 'Stripe accounts are for adults. A grown-up makes a Payment Link at stripe.com and you add a Buy button that opens it.', '', 'grown-up runs the money'],
+      ['Store rules', 'Only sell what you can deliver. Keep your grown-up in every sale. Write down every sale and every cost.'],
+      ['Get your first customer', 'Somebody you know. Deliver it, then ask them what to make better.']
+    ] }
+];
+const LINKS = { 'claude.ai': 'https://claude.ai', 'GitHub': 'https://github.com', 'porkbun.com': 'https://porkbun.com', 'elevenlabs.io': 'https://elevenlabs.io', 'stripe.com': 'https://stripe.com' };
+function linkify(t) { let h = esc(t); Object.entries(LINKS).forEach(([k, u]) => { h = h.replace(k, `<a href="${u}" target="_blank" rel="noopener noreferrer">${k}</a>`); }); return h; }
+function renderBuilder() {
+  const box = D.getElementById('builder-list'); if (!box || !PL()) return;
+  const p = P(); p.build = p.build || {};
+  box.innerHTML = BUILDS.map((b, i) => {
+    const st = p.build['b' + i] || { s: [] }, done = b.steps.filter((_, j) => st.s[j]).length, all = done === b.steps.length;
+    return `<details class="bd${st.done ? ' done' : ''}"${i === 0 ? ' open' : ''}><summary><span class="bd-n">B${i + 1}</span><span><b>${esc(b.t)}</b><small>${esc(b.tools)} · ${st.done ? '✓ built' : done + ' of ' + b.steps.length + ' steps'}</small></span></summary>
+      <p class="bd-why">${esc(b.why)}</p>
+      <ol class="bd-steps">${b.steps.map(([h, d, prompt, adult], j) => `<li class="${st.s[j] ? 'on' : ''}"><label><input type="checkbox" data-b="${i}" data-j="${j}"${st.s[j] ? ' checked' : ''}><b>${esc(h)}</b>${adult ? ` <em>${esc(adult)}</em>` : ''}</label><p>${linkify(d)}</p>${prompt ? `<div class="bd-prompt"><code>${esc(prompt)}</code><button type="button" class="pd-g" data-copy="${i}-${j}">Copy prompt</button></div>` : ''}</li>`).join('')}</ol>
+      ${st.done ? '<p class="bd-done">✓ Built. Show somebody, then teach them how.</p>' : `<button type="button" class="pd-btn" data-built="${i}"${all ? '' : ' disabled'}>${all ? 'I built it! ✦ 100' : 'Tick every step to finish'}</button>`}
+    </details>`;
+  }).join('') + '<p class="pd-note">★ Builder missions will be part of the full ship. Right now they’re open to everybody. Links go straight to each site, no tracking.</p>';
+  box.querySelectorAll('input[data-b]').forEach(c => c.onchange = () => { const k = 'b' + c.dataset.b; p.build[k] = p.build[k] || { s: [] }; p.build[k].s[+c.dataset.j] = c.checked; PL().save(); sfx('pop'); const open = [...box.querySelectorAll('details')].map(d => d.open); renderBuilder(); box.querySelectorAll('details').forEach((d, i) => d.open = open[i]); });
+  box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.copy.split('-').map(Number); try { navigator.clipboard.writeText(BUILDS[i].steps[j][2]); } catch (e) { } b.textContent = 'Copied'; sfx('pop'); });
+  box.querySelectorAll('[data-built]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.built, k = 'b' + i; if (locked(true)) { PL().toast('Builder missions are part of the full ship.', '#b892ff'); return; }
+    if (p.build[k].done) return; p.build[k].done = 1; PL().save();
+    sfx('fanfare'); PL().toast('You built it for real! +100 ✦', '#ffd23f'); dust(100); grow(25, 15, 10); PL().addXP(60, 'build'); PL().badge('builder'); renderBuilder();
+  });
+}
+
 /* ---------------------------------------------------------------- the meters on screen while you're on the ship */
 let hud = null;
 function drawHud() {
@@ -268,10 +329,10 @@ function boot() {
   if (!PL()) return setTimeout(boot, 200);
   PL().lookNow();
   if (!wireLessons()) setTimeout(wireLessons, 600);
-  renderShop(); drawHud(); daily(); drawFull(); checkFull();
+  renderShop(); drawHud(); daily(); drawFull(); checkFull(); renderBuilder();
   D.addEventListener('otai:amari', () => { drawHud(); });
   D.addEventListener('otai:restored', () => { P().full = false; renderShop(); refreshBanners(); drawFull(); checkFull(); });
 }
 boot();
 
-W.OTAI_LIFE = { banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
+W.OTAI_LIFE = { renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };

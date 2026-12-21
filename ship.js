@@ -68,6 +68,7 @@ const ST = {}; STATIONS.forEach(s => ST[s.key] = s);
 STATIONS.forEach(s => s.room = 'bridge');
 ST.holo = { key: 'holo', label: 'PLAY DECK', title: 'Play deck', el: '#play', center: true, room: 'arcade' };
 ST.plan = { key: 'plan', title: 'Amari’s 3-question plan', el: '#teacher', panelOnly: true };
+ST.builder = { key: 'builder', title: 'Builder missions', el: '#builder', panelOnly: true, room: 'bridge' };
 [['g-fake', 'fake', 'Real or Fake?'], ['g-chef', 'chef', 'Prompt Chef'], ['g-robot', 'robot', 'Train the Robot'], ['g-hunt', 'hunt', 'Hallucination Hunt']].forEach(([key, game, title]) => ST[key] = { key, game, title, el: '#play', room: 'arcade' });
 ST.pet = { key: 'pet', title: 'Your Amari', el: '#pd-pet', center: true, room: 'crib' };
 ST.crew = { key: 'crew', title: 'Your crew', el: '#pd-crew', center: true, room: 'crew' };
@@ -76,12 +77,12 @@ ST.couch = { key: 'couch', title: 'Talk to Amari', chat: true, room: 'crib' };
 ST.shop = { key: 'shop', title: 'Amari’s shop', el: '#pd-shop', room: 'crib' };
 /* the ship is split into rooms you move between with the bar at the bottom */
 const ROOMS = [
-  { k: 'bridge', t: 'Bridge', c: '#e8b33a', sub: ['tutor', 'lessons', 'safety', 'manifesto', 'join', 'full'] },
+  { k: 'bridge', t: 'Bridge', c: '#e8b33a', sub: ['tutor', 'lessons', 'builder', 'safety', 'manifesto', 'join', 'full'] },
   { k: 'crib', t: 'Amari’s crib', c: '#ffb36b', sub: ['pet', 'shop', 'couch', 'critter'] },
   { k: 'arcade', t: 'Arcade', c: '#5eead4', sub: ['g-fake', 'g-chef', 'g-robot', 'g-hunt', 'holo'] },
   { k: 'crew', t: 'Crew deck', c: '#e8b33a', sub: ['crew'] }
 ];
-const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', shop: 'Shop', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
+const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', shop: 'Shop', builder: 'Builder missions', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
 let room = 'bridge';
 const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
