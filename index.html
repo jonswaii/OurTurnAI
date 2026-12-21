@@ -741,6 +741,13 @@ html.ship-on #otai-hud[hidden]{display:none}
 .sh-item b{font-size:.82rem}.sh-item small{font-size:.72rem;color:#ffd76a}.sh-item.own small{color:#cfc6e8}.sh-item.on{border-color:#5eead4;background:rgba(94,234,212,.12)}.sh-item.on small{color:#5eead4}
 .sh-item em{position:absolute;top:4px;right:6px;font-style:normal;font-size:.6rem;color:#b892ff}
 .sh-sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.4)}.sh-ic{font-style:normal;font-size:1.4rem;line-height:34px;height:34px}
+
+.fu-box{margin:12px 0;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(232,179,58,.45);text-align:left}
+.fu-box summary{cursor:pointer;font-weight:800}
+.fu-box .pd-input{display:block;width:100%;max-width:none;text-align:left;margin:8px 0;box-sizing:border-box}
+.fu-box textarea.pd-input{resize:vertical;min-height:90px;font:inherit}
+.fu-box input.pd-input{background:#070a1c!important;color:#fff!important;border:2px solid rgba(246,239,223,.3)!important}
+.fu-on{font-weight:800;color:#2fd27a}.fu-off{opacity:.85}
 </style>
 <script>
 /* Decide before first paint whether the 3D ship takes over the screen.
@@ -1100,9 +1107,12 @@ html.ship-on #otai-hud[hidden]{display:none}
         <h2>Back the build<span class="gold">.</span></h2>
         <p>Everything on the ship right now is free: talking with Amari (15 answers a day), the six missions, the 3-question plan, and the Play deck with its games. The full version is still being built. That's where longer sessions with Amari and the tracks for artists, trades, youth and business will live.</p>
         <p class="full-price">$5.99 <small>a month · early access</small></p>
-        <p><strong>Straight up:</strong> right now your $5.99 backs the build. Nothing extra unlocks on this site yet. When the full version is ready, early backers get it first.</p>
-        <a class="btn btn-solid" id="full-buy" href="https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09" rel="noopener">Back the build · $5.99/mo</a>
-        <p class="fine">Checkout runs on Stripe, so we never see your card. Rather wait? <a href="#join">Put your name down</a> for free and we'll tell you when it opens.</p>
+        <p><strong>Straight up:</strong> while we build, everything is open to everybody. When the full ship switches on, free keeps Amari, 2 missions and a basic crib, and the full ship gets all 6 missions, the Builder missions, the whole shop and crib visits. Ships that paid or used a gift code are unlocked the moment it switches on.</p>
+        <div id="full-unlock"></div>
+        <a class="btn btn-solid" id="full-buy" href="https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09" rel="noopener">Grown-ups: unlock this ship · $5.99/mo</a>
+        <p class="fine">Checkout runs on Stripe, so we never see your card. This ship’s code goes along with it, so we know which ship to unlock. Cancel anytime from the link in your Stripe receipt. Rather wait? <a href="#join">Put your name down</a> for free and we'll tell you when it opens.</p>
+        <div id="full-gift"></div>
+        <div id="full-help"></div>
       </div>
     </div>
   </section>
@@ -1134,7 +1144,7 @@ html.ship-on #otai-hud[hidden]{display:none}
       </div>
       <div class="privacy-note" id="privacy">
         <b>What we keep about you: basically nothing.</b>
-        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your XP, badges, Amari’s drip and a crew name you pick from a list are saved under your secret ship code, and that’s all. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
+        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your game progress (XP, badges, stardust, Amari’s look, his crib) and a crew name you pick from a list are saved under your secret ship code, plus whether that ship is unlocked. That’s all. If a grown-up pays, Stripe handles the card and email, and we only get told which ship code to unlock. If a grown-up uses the “Can’t afford it?” form, we keep the email and the short reason only until we answer, and never longer than 30 days. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
       </div>
     </div>
   </section>
@@ -1685,8 +1695,8 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=4"></script>
 <script type="module" src="amari-chat.js?v=6"></script>
-<script type="module" src="play.js?v=10"></script>
-<script type="module" src="life.js?v=1"></script>
+<script type="module" src="play.js?v=11"></script>
+<script type="module" src="life.js?v=2"></script>
 <script type="module" src="sound.js?v=4"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
 <script type="module" src="ship.js?v=20"></script>

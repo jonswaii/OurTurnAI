@@ -86,6 +86,7 @@ function drawGoal(el) {
   $('.ms-start', el).onclick = () => startMission(i, el);
 }
 function startMission(i, el) {
+  if (locked(!FREE_MISSIONS.includes(i))) { PL().toast('That mission is part of the full ship. A grown-up can unlock it in “Back the build”.', '#b892ff'); return; }
   const st = el.nextElementSibling; if (!st || !st.classList.contains('ms-stage')) return;
   sfx('pop'); st.hidden = false; el.hidden = true;
   st.innerHTML = `<div class="pd-stage-top"><button type="button" class="pd-back ms-back">‹ Back to the mission</button><b>${esc(PL().games.find(g => g.k === MISSIONS[i].game).t)}</b></div><div class="pd-goal" data-goal="${MISSIONS[i].game}">${banner(MISSIONS[i].game)}</div><div class="pd-play" aria-live="polite"></div>`;
@@ -154,6 +155,7 @@ function shopTap(slot, id) {
   const p = P(), L = PL().lookNow(), item = SHOP.find(x => x[0] === slot && x[1] === id); if (!item) return;
   const price = item[3], toggle = slot === 'posters' || slot === 'furn';
   if (!owned(slot, id) && price > 0) {
+    if (locked(item[4])) { shopMsg = 'The ' + item[2].toLowerCase() + ' is part of the full ship. A grown-up can unlock it in “Back the build”.'; sfx('wrong'); renderShop(); return; }
     if ((p.dust || 0) < price) { shopMsg = 'You need ✦ ' + (price - (p.dust || 0)) + ' more for the ' + item[2].toLowerCase() + '. Run a mission.'; sfx('wrong'); renderShop(); return; }
     p.dust -= price; p.owned[slot + '-' + id] = 1; sfx('fanfare'); shopMsg = 'Copped the ' + item[2].toLowerCase() + '!';
     if (toggle) L[slot][id] = true; else L[slot] = id;
@@ -163,6 +165,66 @@ function shopTap(slot, id) {
   }
   PL().lookNow(); PL().save(); PL().changed(); renderShop(); drawHud(); PL().renderPet();
 }
+
+
+/* ---------------------------------------------------------------- free vs full ship
+   GATE stays off until Stripe is wired up, so nobody gets locked out with no way in.
+   When it's on: free = Amari, missions 1 and 5, the basic shop; full = everything else. */
+const GATE = false;
+const STRIPE_LINK = 'https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09';
+const isFull = () => !!P().full;
+const locked = what => GATE && !isFull() && what;
+async function checkFull() {
+  const code = PL().code(); if (!code) return;
+  try { const f = await PL().rpc('otai_ship_full', { p_code: code }); if (!!f !== !!P().full) { P().full = !!f; PL().save(); refreshBanners(); renderShop(); drawFull(); } } catch (e) { }
+}
+function drawFull() {
+  const st = D.getElementById('full-unlock'), gift = D.getElementById('full-gift'), help = D.getElementById('full-help'), buy = D.getElementById('full-buy');
+  if (!st) return;
+  const code = PL().code();
+  st.innerHTML = isFull() ? '<p class="fu-on">✓ This ship is unlocked. Thank you for backing it.</p>' : code ? `<p class="fu-off">This ship (<b>${esc(code)}</b>) is on the free plan.</p>` : '';
+  if (buy) buy.hidden = isFull();
+  if (gift && !gift.dataset.on) {
+    gift.dataset.on = 1;
+    gift.innerHTML = `<details class="fu-box"><summary>Have a gift code?</summary><div class="pd-row"><input class="pd-input" id="fu-gift-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GIFT-XXXX-XXXX" aria-label="Gift code"><button type="button" class="pd-btn small" id="fu-gift-go">Unlock</button></div><p class="pd-note" id="fu-gift-msg"></p></details>`;
+    $('#fu-gift-go').onclick = async () => {
+      const msg = $('#fu-gift-msg'), v = $('#fu-gift-in').value.trim(); if (!v) return;
+      msg.textContent = 'Checking…';
+      const c = await PL().ensureCode(); if (!c) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return; }
+      let r = 'bad'; try { r = await PL().rpc('otai_gift_redeem', { p_ship: c, p_gift: v }); } catch (e) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return; }
+      if (r === 'ok') { P().full = true; PL().save(); sfx('fanfare'); PL().toast('Ship unlocked! 🎁', '#5eead4'); msg.textContent = 'Unlocked. Your ship code is ' + c + '. Keep it, it’s your login.'; drawFull(); refreshBanners(); renderShop(); }
+      else msg.textContent = r === 'used' ? 'That gift code was already used.' : 'That code doesn’t look right. It looks like GIFT-XXXX-XXXX.';
+    };
+  }
+  if (help && !help.dataset.on) {
+    help.dataset.on = 1;
+    help.innerHTML = `<details class="fu-box"><summary>Can’t afford it? Ask for it free.</summary>
+      <p class="pd-note"><b>For grown-ups only.</b> Money shouldn’t decide who gets to learn this. Tell us why $5.99 is a stretch right now, or what you or your kid will use it for. No proof, no paperwork. We’ll email you a free gift code.</p>
+      <input class="pd-input" id="fu-help-mail" type="email" maxlength="254" autocomplete="email" placeholder="Your email, so we can send the code" aria-label="Your email">
+      <textarea class="pd-input" id="fu-help-why" maxlength="500" rows="4" placeholder="Why it’s a stretch, or what you’ll use it for (500 characters max)" aria-label="Why, or what you’ll use it for"></textarea>
+      <div class="pd-row"><button type="button" class="pd-btn small" id="fu-help-go">Send it</button><small id="fu-help-n">0/500</small></div>
+      <p class="pd-note" id="fu-help-msg"></p>
+      <p class="pd-note">We only use your email to send the code, and we delete your request once we answer it, or after 30 days.</p></details>`;
+    const why = $('#fu-help-why'); why.oninput = () => { $('#fu-help-n').textContent = why.value.length + '/500'; };
+    $('#fu-help-go').onclick = async () => {
+      const msg = $('#fu-help-msg'), e = $('#fu-help-mail').value.trim(), w = why.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { msg.textContent = 'Add an email we can send the code to.'; return; }
+      if (!w) { msg.textContent = 'Add a line about why, or what you’ll use it for.'; return; }
+      msg.textContent = 'Sending…';
+      let ok = false; try { ok = await PL().rpc('otai_help_submit', { p_email: e, p_reason: w }); } catch (x) { }
+      msg.textContent = ok ? 'Got it. We read every one and we’ll email you back.' : 'That didn’t go through. Try again later.';
+      if (ok) { $('#fu-help-go').disabled = true; sfx('pop'); }
+    };
+  }
+}
+// the pay button carries this ship's code to Stripe, so the payment unlocks the right ship
+D.addEventListener('click', async e => {
+  const a = e.target.closest('#full-buy'); if (!a) return;
+  e.preventDefault();
+  const c = (await PL().ensureCode().catch(() => null)) || PL().code();
+  const url = STRIPE_LINK + (c ? '?client_reference_id=' + encodeURIComponent(c) : '');
+  W.open(url, '_blank', 'noopener') || (location.href = url);
+}, true);
 
 /* ---------------------------------------------------------------- the meters on screen while you're on the ship */
 let hud = null;
@@ -206,10 +268,10 @@ function boot() {
   if (!PL()) return setTimeout(boot, 200);
   PL().lookNow();
   if (!wireLessons()) setTimeout(wireLessons, 600);
-  renderShop(); drawHud(); daily();
+  renderShop(); drawHud(); daily(); drawFull(); checkFull();
   D.addEventListener('otai:amari', () => { drawHud(); });
-  D.addEventListener('otai:restored', () => { renderShop(); refreshBanners(); });
+  D.addEventListener('otai:restored', () => { P().full = false; renderShop(); refreshBanners(); drawFull(); checkFull(); });
 }
 boot();
 
-W.OTAI_LIFE = { banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud };
+W.OTAI_LIFE = { banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE };
