@@ -137,12 +137,13 @@ function setCrackle(on) {
 }
 
 /* ---------- putting it together */
+let ducked = false;
 function apply() {
   if (!started || !boot()) return;
   const music = onShip && mode === 'all', engine = onShip && mode !== 'off';
   if (engine) startHum();
   ramp(humBus.gain, engine ? .16 : 0, 1.2);
-  ramp(musicBus.gain, music ? .55 : 0, 1.5);
+  ramp(musicBus.gain, music ? (ducked ? .2 : .55) : 0, ducked ? .25 : 1.5);
   if (music) startMusic(); else setTimeout(() => { if (!(onShip && mode === 'all')) stopMusic(); }, 1600);
   setCrackle(music && room === 'crib');
   loopRoom();
@@ -181,6 +182,7 @@ W.OTAI_SOUND = {
   ship(on) { onShip = !!on; apply(); },
   room(r) { room = r; if (started) { apply(); } },
   toggle() { setMode(NEXT[mode]); sfx('tap'); },
+  duck(on) { on = !!on; if (on !== ducked) { ducked = on; if (started) apply(); } }, // music dips while Amari talks
   mode: () => mode,
   state: () => ({ mode, onShip, started, room, file: fileEl ? { paused: fileEl.paused, ready: fileEl.readyState, err: !!fileEl.error } : null, synth: !!seqT, loop: !!loopSrc, ctx: ctx && ctx.state, peak: loops ? (() => { const d = loops.base.getChannelData(0); let m = 0; for (let i = 0; i < d.length; i += 50) m = Math.max(m, Math.abs(d[i])); return +m.toFixed(3); })() : null, secs: loops ? +loops.base.duration.toFixed(2) : null })
 };
