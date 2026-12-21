@@ -7,12 +7,12 @@
    Text keeps showing either way, and the mouth follows the audio when it plays. */
 
 const VOICE = { on: false, dir: 'voice/', ext: '.mp3' };
+// The chat's lines (chat-hello, lesson-1 ... lesson-6 and the rest) live in amari-chat.js and use the same voice files.
 
 const LINES = {
   'intro-1': "Yo, you made it! I'm Amari. Welcome to the ship.",
   'intro-2': "Up here, we learn AI by doing stuff, not just reading about it. Kids, grown folks, everybody in between.",
-  'intro-3': "Tap anything that glows to start. My tutor's right there, and it's free to try.",
-  'tutor': "This is my tutor. Answer three quick questions and I'll build your session around you. Free to try.",
+  'intro-3': "Tap anything that glows, or just tap me and start talking. I'm your tutor, and it's free to try.",
   'lessons': "Six lessons, in order. Every one ends with a mission you can finish today.",
   'holo': "Holo game! I show you two ways to ask AI something. You pick the one that gets the better answer.",
   'safety': "These rules don't bend. AI can sound sure and still be wrong, so we check everything.",
@@ -31,7 +31,7 @@ const $ = s => D.querySelector(s);
 const ui = {
   root: $('#ship'), canvas: $('#ship-gl'), load: $('#ship-load'), flash: $('#ship-flash'),
   skip: $('#ship-skip'), say: $('#amari-say'), sayText: $('#amari-text'), sayNext: $('#amari-next'),
-  dock: $('#ship-dock'), panel: $('#ship-panel'), pBody: $('#ship-panel-body'), pTitle: $('#ship-panel-title'),
+  dock: $('#ship-dock'), chat: $('#ship-chat'), chatSlot: $('#ship-chat-slot'), chatClose: $('#ship-chat-close'), panel: $('#ship-panel'), pBody: $('#ship-panel-body'), pTitle: $('#ship-panel-title'),
   pClose: $('#ship-panel-close'), simple: $('#ship-simple'), hint: $('#ship-hint')
 };
 const reduced = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -43,7 +43,7 @@ const G = {}; // scene groups and parts
 
 /* ------------------------------------------------------------ stations */
 const STATIONS = [
-  { key: 'tutor', a: 0, label: 'TUTOR', sub: 'FREE TRIAL', color: '#e8b33a', icon: 'chat', title: 'Amari’s tutor · free trial', el: '#teacher' },
+  { key: 'tutor', a: 0, label: 'TALK TO AMARI', sub: 'FREE · 15 ANSWERS A DAY', color: '#e8b33a', icon: 'chat', title: 'Talk to Amari', el: '#amari-talk' },
   { key: 'lessons', a: 60, label: 'LESSONS', sub: '6 MISSIONS', color: '#5eead4', icon: 'book', title: 'Six lessons', el: '#lessons' },
   { key: 'safety', a: 120, label: 'SAFETY', sub: 'RULES THAT HOLD', color: '#ff6b5e', icon: 'shield', title: 'Rules that don’t bend', el: '#safety' },
   { key: 'join', a: 180, label: 'JOIN THE CREW', sub: 'WHAT’S NEXT', color: '#b892ff', icon: 'plus', title: 'Put your name down', el: '#join' },
@@ -52,8 +52,9 @@ const STATIONS = [
 ];
 const ST = {}; STATIONS.forEach(s => ST[s.key] = s);
 ST.holo = { key: 'holo', label: 'HOLO GAME', title: 'Holo game: Prompt or Nah', center: true };
+ST.plan = { key: 'plan', title: 'Amari’s 3-question plan', el: '#teacher', panelOnly: true };
 const DOCK = ['tutor', 'lessons', 'holo', 'safety', 'manifesto', 'join', 'full'];
-const HASH = { '#teacher': 'tutor', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
+const HASH = { '#amari-talk': 'tutor', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
 /* ------------------------------------------------------------ helpers */
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -521,7 +522,7 @@ function buildAmari() {
   // shadow
   mesh(new THREE.CircleGeometry(.4, 24), basic({ color: '#000', transparent: true, opacity: .35, depthWrite: false }), [0, .015, 0], A).rotation.x = -Math.PI / 2;
   A.traverse(m => { if (m.isMesh) { m.userData.key = 'amari'; G.pick.push(m); } });
-  G.aTarget = A.position.clone(); G.blinkAt = 2; G.mouthOpen = 0; G.wave = 0;
+  G.aTarget = A.position.clone(); G.blinkAt = 2; G.mouthOpen = 0; G.wave = 0; G.aLift = 0;
 }
 
 /* ------------------------------------------------------------ state + loop */
@@ -661,11 +662,12 @@ function tickInside(dt, t) {
 
   // Amari: floats, follows you around, looks at you, blinks, talks
   const A = G.amari; A.position.lerp(G.aTarget, 1 - Math.pow(.15, dt));
-  G.aRig.position.y = .12 + Math.sin(t * 2.1) * .06;
+  G.aLift += ((chatOpen ? .55 : 0) - G.aLift) * Math.min(1, dt * 3);
+  G.aRig.position.y = .12 + G.aLift + Math.sin(t * 2.1) * .06;
   G.aGlow.material.opacity = .7 + .2 * Math.sin(t * 2.1);
   const look = camera.position.clone(); const lp = A.worldToLocal(look.clone());
   const wantY = Math.atan2(lp.x, lp.z); A.rotation.y = lerpAngle(A.rotation.y, A.rotation.y + wantY, 1 - Math.pow(.05, dt));
-  const hp = camera.position.y - (A.position.y + 1.0), hd = Math.hypot(lp.x, lp.z);
+  const hp = camera.position.y - (A.position.y + 1.0 + G.aLift * .75), hd = Math.hypot(lp.x, lp.z);
   G.aHead.rotation.x = clamp(-Math.atan2(hp, hd), -.35, .35) * .8; G.aHead.rotation.z = Math.sin(t * .9) * .06;
   G.blinkAt -= dt; let bl = 1; if (G.blinkAt < 0) { bl = Math.max(.08, Math.abs(G.blinkAt + .09) / .09); if (G.blinkAt < -.18) G.blinkAt = rand(2.2, 5); }
   G.eyes.forEach(e => e.scale.y = bl);
@@ -699,6 +701,9 @@ function walkTo(dest, face, onArrive) {
 }
 function goStation(key) {
   const st = ST[key]; if (!st || cam.mode !== 'in') return;
+  if (key === 'tutor') { openChat(); return; }
+  if (st.panelOnly) { if (chatOpen) closeChat(true); openPanel(key); return; }
+  if (chatOpen) closeChat(true);
   if (panelOpen) closePanel(true);
   const face = yawTo(st.stand, st.look);
   // Amari floats over to the station with you
@@ -724,7 +729,7 @@ function bindInput() {
   const end = e => {
     if (!drag) return; const d = drag; drag = null; if (d.moved || cam.mode !== 'in') return;
     const h = hit(e); if (!h) return; const k = h.object.userData.key;
-    if (k === 'amari') { G.wave = 1.6; say([['back', 'intro-3'][Math.random() < .5 ? 0 : 1]]); return; }
+    if (k === 'amari') { G.wave = 1.6; if (!chatOpen) openChat(); return; }
     if (k) { goStation(k); return; }
     if (h.object.userData.floor) {
       const p = h.point.clone(); p.y = 0; bound(p); G.walkRing.position.set(p.x, .03, p.z); G.walkRing.scale.setScalar(1); G.walkRing.material.opacity = .9;
@@ -735,7 +740,7 @@ function bindInput() {
   function hit(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(G.pick, false)[0] || null; }
   addEventListener('keydown', e => {
     if (!active) return;
-    if (e.key === 'Escape') { if (panelOpen) { closePanel(); e.preventDefault(); } return; }
+    if (e.key === 'Escape') { if (panelOpen) { closePanel(); e.preventDefault(); } else if (chatOpen) { closeChat(); e.preventDefault(); } return; }
     if (panelOpen || cam.mode !== 'in' || /input|textarea|select/i.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
   });
@@ -848,12 +853,50 @@ function renderRound() {
 }
 function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+/* ------------------------------------------------------------ talking with Amari */
+let chatOpen = false, chatHome = null, speakT = 0;
+function openChat(lesson) {
+  if (cam.mode !== 'in') return;
+  if (panelOpen) closePanel(true);
+  const sec = D.querySelector('#amari-talk'); if (!sec || !W.AMARI_CHAT) return;
+  if (!chatHome) { chatHome = D.createComment('home:amari-talk'); sec.parentNode.insertBefore(chatHome, sec); }
+  ui.chatSlot.appendChild(sec); ui.chat.hidden = false; ui.root.classList.add('chatting'); chatOpen = true;
+  stopTalk(); cam.path = []; keys.clear();
+  // Amari floats up in front of you
+  const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+  const spot = cam.pos.clone().addScaledVector(fwd, 1.8); spot.y = 0; bound(spot);
+  cam.pos.copy(spot).addScaledVector(fwd, -1.8); cam.pos.y = 1.55; bound(cam.pos);
+  G.aTarget.copy(spot); cam.pitch = -.3; cam.faceYaw = null;
+  if (Number.isInteger(lesson)) W.AMARI_CHAT.setLesson(lesson); else W.AMARI_CHAT.setLesson(W.AMARI_CHAT.lesson(), true);
+  markDock('tutor');
+  if (!Number.isInteger(lesson) && !D.querySelector('#at-log .me')) setTimeout(() => speakMouth(W.AMARI_CHAT.lines['chat-hello'], 'chat-hello'), 500);
+  if (!phone) setTimeout(() => W.AMARI_CHAT.focus(), 300);
+}
+function closeChat(quiet) {
+  if (!chatOpen) return; chatOpen = false;
+  const sec = ui.chatSlot.firstElementChild; if (sec && chatHome) chatHome.parentNode.insertBefore(sec, chatHome.nextSibling);
+  ui.chat.hidden = true; ui.root.classList.remove('chatting'); stopTalk(); markDock(null); cam.pitch = -.06;
+  const side = cam.pos.clone().add(new THREE.Vector3(-Math.cos(cam.yaw) * 1.3, 0, Math.sin(cam.yaw) * 1.3)).addScaledVector(new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), 1.0);
+  side.y = 0; bound(side); G.aTarget.copy(side);
+  if (!quiet) say(['back']);
+}
+// mouth moves while a live answer shows; Jon's recording plays when the line has one
+function speakMouth(text, id) {
+  if (!active || cam.mode !== 'in') return;
+  stopTalk(); clearTimeout(speakT);
+  if (VOICE.on && id) { talk.on = true; playVoice(id); speakT = setTimeout(() => { if (!talk.audio) { talk.on = false; } }, 12000); return; }
+  talk.on = true; G.wave = Math.random() < .25 ? 1.2 : G.wave;
+  speakT = setTimeout(() => { talk.on = false; }, clamp(text.length * 42, 1200, 9000));
+}
+if (W.AMARI_CHAT) W.AMARI_CHAT.onSpeak(speakMouth);
+ui.chatClose.addEventListener('click', () => closeChat());
+
 /* ------------------------------------------------------------ dock + UI */
 function buildDock() {
   ui.dock.innerHTML = '';
   DOCK.forEach(k => {
     const st = ST[k], b = D.createElement('button'); b.type = 'button'; b.dataset.k = k;
-    b.innerHTML = `<i style="background:${st.color || '#5eead4'}"></i>${{ tutor: 'Tutor · free', lessons: 'Lessons', holo: 'Holo game', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship' }[k]}`;
+    b.innerHTML = `<i style="background:${st.color || '#5eead4'}"></i>${{ tutor: 'Talk to Amari', lessons: 'Lessons', holo: 'Holo game', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship' }[k]}`;
     b.onclick = () => goStation(k); ui.dock.appendChild(b);
   });
 }
@@ -879,7 +922,7 @@ async function enter(opts = {}) {
   start();
 }
 function exit(byChoice) {
-  returnAll(); stopTalk(); stop(); active = false;
+  closeChat(true); returnAll(); stopTalk(); stop(); active = false;
   H.classList.remove('ship-on', 'ship-boot'); ui.root.hidden = true; ui.root.classList.remove('intro', 'inside');
   if (byChoice) { try { localStorage.setItem('otai-view', 'simple'); } catch (e) { } W.scrollTo(0, 0); }
 }
@@ -887,7 +930,7 @@ function fail() {
   active = false; H.classList.remove('ship-on', 'ship-boot'); H.classList.add('ship-failed'); ui.root.hidden = true;
   D.querySelectorAll('[data-board]').forEach(b => b.hidden = true);
 }
-W.OTAI_SHIP = { enter, exit, debug: () => ({ cam, G, camera, goStation }) };
+W.OTAI_SHIP = { enter, exit, isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation }) };
 
 // boarding buttons on the simple page
 D.querySelectorAll('[data-board]').forEach(b => { b.hidden = H.classList.contains('no-webgl'); b.addEventListener('click', () => enter({ intro: true })); });
