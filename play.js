@@ -51,10 +51,11 @@ async function restore(code) {
   if (P.pet && !P.amari) amariNow(); delete P.pet;
   if (P.amari) { const a = P.amari; P.amari = { energy: Math.max(12, Math.min(100, +a.energy || 60)), last: Date.now(), seen: Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(a.gear && a.gear[g])])) }; }
   if (P.nick && !NAMES.includes(P.nick)) delete P.nick;
+  if (P.critter) { const c = P.critter, okS = e => e && SN_COL[e.color] && SN_SHAPE.includes(e.shape); P.critter = CRITTER_NAMES.includes(c.name) ? { name: c.name, food: Math.max(10, Math.min(100, +c.food || 50)), last: Date.now(), best: Math.max(0, Math.min(5, +c.best || 0)), ex: (Array.isArray(c.ex) ? c.ex : []).filter(okS).slice(-40).map(e => ({ color: e.color, shape: e.shape, glow: !!e.glow, good: !!e.good })) } : null; if (!P.critter) delete P.critter; }
   P.xp = Math.max(0, Math.min(1e6, +P.xp || 0));
   if (P.crew && !(typeof P.crew.code === 'string' && /^[A-Z]{5}$/.test(P.crew.code) && typeof P.crew.secret === 'string')) P.crew = null;
   shipCode = code; try { localStorage.setItem('otai-ship-code', code); localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
-  renderCard(); renderPet(); renderGames(); renderCrew(); if (P.crew) { crewLoad(); startPoll(); } sfx('level'); toast('Welcome back aboard!', '#5eead4');
+  renderCard(); renderPet(); renderCritter(); renderGames(); renderCrew(); if (P.crew) { crewLoad(); startPoll(); } sfx('level'); toast('Welcome back aboard!', '#5eead4');
   return '';
 }
 const LEVELS = [0, 60, 150, 270, 420, 600, 820, 1080, 1380, 1720];
@@ -68,7 +69,8 @@ const BADGES = {
   robot: ['Robot trainer', 'Taught the robot and fixed its mistakes', '#5eead4'],
   hunt: ['Lie detector', 'Caught 4 made-up facts', '#b892ff'],
   mission: ['Shipped it', 'Finished a lesson mission', '#5eead4'],
-  captain: ['Captain material', 'Reached level 7', '#e8b33a']
+  captain: ['Captain material', 'Reached level 7', '#e8b33a'],
+  tamer: ['Critter whisperer', 'Got the stowaway to pick 5 out of 5', '#2fd2b0']
 };
 const TRICKS = { fake: 'Scam sniff', chef: 'Recipe flip', robot: 'Sky sort', hunt: 'Lie detect' };
 const GEAR = [['shades', 'Shades', 2], ['phones', 'Headphones', 3], ['chain', 'Gold chain', 4], ['crown', 'Crown', 6]];
@@ -86,7 +88,7 @@ function addXP(amount, why, cap) {
     setTimeout(() => { sfx('level'); toast('Level ' + after + ' · ' + RANKS[after - 1], '#5eead4'); petSay(after === 2 || after === 3 || after === 4 || after === 6 ? 'Level up! New drip just dropped. Come see.' : 'Level up! My crib’s getting nicer.'); amariChanged(); }, 350);
     if (after >= 7) badge('captain');
   }
-  renderCard(); renderPet();
+  renderCard(); renderPet(); if (after >= 3 && before < 3) renderCritter();
 }
 D.addEventListener('otai:xp', e => { const d = e.detail || {}; addXP(d.amount, d.why, d.cap); });
 
@@ -628,13 +630,115 @@ function snack() {
   });
 }
 
+/* ================================================================ Amari's stowaway
+   At level 3 a little critter sneaks onto the ship and moves into Amari's crib. Taking care of it is the lesson:
+   it learns which space snacks are safe only from the examples you show it, it gets things wrong, and it gets better
+   when you show it more kinds. That's how AI learns. It gets hungry, never sick, never gone. */
+const CRITTER_NAMES = ['Glorb', 'Pip', 'Zibzib', 'Nugget', 'Fizz', 'Bean', 'Wobble', 'Tiko', 'Dot', 'Squish', 'Mochi', 'Zoop', 'Kibo', 'Pebble', 'Ruru', 'Blinky'];
+const SN_COL = { red: '#ff6b5e', blue: '#5ea8ff', green: '#2fd27a', gold: '#ffd23f' }, SN_SHAPE = ['round', 'spiky', 'star'];
+const snackGood = s => s.shape !== 'spiky' && s.color !== 'red'; // the hidden rule: spiky ones and red ones make it sick
+const randSnack = () => ({ color: Object.keys(SN_COL)[Math.floor(Math.random() * 4)], shape: SN_SHAPE[Math.floor(Math.random() * 3)], glow: Math.random() < .5 });
+const snackKey = s => s.color + s.shape + (s.glow ? 1 : 0);
+function snackSVG(s, size = 64) {
+  const c = SN_COL[s.color], body = s.shape === 'round' ? `<circle r="18" fill="${c}"/>`
+    : s.shape === 'star' ? `<path d="M0 -20 L6 -6 L21 -6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-21 -6 L-6 -6Z" fill="${c}"/>`
+    : `<path d="${Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2, r = i % 2 ? 11 : 22; return (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); }).join(' ')}Z" fill="${c}"/>`;
+  return `<svg viewBox="-30 -30 60 60" width="${size}" height="${size}" aria-hidden="true">${s.glow ? `<circle r="28" fill="${c}" opacity=".28"/>` : ''}${body}<circle cx="-6" cy="-6" r="4" fill="#fff" opacity=".55"/></svg>`;
+}
+const snackName = s => (s.glow ? 'glowing ' : '') + s.color + ' ' + s.shape;
+function critterSVG(m) {
+  const sleepy = m === 'sleepy', happy = m === 'happy', sick = m === 'yuck';
+  return `<svg viewBox="-50 -56 100 100" class="pd-petsvg${happy ? ' happy' : ''}" aria-hidden="true">
+    <ellipse cx="0" cy="38" rx="26" ry="5" fill="rgba(0,0,0,.35)"/><g class="pd-body">
+    <path d="M-10 -30 Q-16 -46 -22 -48" stroke="#2fd2b0" stroke-width="3" fill="none"/><circle cx="-23" cy="-49" r="4" fill="#ffd23f"/>
+    <path d="M10 -30 Q16 -46 22 -48" stroke="#2fd2b0" stroke-width="3" fill="none"/><circle cx="23" cy="-49" r="4" fill="#ffd23f"/>
+    <path d="M-30 12 C-32 -30 32 -30 30 12 C30 32 16 36 0 36 C-16 36 -30 32 -30 12Z" fill="${sick ? '#9bd27a' : '#2fd2b0'}"/>
+    <ellipse cx="-8" cy="20" rx="14" ry="10" fill="rgba(255,255,255,.18)"/>
+    ${sleepy ? '<path d="M-10 -4 q10 8 20 0" stroke="#100d09" stroke-width="3" fill="none" stroke-linecap="round"/>' : `<circle cx="0" cy="-4" r="13" fill="#fff"/><circle cx="${happy ? 0 : 2}" cy="-2" r="7" fill="#100d09"/><circle cx="4" cy="-6" r="2.4" fill="#fff"/>`}
+    <path d="${happy ? 'M-8 14 Q0 23 8 14' : sick ? 'M-7 18 q3 -4 7 0 q3 4 7 0' : 'M-5 16 Q0 19 5 16'}" stroke="#100d09" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-14" cy="36" rx="7" ry="4" fill="#23a88d"/><ellipse cx="14" cy="36" rx="7" ry="4" fill="#23a88d"/></g>
+    ${sleepy ? '<text x="26" y="-30" class="pd-zzz">z z</text>' : ''}</svg>`;
+}
+// it guesses from the closest snack it has seen, the way a simple AI guesses from its examples
+function critterGuess(s) {
+  const ex = P.critter.ex || []; if (!ex.length) return { good: Math.random() < .5, seen: false };
+  let best = 9, votes = [];
+  ex.forEach(e => { const d = (e.color !== s.color) + (e.shape !== s.shape) + (e.glow !== s.glow); if (d < best) { best = d; votes = [e.good]; } else if (d === best) votes.push(e.good); });
+  const yes = votes.filter(Boolean).length; return { good: yes * 2 === votes.length ? Math.random() < .5 : yes * 2 > votes.length, seen: best === 0 };
+}
+let critMode = 'home', critSnack = null, critMood = null, critMoodT = 0;
+function critTick() { const c = P.critter; if (!c) return; const now = Date.now(), mins = (now - (c.last || now)) / 60000; if (mins > 0) c.food = Math.max(10, c.food - mins / 25); c.last = now; }
+function critSay(text) { const b = $('#pd-critter .pd-pet-say'); if (!b) return; b.hidden = false; const v = V(); if (v) v.babble(text, { speed: 34, pitch: 560, vol: .13, onChar: i => b.textContent = text.slice(0, i) }); else b.textContent = text; }
+function critFace(m) { critMood = m; clearTimeout(critMoodT); const b = $('#pd-critter .pd-crit-btn'); if (b) b.innerHTML = critterSVG(m); critMoodT = setTimeout(() => { critMood = null; const x = $('#pd-critter .pd-crit-btn'); if (x) x.innerHTML = critterSVG(critBase()); }, 2000); }
+const critBase = () => P.critter && P.critter.food < 25 ? 'sleepy' : 'ok';
+function renderCritter() {
+  const ui = W.__pd; if (!ui || !ui.critter) return; const box = ui.critter, l = level();
+  if (!P.critter) {
+    if (l < 3) { box.innerHTML = `<p class="pd-k">amari’s crib · ???</p><div class="pd-pet-wrap pd-mystery">?</div><p class="pd-pet-help">Something’s been eating Amari’s snacks at night. Hit level 3 to find out what.</p>`; return; }
+    let picks = shuffle(CRITTER_NAMES).slice(0, 6);
+    const draw = (found) => {
+      box.innerHTML = found ? `<p class="pd-k">a stowaway!</p><div class="pd-pet-wrap">${critterSVG('happy')}</div>
+        <p class="pd-pet-help">A little critter snuck onto the ship and moved into Amari’s crib. It’s hungry and it doesn’t know which space snacks are safe yet. You’re gonna have to show it. Name it:</p>
+        <div class="pd-names">${picks.map(n => `<button type="button" class="pd-g" data-n="${n}">${n}</button>`).join('')}<button type="button" class="pd-g" data-a="more">More ↻</button></div>`
+        : `<p class="pd-k">amari’s crib</p><div class="pd-pet-wrap pd-mystery">👀</div><p class="pd-pet-help">Something’s moving behind Amari’s couch…</p><button type="button" class="pd-btn" data-a="look">Look behind the couch</button>`;
+      if (!found) { $('[data-a="look"]', box).onclick = () => { sfx('hatch'); draw(true); }; return; }
+      $('[data-a="more"]', box).onclick = () => { picks = shuffle(CRITTER_NAMES.filter(n => !picks.includes(n))).slice(0, 6); sfx('pop'); draw(true); };
+      box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+        P.critter = { name: b.dataset.n, food: 60, last: Date.now(), ex: [], best: 0 }; save(); sfx('level'); addXP(15, 'critter'); renderCritter(); amariChanged();
+        setTimeout(() => critSay('Bip! ' + P.critter.name + ' hungry! Which snacks good?'), 300);
+      });
+    };
+    draw(false); return;
+  }
+  critTick(); const c = P.critter, seen = new Set(c.ex.map(snackKey)).size;
+  const head = () => `<p class="pd-k">amari’s stowaway · smarts ${c.best}/5</p>
+    <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-crit-btn pd-pet-btn" aria-label="Tap ${esc(c.name)}">${critterSVG(critMood || critBase())}</button></div>
+    <h3 class="pd-pet-name"></h3>
+    <div class="pd-meter-row"><span>Food</span><div class="pd-bar small"><i style="width:${Math.round(c.food)}%;background:${c.food < 25 ? '#ff6b5e' : '#2fd2b0'}"></i></div></div>`;
+  if (critMode === 'show') {
+    critSnack = critSnack || randSnack();
+    box.innerHTML = head() + `<p class="pd-pet-help"><b>Show it a snack.</b> It watches what you do and copies you later. It’s seen ${seen} kind${seen === 1 ? '' : 's'} so far.</p>
+      <div class="pd-snack">${snackSVG(critSnack, 84)}<span>${snackName(critSnack)}</span></div>
+      <div class="pd-row"><button type="button" class="pd-btn small" data-f="1">Feed it 😋</button><button type="button" class="pd-btn small ghost" data-f="0">Toss it 🚫</button></div>
+      <div class="pd-row"><button type="button" class="pd-btn small ghost" data-m="pick">Let it pick on its own ›</button></div>`;
+    box.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+      const good = b.dataset.f === '1', s = critSnack; c.ex.push(Object.assign({ good }, s)); if (c.ex.length > 40) c.ex.shift();
+      if (good) { c.food = Math.min(100, c.food + 6); }
+      const wasGood = snackGood(s); critSnack = null;
+      if (good && !wasGood) { sfx('wrong'); critFace('yuck'); critSay('Bleh! Tummy hurt… but ' + c.name + ' copies you.'); }
+      else { sfx(good ? 'right' : 'pop'); critFace('happy'); critSay(good ? 'Nom nom! Remember.' : 'Ew. Remember.'); }
+      save(); addXP(1, 'critter'); setTimeout(renderCritter, 900);
+    });
+  } else if (critMode === 'pick') {
+    const round = Array.from({ length: 5 }, randSnack), res = round.map(s => { const g = critterGuess(s); return { s, g: g.good, seen: g.seen, ok: g.good === snackGood(s) } }), score = res.filter(r => r.ok).length;
+    const miss = res.find(r => !r.ok && !r.seen), wrongEx = res.find(r => !r.ok && r.seen);
+    const tip = score === 5 ? 'Perfect! It learned the rule from your examples. That’s how AI learns.'
+      : wrongEx ? 'It ate a bad one it had seen before. That means somebody showed it wrong. AI copies the examples it gets, mistakes and all.'
+      : miss ? `It never saw a ${snackName(miss.s)} snack, so it guessed. Show it more kinds and it gets smarter.` : 'Show it more snacks and it gets smarter.';
+    if (score > c.best) c.best = score;
+    c.food = Math.min(100, c.food + score * 3); save(); addXP(5, 'critter');
+    if (score === 5 && !P.badges.tamer) { badge('tamer'); addXP(25, 'critter'); }
+    box.innerHTML = head() + `<p class="pd-pet-help"><b>${esc(c.name)} picks on its own: ${score}/5</b></p>
+      <div class="pd-picks">${res.map(r => `<div class="pd-pick ${r.ok ? 'ok' : 'no'}">${snackSVG(r.s, 46)}<span>${r.g ? 'ate it' : 'tossed it'}</span><b>${r.ok ? '✓' : '✗'}</b></div>`).join('')}</div>
+      <p class="pd-pet-help">${tip}</p>
+      <div class="pd-row"><button type="button" class="pd-btn small" data-m="show">Show it more snacks</button><button type="button" class="pd-btn small ghost" data-m="pick">Again</button></div>`;
+    sfx(score >= 4 ? 'level' : score >= 2 ? 'right' : 'wrong'); setTimeout(() => { critFace(score >= 3 ? 'happy' : 'yuck'); critSay(score === 5 ? c.name + ' smart now!' : score >= 3 ? 'Getting it!' : 'Confused… show more?'); }, 200);
+  } else {
+    box.innerHTML = head() + `<p class="pd-pet-help">${c.food < 25 ? esc(c.name) + ' is sleepy and hungry. Feed it some snacks.' : 'It only knows the snacks you’ve shown it. Some space snacks make it sick.'}</p>
+      <div class="pd-row"><button type="button" class="pd-btn small" data-m="show">Show it snacks</button><button type="button" class="pd-btn small ghost" data-m="pick"${c.ex.length ? '' : ' disabled'}>Let it pick</button></div>`;
+  }
+  $('.pd-pet-name', box).textContent = c.name;
+  $('.pd-crit-btn', box).onclick = () => { sfx('happy'); critFace('happy'); critSay(['Bip!', 'Hehe!', c.name + ' likes you.', 'Snack?', 'Boop!'][Math.floor(Math.random() * 5)]); };
+  box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { critMode = b.dataset.m; sfx('pop'); renderCritter(); });
+}
+
 const sec = $('#play');
 if (sec) {
   const ui = {
-    card: $('#pd-card'), pet: $('#pd-pet'), games: $('#pd-games'), main: $('#pd-main'), stage: $('#pd-stage'), crew: $('#pd-crew')
+    card: $('#pd-card'), pet: $('#pd-pet'), critter: $('#pd-critter'), games: $('#pd-games'), main: $('#pd-main'), stage: $('#pd-stage'), crew: $('#pd-crew')
   };
   W.__pd = ui;
-  renderCard(); renderPet(); renderGames(); beatBanner(); renderCrew(); if (P.crew) { crewCard(); crewLoad(); startPoll(); }
+  renderCard(); renderPet(); renderCritter(); renderGames(); beatBanner(); renderCrew(); if (P.crew) { crewCard(); crewLoad(); startPoll(); }
 }
 
-W.OTAI_PLAY = { addXP, open: openGame, level, progress: P, refresh: () => { renderCard(); renderPet(); }, amari: () => { const a = amariNow(); return { level: level(), gear: Object.assign({}, a.gear), mood: mood(), energy: a.energy }; } };
+W.OTAI_PLAY = { addXP, open: openGame, level, progress: P, refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null, amari: () => { const a = amariNow(); return { level: level(), gear: Object.assign({}, a.gear), mood: mood(), energy: a.energy }; } };

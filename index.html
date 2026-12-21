@@ -491,8 +491,13 @@ html.ship-on .toast{z-index:1200}
 #ship-sub button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(232,179,58,.55);background:rgba(22,11,38,.82);color:#ffe0a3;font-weight:700;font-size:.8rem!important;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ship-sub button.on,#ship-sub button:hover{background:#e8b33a;color:#160b26}
 #ship-dock button.on{border-color:#e8b33a;background:rgba(60,30,90,.92)}
-#ship-panel-body>.pd-pet,#ship-panel-body>.pd-crew{margin:18px auto 40px;max-width:520px;width:calc(100% - 28px)}
+#ship-panel-body>.pd-pet,#ship-panel-body>.pd-crew,#ship-panel-body>.pd-critter{margin:18px auto 40px;max-width:520px;width:calc(100% - 28px)}
 #ship-panel-body #play .pd-pet,#ship-panel-body #play .pd-crew{display:none}
+.pd-snack{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#cfc6e8}
+.pd-picks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+.pd-pick{display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;padding:6px 2px;border-radius:12px;border:2px solid;font-size:.7rem;color:#cfc6e8}
+.pd-pick.ok{border-color:#2fd27a}.pd-pick.no{border-color:#ff6b5e}.pd-pick b{font-size:1rem}.pd-pick.ok b{color:#2fd27a}.pd-pick.no b{color:#ff6b5e}
+.pd-mystery{font-size:3.4rem;line-height:1;padding:22px 0;color:#b892ff;text-shadow:0 0 24px #b892ff}
 #ship-panel-body #play .pd-main{grid-template-columns:1fr}
 #ship-panel[data-key^="g-"] #play .at-head,#ship-panel[data-key^="g-"] #pd-card{display:none}
 /* Afrofuturist pattern: gold Adinkra-style shapes wired like a circuit board */
@@ -910,6 +915,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <div class="pd-card" id="pd-card"></div>
       <div class="pd-main" id="pd-main">
         <div class="pd-pet" id="pd-pet"></div>
+        <div class="pd-pet pd-critter" id="pd-critter"></div>
         <div class="pd-games" id="pd-games"></div>
         <div class="pd-crew" id="pd-crew"></div>
       </div>
@@ -1619,8 +1625,8 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=2"></script>
 <script type="module" src="amari-chat.js?v=4"></script>
-<script type="module" src="play.js?v=6"></script>
-<script type="module" src="ship.js?v=7"></script>
+<script type="module" src="play.js?v=7"></script>
+<script type="module" src="ship.js?v=8"></script>
 
 </body>
 </html>

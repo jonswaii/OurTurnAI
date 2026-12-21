@@ -29,6 +29,7 @@ const LINES = {
   'g-chef': "Prompt Chef. Better ingredients, better answer.",
   'g-robot': "Train the Robot. Teach it right and watch it learn.",
   'g-hunt': "Hallucination Hunt. One of my facts is a lie. Find it.",
+  'critter': "Something's been sneaking around my crib. Let's see.",
   'pet': "My crib, my stuff. The more you learn, the more I level up.",
   'crew': "Start a crew, or type in your friend's code.",
   'game-win': "Look at you! You already ask better than most people.",
@@ -68,15 +69,16 @@ ST.plan = { key: 'plan', title: 'Amari’s 3-question plan', el: '#teacher', pan
 [['g-fake', 'fake', 'Real or Fake?'], ['g-chef', 'chef', 'Prompt Chef'], ['g-robot', 'robot', 'Train the Robot'], ['g-hunt', 'hunt', 'Hallucination Hunt']].forEach(([key, game, title]) => ST[key] = { key, game, title, el: '#play', room: 'arcade' });
 ST.pet = { key: 'pet', title: 'Your Amari', el: '#pd-pet', center: true, room: 'crib' };
 ST.crew = { key: 'crew', title: 'Your crew', el: '#pd-crew', center: true, room: 'crew' };
+ST.critter = { key: 'critter', title: 'Amari’s stowaway', el: '#pd-critter', room: 'crib' };
 ST.couch = { key: 'couch', title: 'Talk to Amari', chat: true, room: 'crib' };
 /* the ship is split into rooms you move between with the bar at the bottom */
 const ROOMS = [
   { k: 'bridge', t: 'Bridge', c: '#e8b33a', sub: ['tutor', 'lessons', 'safety', 'manifesto', 'join', 'full'] },
-  { k: 'crib', t: 'Amari’s crib', c: '#ff6bd5', sub: ['couch', 'pet'] },
+  { k: 'crib', t: 'Amari’s crib', c: '#ff6bd5', sub: ['couch', 'pet', 'critter'] },
   { k: 'arcade', t: 'Arcade', c: '#5eead4', sub: ['g-fake', 'g-chef', 'g-robot', 'g-hunt', 'holo'] },
   { k: 'crew', t: 'Crew deck', c: '#ff6b5e', sub: ['crew'] }
 ];
-const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Lessons', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', crew: 'Your crew' };
+const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Lessons', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
 let room = 'bridge';
 const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
@@ -520,8 +522,15 @@ function buildInside() {
   const hang = signSprite({ label: 'HANG WITH AMARI', sub: 'HIS DRIP · HIS CRIB · HIS MOOD', color: '#ff6bd5' }, 2.2); hang.position.set(0, 2.5, 0); ct.add(hang);
   tap(crib, 'pet', ct);
   roomSign(crib, 'AMARI’S CRIB', 'SIT DOWN · TALK ABOUT ANYTHING', '#ff6bd5');
+  // the stowaway: a little critter that hops around by the couch once it shows up
+  G.critCv = cnv(200, 200); G.critTex = tex(G.critCv);
+  G.critter = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.critTex, transparent: true, depthWrite: false })); G.critter.scale.setScalar(.7);
+  G.critter.position.copy(polar(68, 6.7, .4)); crib.grp.add(G.critter); G.critter.visible = false;
+  const peek = signSprite({ label: '???', sub: 'SOMETHING’S HIDING', color: '#2fd2b0' }, 1.4); peek.position.copy(polar(68, 6.9, 1.4)); crib.grp.add(peek); G.critPeek = peek;
+  tap(crib, 'critter', G.critter, peek);
+  standAt(ST.critter, 68); ST.critter.stand = polar(68, 4.9, 0); ST.critter.look = polar(68, 6.7, .6);
   crib.enter = applyAmari;
-  crib.tick = (dt, t) => { tickCrib(dt, t); G.blobs.forEach((b, i) => { b.position.y = .62 + ((t * .12 + i * .33) % 1) * .34; b.position.x = Math.sin(t + i * 2) * .03; }); };
+  crib.tick = (dt, t) => { tickCrib(dt, t); if (G.critter.visible) { G.critter.position.y = .4 + Math.abs(Math.sin(t * 3.1)) * .18; } G.critPeek.position.y = 1.4 + Math.sin(t * 2) * .05; G.blobs.forEach((b, i) => { b.position.y = .62 + ((t * .12 + i * .33) % 1) * .34; b.position.x = Math.sin(t + i * 2) * .03; }); };
 
   /* ---------- the arcade: one cabinet per game, scoreboard in the middle */
   const arcade = shell('arcade', '#5eead4');
@@ -587,6 +596,9 @@ function applyAmari() {
   G.amood = a.mood; const c = G.crib; if (!c) return; const l = a.level;
   c.rec.visible = l >= 2; c.tank.visible = l >= 3; c.neon.visible = l >= 4; c.lamp.visible = l >= 5;
   (c.plants || []).forEach((p, i) => p.visible = i < 2 || l >= 3 + Math.floor(i / 2));
+  const art = W.OTAI_PLAY && W.OTAI_PLAY.critterArt ? W.OTAI_PLAY.critterArt() : null;
+  G.critter.visible = !!art; G.critPeek.visible = !art && l >= 3;
+  if (art) { const img = new Image(), x = G.critCv.getContext('2d'); img.onload = () => { x.clearRect(0, 0, 200, 200); x.drawImage(img, 0, 0, 200, 200); G.critTex.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ')); }
 }
 D.addEventListener('otai:amari', () => { if (built) applyAmari(); });
 function setRoom(k) { room = k; Object.entries(G.rooms).forEach(([n, r]) => r.grp.visible = n === k); G.pick = G.rooms[k].pick; const R = G.rooms[k]; R.enter && R.enter(); }
@@ -1046,7 +1058,7 @@ function openPanel(key) {
   const hk = ST[key].el;
   if (!homes[hk]) { const ph = D.createComment('home:' + hk); el.parentNode.insertBefore(ph, el); homes[hk] = ph; }
   ui.pBody.innerHTML = ''; ui.pBody.appendChild(el); ui.pTitle.textContent = ST[key].title;
-  if (key === 'pet' && W.OTAI_PLAY && W.OTAI_PLAY.refresh) W.OTAI_PLAY.refresh();
+  if ((key === 'pet' || key === 'critter') && W.OTAI_PLAY && W.OTAI_PLAY.refresh) W.OTAI_PLAY.refresh();
   ui.panel.hidden = false; ui.panel.dataset.key = key; panelOpen = key; ui.pBody.scrollTop = 0;
   if (ST[key].game && W.OTAI_PLAY) W.OTAI_PLAY.open(ST[key].game); // a cabinet drops you straight into its game
   requestAnimationFrame(() => ui.panel.classList.add('open'));
