@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Our Turn AI teaches AI to Black and underserved people who got left out — plain language, phone-first, real skills. Learn the machine before it learns you.">
+<meta name="description" content="Our Turn AI is an interactive AI educator for Black and underserved people who got left out. Meet Nova, your friendly alien teacher — learn with the guided tutor or teach yourself with six plain-language lessons, phone-first.">
 <link rel="icon" href="data:,">
 <title>Our Turn AI — Learn the machine before it learns you</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,23 +51,75 @@ nav a.join{background:var(--gold);color:var(--black);font-weight:700;padding:9px
 nav a.join:hover{background:var(--paper);text-decoration:none}
 @media(max-width:640px){nav a:not(.join){display:none}}
 
-/* ---------- hero: a flyer on a plywood wall ---------- */
-.hero{position:relative;overflow:hidden;border-bottom:6px solid var(--gold);
+/* ---------- hero: the pickup — night sky, ship, beam ---------- */
+.hero{position:relative;overflow:hidden;border-bottom:6px solid var(--gold);color:var(--paper);
   background:
-    radial-gradient(900px 480px at 18% -10%,rgba(232,179,58,.14),transparent 60%),
-    repeating-linear-gradient(90deg,transparent 0 178px,rgba(232,179,58,.07) 178px 180px),
-    repeating-linear-gradient(0deg,transparent 0 7px,rgba(245,239,230,.018) 7px 8px),
-    linear-gradient(180deg,#171208,#100d09 70%)}
-.hero-grid{position:relative;display:grid;gap:48px;padding:52px 0 64px}
-@media(min-width:960px){.hero-grid{grid-template-columns:1.12fr .88fr;gap:60px;padding:72px 0 88px;align-items:start}}
-.hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
-.hero-top .stamp{color:var(--gold)}
+    radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 28% 8%,#ffe9a8 50%,transparent 51%),
+    radial-gradient(2px 2px at 46% 22%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 63% 10%,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 78% 20%,#ffe9a8 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 12%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 8% 42%,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 92% 44%,#fff 50%,transparent 51%),
+    radial-gradient(1000px 520px at 50% -8%,rgba(94,234,212,.16),transparent 62%),
+    radial-gradient(800px 420px at 82% 0%,rgba(232,179,58,.12),transparent 60%),
+    linear-gradient(180deg,#070b1a 0%,#0b1026 46%,#100d09 100%)}
+.hero-grid{position:relative;display:grid;gap:40px;padding:18px 0 64px}
+@media(min-width:960px){.hero-grid{padding:8px 0 84px;gap:48px}}
+.hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;justify-content:center;text-align:center}
+.hero-top .stamp{color:#5eead4;border-color:#5eead4}
 .hero-top .hand{font-size:1.55rem;color:var(--paper);transform:rotate(-1.5deg)}
-.hero h1{font-size:clamp(3.2rem,11.5vw,6.5rem);margin:26px 0 0}
+/* UFO */
+.ufo-wrap{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:6px;pointer-events:none}
+.ufo{width:min(340px,72vw);animation:ufoFloat 5s ease-in-out infinite;filter:drop-shadow(0 18px 28px rgba(0,0,0,.55))}
+@keyframes ufoFloat{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(12px) rotate(1.2deg)}}
+.ufo .ufo-light{animation:ufoBlink 1.6s ease-in-out infinite}
+.ufo .ufo-light.d2{animation-delay:.35s}.ufo .ufo-light.d3{animation-delay:.7s}.ufo .ufo-light.d4{animation-delay:1.05s}
+@keyframes ufoBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.beam{width:min(420px,84vw);height:120px;margin-top:-8px;background:linear-gradient(180deg,rgba(94,234,212,.5),rgba(94,234,212,.12) 55%,transparent);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);animation:beamPulse 3.2s ease-in-out infinite}
+@keyframes beamPulse{0%,100%{opacity:.85}50%{opacity:.5}}
+.beam-caption{font-family:var(--hand);font-weight:700;font-size:1.6rem;color:#5eead4;transform:rotate(-1.4deg);margin-top:-26px;text-align:center}
+.hero-head{text-align:center;max-width:920px;margin-inline:auto}
+.hero h1{font-size:clamp(2.9rem,10vw,6.2rem);margin:18px 0 0;text-align:center;line-height:.95}
 .hero h1 .hl{background:var(--gold);color:var(--black);padding:0 .12em;display:inline-block;transform:rotate(-1deg)}
-.hero h1 .outline{color:transparent;-webkit-text-stroke:2px var(--paper);text-decoration:underline wavy var(--red) 4px;text-underline-offset:10px}
-.lede{font-size:clamp(1.08rem,2.4vw,1.28rem);line-height:1.55;color:#ece2cd;max-width:33em;margin:28px 0 0}
-.lede strong{color:var(--paper)}
+.hero h1 .teal{color:#5eead4}
+.lede{font-size:clamp(1.1rem,2.5vw,1.32rem);line-height:1.55;color:#ece2cd;max-width:36em;margin:22px auto 0;text-align:center}
+.lede strong{color:#fff}.lede .gold-t{color:var(--gold);font-weight:700}
+/* Nova — the alien teacher */
+.nova-row{display:grid;gap:22px;align-items:center;max-width:920px;margin:34px auto 0;background:rgba(255,250,240,.06);border:2px solid rgba(94,234,212,.45);border-radius:20px;padding:22px}
+@media(min-width:760px){.nova-row{grid-template-columns:168px 1fr;padding:26px 30px}}
+.nova-face{display:flex;justify-content:center}
+.nova-svg{width:150px;height:auto;animation:novaBob 4s ease-in-out infinite}
+@keyframes novaBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+.nova-speech{position:relative}
+.nova-speech .nova-name{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.78rem;color:#5eead4;margin:0 0 8px}
+.nova-speech p{margin:0;font-size:1.13rem;line-height:1.55;color:#f3ecd9}
+.nova-speech p + p{margin-top:10px}
+.nova-speech strong{color:#fff}.nova-speech em{color:var(--gold);font-style:normal;font-weight:700}
+/* The two doors */
+.doors{display:grid;gap:18px;max-width:920px;margin:26px auto 0}
+@media(min-width:760px){.doors{grid-template-columns:1fr 1fr}}
+.door{display:block;text-decoration:none;border-radius:18px;padding:26px 24px 24px;text-align:left;transition:transform .15s,box-shadow .15s}
+.door:active{transform:translateY(2px)}
+.door-tutor{background:var(--gold);color:var(--black);box-shadow:8px 8px 0 rgba(94,234,212,.55)}
+.door-tutor:hover{transform:translateY(-3px)}
+.door-self{background:#0f1836;color:var(--paper);border:2px solid #5eead4;box-shadow:8px 8px 0 rgba(0,0,0,.5)}
+.door-self:hover{transform:translateY(-3px)}
+.door .door-tag{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:.74rem}
+.door-tutor .door-tag{color:#6b4e00}.door-self .door-tag{color:#5eead4}
+.door h3{font-size:clamp(1.7rem,4.5vw,2.3rem);margin:10px 0 8px}
+.door p{margin:0;font-size:1.02rem;line-height:1.5}
+.door-tutor p{color:#38312a}.door-self p{color:#dbe4ff}
+.door .door-go{display:inline-block;margin-top:16px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.88rem;border-bottom:3px solid currentColor;padding-bottom:2px}
+/* Clarity strip: what / who / how */
+.clear-strip{display:grid;gap:14px;max-width:920px;margin:26px auto 0}
+@media(min-width:760px){.clear-strip{grid-template-columns:repeat(3,1fr)}}
+.clear-item{border-top:3px solid #5eead4;padding:14px 4px 0;text-align:left}
+.clear-item b{display:block;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:.76rem;color:#5eead4;margin-bottom:6px}
+.clear-item span{font-size:1rem;line-height:1.45;color:#ece2cd}
+.hero-join-note{text-align:center;margin:28px auto 0;font-size:1rem;color:#cfc4ab}
+.hero-join-note a{color:var(--gold);font-weight:700}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:13px 26px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92rem;text-decoration:none;border:2px solid var(--paper);cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .12s,background .15s,color .15s}
 .btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(0,0,0,.55)}
@@ -85,10 +137,10 @@ nav a.join:hover{background:var(--paper);text-decoration:none}
 .principles b{color:var(--gold);font-weight:700;margin-right:6px}
 
 /* waitlist: a sign-up sheet on lined paper */
-.waitlist{color:var(--black);padding:34px 24px 26px;transform:rotate(-.7deg);box-shadow:12px 14px 0 rgba(0,0,0,.5);
+.waitlist{color:var(--black);padding:34px 24px 26px;transform:rotate(-.7deg);box-shadow:12px 14px 0 rgba(0,0,0,.5);max-width:920px;margin-inline:auto;width:100%;
   background-color:var(--paper);
   background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(140,43,27,.13) 31px 32px)}
-@media(min-width:960px){.waitlist{padding:38px 32px 30px;margin-top:14px}}
+@media(min-width:960px){.waitlist{padding:38px 32px 30px;margin-top:6px}}
 .waitlist h2{font-size:2.1rem}
 .waitlist .sub{margin:10px 0 0;color:var(--ink-soft);font-size:1rem}
 .waitlist .proto{color:var(--red);margin-top:16px}
@@ -338,9 +390,9 @@ footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34
   <div class="wrap bar">
     <a class="logo" href="#top" aria-label="Our Turn AI — home">Our Turn <span class="ai">AI.</span><small>Richmond, Virginia</small></a>
     <nav aria-label="Main">
-      <a href="#teacher">teacher</a>
-      <a href="#manifesto">manifesto</a>
-      <a href="#lessons">lessons</a>
+      <a href="#teacher">tutor — Nova</a>
+      <a href="#lessons">self-teach</a>
+      <a href="#manifesto">why we exist</a>
       <a href="#pillars">free game</a>
       <a class="join" href="#join">Join</a>
     </nav>
@@ -349,30 +401,92 @@ footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34
 
 <main id="top">
 
-  <!-- HERO -->
+  <!-- HERO: THE PICKUP -->
   <div class="hero">
     <div class="wrap hero-grid">
       <div>
         <div class="hero-top">
-          <span class="stamp">Black-owned</span>
-          <span class="hand">built by hand. taught out loud.</span>
+          <span class="stamp">Black-owned · Free · Phone-first</span>
+          <span class="hand">you weren't left behind. you were left out. there's a difference.</span>
         </div>
-        <h1>Learn the <span class="hl">machine</span> before it <span class="outline">learns</span> you.</h1>
-        <p class="lede"><strong>Our Turn AI teaches AI to Black and underserved people who got left out</strong> — plain language, phone-first, real skills. I am <strong>Jon Swaii</strong>, a painter, a rapper, and an HVAC technician in Richmond. I am not the exception. I am the proof. If I can learn this machine and use it, so can you.</p>
-        <div class="hero-ctas">
-          <a class="btn btn-solid" href="#teacher">Start with the teacher</a>
-          <a class="btn btn-ghost" href="#manifesto">Read the manifesto</a>
+
+        <div class="ufo-wrap" aria-hidden="true">
+          <svg class="ufo" viewBox="0 0 340 150" role="img" aria-label="A friendly spaceship hovering with its light beam on">
+            <ellipse cx="170" cy="128" rx="118" ry="16" fill="rgba(94,234,212,.14)"/>
+            <path d="M92 78 C92 44 124 22 170 22 C216 22 248 44 248 78 L92 78Z" fill="#b8f3e8"/>
+            <path d="M112 66 C118 44 140 30 170 30 C200 30 222 44 228 66 Z" fill="#123a4a"/>
+            <circle cx="152" cy="48" r="9" fill="#f6efdf"/><circle cx="188" cy="48" r="9" fill="#f6efdf"/>
+            <circle cx="154" cy="49" r="4" fill="#100d09"/><circle cx="186" cy="49" r="4" fill="#100d09"/>
+            <path d="M158 60 Q170 68 182 60" stroke="#f6efdf" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M38 92 C38 72 96 60 170 60 C244 60 302 72 302 92 C302 112 244 124 170 124 C96 124 38 112 38 92Z" fill="#2b3a67"/>
+            <path d="M38 92 C38 104 96 116 170 116 C244 116 302 104 302 92 C302 100 244 108 170 108 C96 108 38 100 38 92Z" fill="#e8b33a"/>
+            <circle class="ufo-light" cx="86" cy="94" r="8" fill="#5eead4"/><circle class="ufo-light d2" cx="136" cy="102" r="8" fill="#ff6b5e"/><circle class="ufo-light d3" cx="186" cy="102" r="8" fill="#5eead4"/><circle class="ufo-light d4" cx="236" cy="94" r="8" fill="#ff6b5e"/>
+          </svg>
+          <div class="beam"></div>
+          <p class="beam-caption">beam up — you're on the ship now ↓</p>
         </div>
-        <div class="principles" aria-label="Our promises">
+
+        <div class="hero-head">
+          <h1>Learn <span class="hl">AI</span> before it <span class="teal">learns you.</span></h1>
+          <p class="lede"><strong>This is an interactive AI school.</strong> Not a course you watch. Not tech-bro talk. You learn by <span class="gold-t">doing real things</span> — on your phone, in plain language, at your pace. Built for Black people and underserved folks who never got the invite, the class, or the love.</p>
+        </div>
+
+        <div class="nova-row">
+          <div class="nova-face" aria-hidden="true">
+            <svg class="nova-svg" viewBox="0 0 180 190">
+              <path d="M58 62 C58 28 76 10 90 10 C104 10 122 28 122 62" fill="none" stroke="#5eead4" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="58" cy="64" r="6" fill="#e8b33a"/><circle cx="122" cy="64" r="6" fill="#e8b33a"/>
+              <ellipse cx="90" cy="92" rx="52" ry="58" fill="#7ee8c7"/>
+              <ellipse cx="90" cy="102" rx="44" ry="46" fill="#9bf0d6"/>
+              <ellipse cx="70" cy="88" rx="13" ry="19" fill="#fff" transform="rotate(-10 70 88)"/><ellipse cx="110" cy="88" rx="13" ry="19" fill="#fff" transform="rotate(10 110 88)"/>
+              <circle cx="72" cy="92" r="7" fill="#100d09"/><circle cx="108" cy="92" r="7" fill="#100d09"/>
+              <circle cx="74" cy="89" r="2.5" fill="#fff"/><circle cx="110" cy="89" r="2.5" fill="#fff"/>
+              <path d="M74 118 Q90 132 106 118" stroke="#100d09" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <ellipse cx="54" cy="110" rx="8" ry="5" fill="rgba(232,179,58,.55)"/><ellipse cx="126" cy="110" rx="8" ry="5" fill="rgba(232,179,58,.55)"/>
+              <path d="M52 168 C58 148 72 142 90 142 C108 142 122 148 128 168 L124 184 L56 184Z" fill="#e8b33a"/>
+              <text x="90" y="172" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="11" font-weight="900" fill="#100d09">OUR TURN</text>
+              <path d="M128 156 Q148 148 150 128" stroke="#7ee8c7" stroke-width="10" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="nova-speech">
+            <p class="nova-name">Meet Nova — your teacher on this ship</p>
+            <p>“Yo, I'm <strong>Nova</strong>. I know — alien, spaceship, all that. Stay with me. I'm chill, I don't talk down to nobody, and my whole job is to teach you this AI thing <strong>step by step, in words that actually make sense</strong>.”</p>
+            <p>“If you ever felt like you <em>don't fit</em> in those tech rooms — too late, too broke, too Black, too different — <em>this ship was built for you.</em> Pick your door below. I got you either way.”</p>
+          </div>
+        </div>
+
+        <div class="doors" aria-label="Choose how you want to learn">
+          <a class="door door-tutor" href="#teacher">
+            <span class="door-tag">Door 1 · Guided · Most people start here</span>
+            <h3>Learn with Nova →</h3>
+            <p>Nova asks you 3 quick questions — your goal, your time, where you're starting — then walks you through it one step at a time. Like a tutor sitting right next to you.</p>
+            <span class="door-go">Start with the tutor</span>
+          </a>
+          <a class="door door-self" href="#lessons">
+            <span class="door-tag">Door 2 · On your own · Go at your pace</span>
+            <h3>Teach yourself →</h3>
+            <p>Six short lessons, in order. Each one teaches one idea in plain language and ends with a real mission you ship the same day. No teacher needed.</p>
+            <span class="door-go">Jump to Lesson 1</span>
+          </a>
+        </div>
+
+        <div class="clear-strip" aria-label="What this site is, in plain terms">
+          <div class="clear-item"><b>What this is</b><span>An interactive AI educator. You don't just read — you answer, practice, and make real things.</span></div>
+          <div class="clear-item"><b>Who it's for</b><span>Black &amp; underserved people who got left out — youth, adults, workers, artists, anybody starting at zero.</span></div>
+          <div class="clear-item"><b>What you leave with</b><span>Real skills: better prompts, resumes, offers, protection from scams — and proof you shipped something.</span></div>
+        </div>
+
+        <div class="principles" style="justify-content:center" aria-label="Our promises">
           <span><b>✓</b>no shame</span>
           <span><b>✓</b>no selling your data</span>
           <span><b>✓</b>no get-rich schemes</span>
         </div>
+        <p class="hero-join-note">Want in when the full list opens? <a href="#join">Put your name down below ↓</a> &nbsp;·&nbsp; <a href="#manifesto">Read why we built this</a></p>
       </div>
 
       <div class="waitlist tape" id="join">
         <h2>Put your name down</h2>
-        <p class="sub">Lesson one is next. Put your name down, then go start it. Bring somebody with you.</p>
+        <p class="sub">Join the list for what's next on the ship. Then pick a door above — tutor or self-teach — and start today. Bring somebody with you.</p>
         <span class="stamp proto">Heads up — this list is not live yet</span>
         <form id="waitlist-form" novalidate>
           <div>
@@ -416,12 +530,12 @@ footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34
   <section class="teacher" id="teacher">
     <div class="wrap">
       <div class="sec-head">
-        <div><p class="kicker">pull up a chair ↓</p><h2>Your teacher<br>is here<span class="gold">.</span></h2></div>
-        <p>Answer three questions and the teacher builds your session around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave. Free. No account. Copy or download your plan to keep it.</p>
+        <div><p class="kicker">door 1 · guided ↓</p><h2>Learn with<br>Nova<span class="gold">.</span></h2></div>
+        <p>This is the tutor door. Nova asks three questions and builds your session around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave the ship. Free. No account. Copy or download your plan to keep it.</p>
       </div>
       <div class="t-sheet tape">
         <div class="t-top">
-          <span class="who-line">the kitchen-table teacher</span>
+          <span class="who-line">Nova — your alien teacher</span>
           <span class="stamp">free · no account</span>
         </div>
         <div id="teacher-stage" aria-live="polite"></div>
@@ -512,8 +626,8 @@ footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34
   <section class="lessons" id="lessons">
     <div class="wrap">
       <div class="sec-head">
-        <div><p class="kicker">six lessons, in order</p><h2>Start<br>at one<span class="gold">.</span></h2></div>
-        <p>These six are the foundation everybody gets first — plain language, phone-first, real skills. Open a lesson, learn the idea, and ship the mission the same day. Artist, trades, youth, and business tracks branch from here later.</p>
+        <div><p class="kicker">door 2 · teach yourself</p><h2>Start<br>at one<span class="gold">.</span></h2></div>
+        <p>No tutor needed — this is the self-teaching door. Six lessons, in order, plain language, phone-first. Open a lesson, learn the idea, and ship the mission the same day. That's how everybody on this ship starts.</p>
       </div>
 
       <div class="ship-bar" aria-live="polite">
@@ -592,10 +706,10 @@ footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34
     <div class="wrap">
       <span class="hand">last thing, then go do it ↓</span>
       <h2>Know yourself.<br>Get free.</h2>
-      <p>Lesson one is next. Start it today, ship the mission, and bring somebody with you.</p>
+      <p>You came up in the beam for a reason. Pick a door — learn with Nova, or teach yourself — start today, ship the mission, and bring somebody with you.</p>
       <div class="hero-ctas" style="margin-top:0">
-        <a class="btn btn-dark" href="#teacher">Start with the teacher</a>
-        <a class="btn" href="#join" style="border-color:var(--black);color:var(--black)">Put your name down</a>
+        <a class="btn btn-dark" href="#teacher">Learn with Nova — Tutor</a>
+        <a class="btn" href="#lessons" style="border-color:var(--black);color:var(--black)">Teach myself — Lessons</a>
       </div>
     </div>
   </section>
@@ -836,9 +950,9 @@ function renderTeacher(focus){
   var html = "";
   if (teacher.phase === "intro") {
     html =
-      '<p class="t-say">Pull up a chair. We learn out loud here.</p>' +
+      '<p class="t-say">Welcome aboard. I\'m Nova — we learn out loud here.</p>' +
       '<h3 class="t-q" tabindex="-1">I will teach you one real thing today.</h3>' +
-      '<p class="t-help">Three questions, then your session is built around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave.</p>' +
+      '<p class="t-help">I\'m your tutor on this ship. Three questions, then your session is built around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave. No shame, no jargon, no talking down — ever.</p>' +
       '<div class="t-name"><label for="t-name-input">Your first name <span class="hint">(optional — so I can talk to you like a person)</span></label>' +
       '<input type="text" id="t-name-input" autocomplete="given-name" placeholder="Your first name" value="' + tEsc(teacher.name) + '"></div>' +
       '<div class="t-actions"><button type="button" class="btn btn-dark" data-action="start">Start my session</button></div>';
