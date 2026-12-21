@@ -9,23 +9,23 @@
 const API = 'https://kwtdqggywbiysgsfmgtj.supabase.co/functions/v1/amari';
 
 const SAY = {
-  'chat-hello': "Talk to me. Ask me anything about AI, or pick a lesson and we'll practice it together.",
+  'chat-hello': "Talk to me. Ask me anything about AI, or pick a mission and we'll run it together.",
   'chat-limit': "That's all my free answers for today. Come back tomorrow and we'll pick it right back up.",
   'chat-warming': "I'm still warming up my brain. Try me again a little later.",
-  'chat-resting': "I've answered a lot this month, so I'm resting till next month. The lessons still work.",
-  'lesson-1': "Lesson one: what AI actually is. It's not magic, and it's not a person. Tell me one thing you want to learn, and we'll build a plan together.",
-  'lesson-2': "Lesson two: stop asking AI like Google. Give me a question you really need answered, and we'll make it strong together.",
-  'lesson-3': "Lesson three: AI for school and work. Tell me one job or class you've done, and we'll turn it into something that shows what you can do.",
-  'lesson-4': "Lesson four: AI for money and business. What's one skill you already have? We'll turn it into a real offer. No get-rich stuff.",
-  'lesson-5': "Lesson five: protect yourself. I'm gonna show you the sixty-second check, so nobody plays you with fake stuff.",
-  'lesson-6': "Lesson six: build your first agent. Think of one job you wish a helper could handle for you. Tell me what it is."
+  'chat-resting': "I've answered a lot this month, so I'm resting till next month. The missions still work.",
+  'lesson-1': "Mission one: the sensors. To fix them, you gotta know what AI really is. Not magic, not a person. Tell me one thing you want to learn, and we'll build a plan.",
+  'lesson-2': "Mission two: the comms. The ship talks to AI like it's Google, and that's why it's broke. Give me a question you really need answered, and we'll make it strong.",
+  'lesson-3': "Mission three: the engines. Tell me one job or class you've done, and we'll turn it into something that shows what you can do.",
+  'lesson-4': "Mission four: the fuel. What's one skill you already have? We'll turn it into a real offer. No get-rich stuff.",
+  'lesson-5': "Mission five: the shields. I'm gonna show you the sixty-second check, so nobody plays you with fake stuff.",
+  'lesson-6': "Mission six: the autopilot. Think of one job you wish a helper could handle for you. Tell me what it is."
 };
 const LESSON_NAMES = ['What AI Actually Is', 'Stop Asking AI Like Google', 'AI for School and Work', 'AI for Money and Business', 'Protect Yourself', 'Build Your First Agent'];
 const STARTERS = ['What even is AI?', 'How do I ask AI better questions?', 'How do I spot a fake video?', 'Can AI help me with a resume?'];
 
 const D = document, W = window;
 const V = () => W.AMARI_VOICE; // babble.js: alien voice + sound pops
-const FOLLOW = ['Show me an example', 'Make it simpler', 'Quiz me on it', "What's next?"];
+const FOLLOW = ['Show me an example', 'Make it simpler', 'Challenge me', "What's next?"];
 const FACE = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="12" r="8" fill="#1a1410"/><circle cx="31" cy="12" r="8" fill="#1a1410"/><circle cx="20" cy="8" r="9" fill="#1a1410"/><ellipse cx="20" cy="23" rx="14" ry="13" fill="#6b412b"/><g class="af-eyes"><circle cx="13" cy="21" r="3.2" fill="#fff"/><circle cx="20" cy="18.5" r="3.4" fill="#fff"/><circle cx="27" cy="21" r="3.2" fill="#fff"/><circle cx="13" cy="21.3" r="1.7" fill="#d99a3a"/><circle cx="20" cy="18.8" r="1.8" fill="#d99a3a"/><circle cx="27" cy="21.3" r="1.7" fill="#d99a3a"/></g><path class="af-mouth" d="M14 28 Q20 33 26 28" stroke="#2a1208" stroke-width="2" fill="#8a2f2f" stroke-linecap="round"/></svg>';
 const $ = s => D.querySelector(s);
 const el = {
@@ -73,7 +73,7 @@ function render() {
   if (state.history.length && state.history[state.history.length - 1].role === 'assistant') followChips();
   else { starterChips(); el.chips.hidden = state.history.length > 0 || state.lesson >= 0; }
   el.lesson.hidden = state.lesson < 0;
-  if (state.lesson >= 0) el.lessonName.textContent = 'Lesson ' + (state.lesson + 1) + ': ' + LESSON_NAMES[state.lesson];
+  if (state.lesson >= 0) el.lessonName.textContent = 'Mission ' + (state.lesson + 1) + ': ' + LESSON_NAMES[state.lesson];
 }
 // Amari speaks: tell whoever is listening (the 3D ship moves his mouth, plays Jon's recording if there is one)
 function speak(text, id) { state.listeners.forEach(f => { try { f(text, id); } catch (e) { } }); }
@@ -158,7 +158,7 @@ function addPracticeButtons() {
   D.querySelectorAll('#lesson-list article').forEach((a, i) => {
     if (a.querySelector('.practice-btn')) return;
     const row = a.querySelector('.done-btn') ? a.querySelector('.done-btn').parentNode : a;
-    const b = D.createElement('button'); b.type = 'button'; b.className = 'practice-btn'; b.textContent = 'Practice with Amari ›'; b.dataset.lesson = i;
+    const b = D.createElement('button'); b.type = 'button'; b.className = 'practice-btn'; b.textContent = 'Run it with Amari ›'; b.dataset.lesson = i;
     row.insertBefore(b, row.firstChild);
   });
 }

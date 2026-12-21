@@ -68,7 +68,7 @@ const BADGES = {
   chef: ['Prompt chef', 'Cooked all 3 prompts to 4 out of 4', '#e8b33a'],
   robot: ['Robot trainer', 'Taught the robot and fixed its mistakes', '#5eead4'],
   hunt: ['Lie detector', 'Caught 4 made-up facts', '#b892ff'],
-  mission: ['Shipped it', 'Finished a lesson mission', '#5eead4'],
+  mission: ['Mechanic', 'Fixed a ship system with a mission', '#5eead4'],
   captain: ['Captain material', 'Reached level 7', '#e8b33a'],
   tamer: ['Critter whisperer', 'Got the stowaway to pick 5 out of 5', '#2fd2b0']
 };
@@ -151,7 +151,7 @@ function renderGames() {
     <button type="button" class="pd-game" data-game="${g.k}" style="--c:${g.c}">
       <span class="pd-gi" aria-hidden="true">${g.icon}</span>
       <b>${g.t}</b><span>${g.d}</span>
-      <small>Lesson ${g.lesson}${P.best[g.k] != null ? ' · best ' + P.best[g.k] : ''}${P.badges[g.k] ? ' · ✓ badge' : ''}</small>
+      <small>Charges the ${['sensors', 'comms', 'engines', 'fuel', 'shields', 'autopilot'][g.lesson - 1]}${P.best[g.k] != null ? ' · best ' + P.best[g.k] : ''}${P.badges[g.k] ? ' · ✓ badge' : ''}</small>
       <em>Play ›</em>
     </button>`).join('');
 }

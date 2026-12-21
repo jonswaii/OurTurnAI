@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Our Turn AI is an interactive AI educator for Black and underserved people who got left out. Meet Amari, your friendly three-eyed alien guide — learn with the guided tutor or teach yourself with six plain-language lessons, phone-first.">
+<meta name="description" content="Our Turn AI is an interactive AI educator for Black and underserved people who got left out. Meet Amari, your friendly three-eyed alien guide — talk to him anytime or run six missions to fix his busted ship, phone-first.">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -504,6 +504,8 @@ html.ship-on .toast{z-index:1200}
 .pd-picks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
 .pd-pick{display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;padding:6px 2px;border-radius:12px;border:2px solid;font-size:.7rem;color:#cfc6e8}
 .pd-pick.ok{border-color:#2fd27a}.pd-pick.no{border-color:#ff6b5e}.pd-pick b{font-size:1rem}.pd-pick.ok b{color:#2fd27a}.pd-pick.no b{color:#ff6b5e}
+.lesson-sys{display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#ff6b5e;margin-bottom:2px}
+.lesson.done .lesson-sys{color:#2fd27a}
 .pd-mystery{font-size:3.4rem;line-height:1;padding:22px 0;color:#b892ff;text-shadow:0 0 24px #b892ff}
 #ship-panel-body #play .pd-main{grid-template-columns:1fr}
 #ship-panel[data-key^="g-"] #play .at-head,#ship-panel[data-key^="g-"] #pd-card{display:none}
@@ -744,7 +746,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <a href="#amari-talk">talk to Amari</a>
       <a href="#play">play</a>
       <a href="#full">full ship</a>
-      <a href="#lessons">self-teach</a>
+      <a href="#lessons">missions</a>
       <a href="#manifesto">why we exist</a>
       <a href="#pillars">free game</a>
       <a class="join" href="#join">Join</a>
@@ -815,16 +817,16 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 
         <div class="doors" aria-label="Choose how you want to learn">
           <a class="door door-tutor" href="#amari-talk">
-            <span class="door-tag">Door 1 · Guided · Free trial</span>
+            <span class="door-tag">Door 1 · With Amari · Free</span>
             <h3>Talk to Amari →</h3>
-            <p>Amari is the AI. Ask him anything, or practice a lesson with him, by typing or just talking. Like a tutor sitting right next to you, 15 free answers a day.</p>
+            <p>Amari is the AI. Ask him anything, or run a mission with him, by typing or just talking. Like having a genius friend right next to you. 15 free answers a day.</p>
             <span class="door-go">Start talking</span>
           </a>
           <a class="door door-self" href="#lessons">
-            <span class="door-tag">Door 2 · On your own · Go at your pace</span>
-            <h3>Teach yourself →</h3>
-            <p>Six short lessons, in order. Each one teaches one idea in plain language and ends with a real mission you ship the same day. No teacher needed.</p>
-            <span class="door-go">Jump to Lesson 1</span>
+            <span class="door-tag">Door 2 · Missions · Go at your pace</span>
+            <h3>Fix the ship →</h3>
+            <p>Amari’s ship got rocked on the way here. Six missions bring it back online, and every one ends with something real you make the same day.</p>
+            <span class="door-go">Start Mission 1</span>
           </a>
         </div>
 
@@ -845,7 +847,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 
       <div class="waitlist tape" id="join">
         <h2>Put your name down</h2>
-        <p class="sub">Join the list for what's next on the ship. Then pick a door above — tutor or self-teach — and start today. Bring somebody with you.</p>
+        <p class="sub">Join the list for what's next on the ship. Then pick a door above — Amari or the missions — and start today. Bring somebody with you.</p>
         <span class="stamp proto">Heads up — this list is not live yet</span>
         <form id="waitlist-form" novalidate>
           <div>
@@ -877,7 +879,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
           <p>Copy your answers below so you have them ready when the real list opens.</p>
           <div class="row">
             <button class="btn btn-dark btn-small" type="button" id="copy-summary">Copy my answers</button>
-            <a class="btn btn-outline-dark btn-small" href="#lessons">Go to Lesson 1</a>
+            <a class="btn btn-outline-dark btn-small" href="#lessons">Start Mission 1</a>
           </div>
         </div>
       </div>
@@ -893,7 +895,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
           <p class="kicker">door 1 · talk to the alien ↓</p>
           <h2 id="at-title">Talk to<br>Amari<span class="gold">.</span></h2>
         </div>
-        <p>Amari is an AI, and he's the tutor. Ask him anything about AI, or pick a lesson and practice it with him right here. Free: 15 answers a day. He can be wrong, so check what matters.</p>
+        <p>Amari is an AI, and he's your guide. Ask him anything about AI, or pick a mission and run it with him right here. Free: 15 answers a day. He can be wrong, so check what matters.</p>
       </div>
       <div class="at-box">
         <div class="at-lesson" id="at-lesson" hidden><span>Practicing <b id="at-lesson-name"></b></span><button type="button" id="at-lesson-exit">Just chat ›</button></div>
@@ -936,15 +938,15 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
     <div class="wrap">
       <div class="sec-head">
         <div><p class="kicker">or get a quick plan ↓</p><h2>Amari's<br>3-question plan<span class="gold">.</span></h2></div>
-        <p>This is the tutor door, and the free trial. Amari asks three questions and builds your session around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave the ship. Free. No account. Copy or download your plan to keep it.</p>
+        <p>The fast way in. Amari asks three questions and builds your game plan around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave the ship. Free. No account. Copy or download your plan to keep it.</p>
       </div>
       <div class="t-sheet tape">
         <div class="t-top">
           <span class="who-line">Amari — your guide on this ship</span>
-          <span class="stamp">free trial · no account</span>
+          <span class="stamp">free · no account</span>
         </div>
         <div id="teacher-stage" aria-live="polite"></div>
-        <noscript><p class="t-help">The teacher needs JavaScript to ask you questions. The six lessons below work without it — start with Lesson 1.</p></noscript>
+        <noscript><p class="t-help">Amari needs JavaScript to ask you questions. The six missions below work without it. Start with Mission 1.</p></noscript>
       </div>
     </div>
   </section>
@@ -1000,7 +1002,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
     <div class="wrap">
       <div class="sec-head">
         <div><p class="kicker">how we move</p><h2>Learn it.<br>Ship it<span class="red">.</span></h2></div>
-        <p>Every lesson is short, plain, and ends with something real you make the same day. Watching is not learning. Shipping is.</p>
+        <p>Every mission is short, plain, and ends with something real you make the same day. Watching is not learning. Shipping is.</p>
       </div>
       <div class="steps">
         <div class="step">
@@ -1011,12 +1013,12 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
         <div class="step">
           <div class="num">2</div>
           <h3>Do the mission</h3>
-          <p>Every lesson ends with a ship-today mission you can finish on your phone, the same day you learn it.</p>
+          <p>Every mission ends with something you can finish on your phone, the same day you learn it.</p>
         </div>
         <div class="step">
           <div class="num">3</div>
           <h3>Ship real work</h3>
-          <p>A plan, a resume, an offer, a helper you built. Real output you can show a real person — not homework for its own sake.</p>
+          <p>A plan, a resume, an offer, a helper you built. Real output you can show a real person — not busywork.</p>
         </div>
         <div class="step featured">
           <div class="num">4</div>
@@ -1031,14 +1033,14 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
   <section class="lessons" id="lessons">
     <div class="wrap">
       <div class="sec-head">
-        <div><p class="kicker">door 2 · teach yourself</p><h2>Start<br>at one<span class="gold">.</span></h2></div>
-        <p>No tutor needed — this is the self-teaching door. Six lessons, in order, plain language, phone-first. Open a lesson, learn the idea, and ship the mission the same day. That's how everybody on this ship starts.</p>
+        <div><p class="kicker">door 2 · six systems down</p><h2>Fix<br>the ship<span class="gold">.</span></h2></div>
+        <p>Amari’s ship got rocked on the way here, and six systems are down. Every mission brings one back: one idea in plain language, one real thing you make today. Go in order, at your own pace.</p>
       </div>
 
       <div class="ship-bar" aria-live="polite">
-        <span class="count"><b id="ship-count">0</b> / 6 shipped</span>
+        <span class="count"><b id="ship-count">0</b> / 6 systems fixed</span>
         <div class="meter" aria-hidden="true"><i id="ship-meter"></i></div>
-        <p id="ship-message">Start with Lesson 1. Twenty minutes is enough.</p>
+        <p id="ship-message">Start with Mission 1: get the sensors back. Twenty minutes is enough.</p>
       </div>
 
       <div id="lesson-list"></div>
@@ -1051,7 +1053,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <div class="full-card">
         <p class="kicker">the full ship · early access</p>
         <h2>Back the build<span class="gold">.</span></h2>
-        <p>Everything on the ship right now is free: talking with Amari (15 answers a day), the six lessons, the 3-question plan, and the Play deck with its games. The full version is still being built. That's where the longer tutor and the tracks for artists, trades, youth and business will live.</p>
+        <p>Everything on the ship right now is free: talking with Amari (15 answers a day), the six missions, the 3-question plan, and the Play deck with its games. The full version is still being built. That's where longer sessions with Amari and the tracks for artists, trades, youth and business will live.</p>
         <p class="full-price">$5.99 <small>a month · early access</small></p>
         <p><strong>Straight up:</strong> right now your $5.99 backs the build. Nothing extra unlocks on this site yet. When the full version is ready, early backers get it first.</p>
         <a class="btn btn-solid" id="full-buy" href="https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09" rel="noopener">Back the build · $5.99/mo</a>
@@ -1097,7 +1099,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
     <div class="wrap">
       <div class="sec-head">
         <div><p class="kicker">what you will see from us</p><h2>Free game,<br>in public<span class="red">.</span></h2></div>
-        <p>The lessons live in public, where our people already are. Five recurring series, one voice: plain language, perfect grammar, no shame.</p>
+        <p>The free game lives in public, where our people already are. Five recurring series, one voice: plain language, perfect grammar, no shame.</p>
       </div>
       <div class="pillar-rows">
         <div class="pillar"><span class="num">one.</span><h3>Free Game Fridays</h3><p>One useful AI skill, given away free, every week. Knowledge somebody hands you so you do not get played.</p></div>
@@ -1133,7 +1135,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <p>You came up in the beam for a reason. Pick a door — learn with Amari, or teach yourself — start today, ship the mission, and bring somebody with you.</p>
       <div class="hero-ctas" style="margin-top:0">
         <a class="btn btn-dark" href="#amari-talk">Talk to Amari</a>
-        <a class="btn" href="#lessons" style="border-color:var(--black);color:var(--black)">Teach myself — Lessons</a>
+        <a class="btn" href="#lessons" style="border-color:var(--black);color:var(--black)">Fix the ship — Missions</a>
       </div>
     </div>
   </section>
@@ -1148,7 +1150,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
     </div>
     <nav aria-label="Footer">
       <a href="#manifesto">manifesto</a>
-      <a href="#lessons">lessons</a>
+      <a href="#lessons">missions</a>
       <a href="#join">join</a>
     </nav>
     <p class="hand">learn the machine before it learns you.</p>
@@ -1222,11 +1224,12 @@ var LESSONS = [
 ];
 
 var list = document.getElementById('lesson-list');
-var done = LESSONS.map(function(){ return false; });
+var SYS = [['Sensors', 'so the ship can tell what’s real'], ['Comms', 'so the ship can ask for exactly what it needs'], ['Engines', 'power to get real work done'], ['Fuel', 'so the ship can pay its own way'], ['Shields', 'blocks scams and fakes'], ['Autopilot', 'a helper that flies while you rest']];
+var done = LESSONS.map(function(_, i){ try { return !!(JSON.parse(localStorage.getItem('otai-progress') || '{}').awarded || {})['m' + i]; } catch (e) { return false; } });
 
 LESSONS.forEach(function(lesson, i){
   var article = document.createElement('article');
-  article.className = 'lesson' + (i === 0 ? ' open' : '');
+  article.className = 'lesson' + (i === 0 ? ' open' : '') + (done[i] ? ' done' : '');
 
   var pointsHtml = lesson.points.map(function(p){
     return '<li><b>' + p[0] + '</b><span>' + p[1] + '</span></li>';
@@ -1235,18 +1238,18 @@ LESSONS.forEach(function(lesson, i){
   article.innerHTML =
     '<button class="lesson-head" type="button" aria-expanded="' + (i === 0) + '" aria-controls="lesson-body-' + i + '">' +
       '<span class="lesson-num">0' + (i + 1) + '</span>' +
-      '<span><span class="lesson-title">' + lesson.title + '</span>' +
+      '<span><span class="lesson-sys">' + (done[i] ? '✓ ' + SYS[i][0] + ' online' : '⚠ ' + SYS[i][0] + ' down') + '</span><span class="lesson-title">' + lesson.title + '</span>' +
       '<span class="lesson-hook">' + lesson.hook + '</span>' +
-      '<span class="lesson-badge">✓ shipped. bring somebody with you.</span></span>' +
+      '<span class="lesson-badge">✓ ' + SYS[i][0] + ' back online. bring somebody with you.</span></span>' +
       '<span class="chev" aria-hidden="true">+</span>' +
     '</button>' +
     '<div class="lesson-body" id="lesson-body-' + i + '">' +
       '<ul class="points">' + pointsHtml + '</ul>' +
       '<div class="mission tape">' +
-        '<span class="m-kicker">ship it today:</span>' +
+        '<span class="m-kicker">your mission · fixes the ' + SYS[i][0].toLowerCase() + ', ' + SYS[i][1] + ':</span>' +
         '<p>' + lesson.mission + '</p>' +
         '<div class="mission-actions">' +
-          '<button class="btn btn-outline-dark btn-small done-btn" type="button" aria-pressed="false">Mark mission done</button>' +
+          '<button class="btn btn-outline-dark btn-small done-btn" type="button" aria-pressed="' + done[i] + '">' + (done[i] ? SYS[i][0] + ' fixed ✓ (undo)' : 'I did it. Fix the ' + SYS[i][0].toLowerCase()) + '</button>' +
           '<button class="btn btn-outline-dark btn-small copy-btn" type="button">Copy mission</button>' +
         '</div>' +
         '<p class="bring">bring somebody with you.</p>' +
@@ -1264,13 +1267,14 @@ LESSONS.forEach(function(lesson, i){
     done[i] = !done[i];
     article.classList.toggle('done', done[i]);
     doneBtn.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
-    doneBtn.textContent = done[i] ? 'Mission shipped — undo' : 'Mark mission done';
+    doneBtn.textContent = done[i] ? SYS[i][0] + ' fixed ✓ (undo)' : 'I did it. Fix the ' + SYS[i][0].toLowerCase();
+    article.querySelector('.lesson-sys').textContent = done[i] ? '✓ ' + SYS[i][0] + ' online' : '⚠ ' + SYS[i][0] + ' down';
     updateShipBar();
-    if (done[i]) showToast('Lesson ' + (i + 1) + ' shipped. Bring somebody with you.');
+    if (done[i]) showToast(SYS[i][0] + ' back online! Bring somebody with you.');
   });
 
   article.querySelector('.copy-btn').addEventListener('click', function(){
-    copyText('Our Turn AI — Lesson ' + (i + 1) + ': ' + lesson.title + '\nShip-today mission: ' + lesson.mission + '\nBring somebody with you.',
+    copyText('Our Turn AI — Mission ' + (i + 1) + ': ' + lesson.title + '\nYour mission: ' + lesson.mission + '\nBring somebody with you.',
       'Mission copied. Go ship it.');
   });
 
@@ -1282,11 +1286,12 @@ function updateShipBar(){
   document.getElementById('ship-count').textContent = count;
   document.getElementById('ship-meter').style.width = (count / LESSONS.length * 100) + '%';
   var msg = document.getElementById('ship-message');
-  if (count === 0) msg.textContent = 'Start with Lesson 1. Twenty minutes is enough.';
-  else if (count < LESSONS.length) msg.textContent = count + ' down. ' + (LESSONS.length - count) + ' to go. Keep shipping.';
-  else msg.textContent = 'All six shipped. Now teach somebody else. That is the whole point.';
+  if (count === 0) msg.textContent = 'Start with Mission 1: get the sensors back. Twenty minutes is enough.';
+  else if (count < LESSONS.length) msg.textContent = count + ' fixed. ' + (LESSONS.length - count) + ' still down. Keep going.';
+  else msg.textContent = 'Ship fully repaired. Now bring somebody aboard. That is the whole point.';
 }
 
+updateShipBar();
 
 /* ---------- guided teacher (free, in-page; answers live only in this visit) ---------- */
 var T_GOALS = {
@@ -1360,8 +1365,8 @@ function tPlanText(){
     "\nGoal: " + g.label +
     "\nTime today: " + T_TIMES[teacher.time].label +
     "\nStarting point: " + T_LEVELS[teacher.level].label +
-    "\nToday: Lesson " + (g.lesson + 1) + " — " + lesson.title +
-    "\nNext: Lesson " + (g.next + 1) + " — " + LESSONS[g.next].title +
+    "\nToday: Mission " + (g.lesson + 1) + " — " + lesson.title +
+    "\nNext: Mission " + (g.next + 1) + " — " + LESSONS[g.next].title +
     "\n\nMy prompt — fill in the brackets:\n" + g.prompt +
     "\n\nShip it today: " + g.mission +
     "\n" + T_TIMES[teacher.time].scale +
@@ -1376,7 +1381,7 @@ function renderTeacher(focus){
     html =
       '<p class="t-say">Welcome aboard. I\'m Amari — we learn out loud here.</p>' +
       '<h3 class="t-q" tabindex="-1">I will teach you one real thing today.</h3>' +
-      '<p class="t-help">I\'m your tutor on this ship. Three questions, then your session is built around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave. No shame, no jargon, no talking down — ever.</p>' +
+      '<p class="t-help">I\'m your guide on this ship. Three questions, then I build your game plan around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave. No shame, no jargon, no talking down — ever.</p>' +
       '<div class="t-name"><label for="t-name-input">Your first name <span class="hint">(optional — so I can talk to you like a person)</span></label>' +
       '<input type="text" id="t-name-input" autocomplete="given-name" placeholder="Your first name" value="' + tEsc(teacher.name) + '"></div>' +
       '<div class="t-actions"><button type="button" class="btn btn-dark" data-action="start">Start my session</button></div>';
@@ -1401,11 +1406,11 @@ function renderTeacher(focus){
   } else if (teacher.phase === "plan") {
     var g = tGoal(), lesson = tLesson();
     html = '<p class="t-say">Alright, ' + tName() + '. Here is your move.</p>' +
-      '<h3 class="t-q" tabindex="-1">Lesson ' + (g.lesson + 1) + ': ' + lesson.title + '</h3>' +
+      '<h3 class="t-q" tabindex="-1">Mission ' + (g.lesson + 1) + ': ' + lesson.title + '</h3>' +
       '<div class="t-plan">' +
         '<div><small>Your goal</small><b>' + g.label + '</b></div>' +
         '<div><small>Your time today</small><b>' + T_TIMES[teacher.time].label + '</b></div>' +
-        '<div><small>Then next</small><b>Lesson ' + (g.next + 1) + ': ' + LESSONS[g.next].title + '</b></div>' +
+        '<div><small>Then next</small><b>Mission ' + (g.next + 1) + ': ' + LESSONS[g.next].title + '</b></div>' +
       '</div>' +
       '<p class="t-why">Why this one: <b>' + g.why + '</b></p>' +
       '<p class="t-note">' + T_LEVELS[teacher.level].note + ' ' + T_TIMES[teacher.time].scale + '</p>' +
@@ -1421,10 +1426,10 @@ function renderTeacher(focus){
     var g2 = tGoal();
     html = '<p class="t-say">That is a ship, ' + tName() + '.</p>' +
       '<h3 class="t-q" tabindex="-1">You learned it. You shipped it.</h3>' +
-      '<p class="t-help">Today you worked on <b>' + g2.label.toLowerCase() + '</b> through Lesson ' + (g2.lesson + 1) + ': ' + tLesson().title + '. Next time, Lesson ' + (g2.next + 1) + ': ' + LESSONS[g2.next].title + ' is waiting for you.</p>' +
+      '<p class="t-help">Today you worked on <b>' + g2.label.toLowerCase() + '</b> through Mission ' + (g2.lesson + 1) + ': ' + tLesson().title + '. Next time, Mission ' + (g2.next + 1) + ': ' + LESSONS[g2.next].title + ' is waiting for you.</p>' +
       '<p class="t-bring">bring somebody with you.</p>' +
       '<div class="t-actions">' +
-        '<button type="button" class="btn btn-dark" data-action="open-next">Open my next lesson</button>' +
+        '<button type="button" class="btn btn-dark" data-action="open-next">Open my next mission</button>' +
         '<button type="button" class="btn btn-outline-dark" data-action="copy-plan">Copy my plan</button><button type="button" class="btn btn-outline-dark" data-action="download-plan">Download my plan</button>' +
         '<button type="button" class="t-back" data-action="restart">start a new session</button>' +
       '</div>';
@@ -1440,11 +1445,11 @@ function renderWalk(){
   var g = tGoal(), lesson = tLesson();
   var steps = ["Learn it", "Try it", "Ship it", "Check it"];
   var head = '<p class="t-progress">Step ' + (teacher.walk + 1) + ' of 4 — ' + steps[teacher.walk] +
-    ' · Lesson ' + (g.lesson + 1) + ': ' + lesson.title + '</p>';
+    ' · Mission ' + (g.lesson + 1) + ': ' + lesson.title + '</p>';
   var nav = '<div class="t-actions">' +
     (teacher.walk > 0 ? '<button type="button" class="t-back" data-action="walk-back">← back</button>' : '<button type="button" class="t-back" data-action="back-plan">← my plan</button>') +
     (teacher.walk < 3
-      ? '<button type="button" class="btn btn-dark" data-action="walk-next">' + ["I got it — let me try", "I ran it — what do I ship?", "I shipped it — check me"][teacher.walk] + '</button>'
+      ? '<button type="button" class="btn btn-dark" data-action="walk-next">' + ["I got it — let me try", "I ran it — what do I ship?", "I did it. Check me"][teacher.walk] + '</button>'
       : '<button type="button" class="btn btn-dark" data-action="finish">Finish my session</button>') +
     '</div>';
 
@@ -1470,10 +1475,10 @@ function renderWalk(){
     var shipped = done[g.lesson];
     return head +
       '<h3 class="t-q" tabindex="-1">Watching is not learning. Shipping is.</h3>' +
-      '<div class="t-mission"><small>ship it today:</small><p>' + g.mission + '</p></div>' +
+      '<div class="t-mission"><small>your mission:</small><p>' + g.mission + '</p></div>' +
       '<p class="t-note">' + T_TIMES[teacher.time].scale + '</p>' +
       '<div class="t-actions"><button type="button" class="btn btn-outline-dark" data-action="mark-shipped" aria-pressed="' + shipped + '">' +
-        (shipped ? '✓ Mission shipped' : 'Mark mission shipped') + '</button>' +
+        (shipped ? '✓ System fixed' : 'I did it. Fix the ship') + '</button>' +
         '<button type="button" class="btn btn-outline-dark" data-action="copy-mission">Copy mission</button></div>' + nav;
   }
   return head +
@@ -1522,7 +1527,7 @@ tStage.addEventListener('click', function(e){
   else if (action === 'walk') { teacher.walk = 0; teacher.phase = 'walk'; renderTeacher(true); }
   else if (action === 'walk-next') { teacher.walk = Math.min(3, teacher.walk + 1); renderTeacher(true); }
   else if (action === 'walk-back') { teacher.walk = Math.max(0, teacher.walk - 1); renderTeacher(true); }
-  else if (action === 'finish') { teacher.phase = 'done'; renderTeacher(true); showToast('Session shipped. Bring somebody with you.'); }
+  else if (action === 'finish') { teacher.phase = 'done'; renderTeacher(true); showToast('Mission done. Bring somebody with you.'); }
   else if (action === 'open-lesson') { tOpenLesson(tGoal().lesson); }
   else if (action === 'open-next') { tOpenLesson(tGoal().next); }
   else if (action === 'copy-plan') { copyText(tPlanText(), 'Your plan is copied. Go ship it.'); }
@@ -1536,7 +1541,7 @@ tStage.addEventListener('click', function(e){
     showToast('Plan downloaded. That is yours to keep.');
   }
   else if (action === 'copy-prompt') { copyText(tGoal().prompt, 'Prompt copied. Fill in the brackets and paste it.'); }
-  else if (action === 'copy-mission') { copyText('Our Turn AI — ship it today: ' + tGoal().mission + '\nBring somebody with you.', 'Mission copied. Go ship it.'); }
+  else if (action === 'copy-mission') { copyText('Our Turn AI — your mission: ' + tGoal().mission + '\nBring somebody with you.', 'Mission copied. Go ship it.'); }
   else if (action === 'mark-shipped') {
     var i = tGoal().lesson;
     if (!done[i]) {
@@ -1545,9 +1550,9 @@ tStage.addEventListener('click', function(e){
       article.classList.add('done');
       var doneBtn = article.querySelector('.done-btn');
       doneBtn.setAttribute('aria-pressed', 'true');
-      doneBtn.textContent = 'Mission shipped — undo';
+      doneBtn.textContent = SYS[i][0] + ' fixed ✓ (undo)'; article.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online';
       updateShipBar();
-      showToast('Lesson ' + (i + 1) + ' shipped. Bring somebody with you.');
+      showToast(SYS[i][0] + ' back online! Bring somebody with you.');
     }
     renderTeacher(false);
   }
@@ -1619,7 +1624,7 @@ form.addEventListener('submit', function(e){
   success.classList.add('show');
   form.style.display = 'none';
   success.focus();
-  showToast('Name down. Now go start Lesson 1.');
+  showToast('Name down. Now go start Mission 1.');
 });
 document.getElementById('copy-summary').addEventListener('click', function(){
   if (summaryText) copyText(summaryText, 'Your answers are copied.');
@@ -1632,11 +1637,11 @@ document.getElementById('copy-summary').addEventListener('click', function(){
   try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}})();
 </script>
 <script type="module" src="babble.js?v=3"></script>
-<script type="module" src="amari-chat.js?v=4"></script>
-<script type="module" src="play.js?v=8"></script>
+<script type="module" src="amari-chat.js?v=5"></script>
+<script type="module" src="play.js?v=9"></script>
 <script type="module" src="sound.js?v=3"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
-<script type="module" src="ship.js?v=9"></script>
+<script type="module" src="ship.js?v=10"></script>
 
 </body>
 </html>

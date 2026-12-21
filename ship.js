@@ -12,16 +12,16 @@ window.OTAI_VOICE = VOICE;
 
 const LINES = {
   'intro-1': "Yo, you made it! I'm Amari. Welcome to the ship.",
-  'intro-2': "Up here, we learn AI by doing stuff, not just reading about it. Kids, grown folks, everybody in between.",
+  'intro-2': "Real talk, the ship got rocked on the way here. Six systems are down, and we fix them by figuring out AI together.",
   'intro-3': "Tap anything that glows, or just tap me and start talking. I'm your tutor, and it's free to try.",
-  'lessons': "Six lessons, in order. Every one ends with a mission you can finish today.",
+  'lessons': "Six missions, six busted systems. Every mission you finish brings one back online.",
   'holo': "Play deck! Four games that show you how AI really works, plus your own AI pet. Every win levels you up.",
   'safety': "These rules don't bend. AI can sound sure and still be wrong, so we check everything.",
   'manifesto': "This is why we built the ship. Read it out loud.",
   'join': "Want to hear what's next? Put your name down here.",
   'full': "The full ship is still being built. If you want to back it, this is the spot.",
   'back': "Where to next?",
-  'room-bridge': "The bridge. Lessons, safety and the rest of the ship's brain.",
+  'room-bridge': "The bridge. Check the ship status, then pick a mission.",
   'room-crib': "My crib! Sit on the couch and we can talk about anything.",
   'room-arcade': "The arcade. Four games, and every win levels you up.",
   'room-crew': "Crew deck. Bring your real-life friends up here.",
@@ -56,7 +56,7 @@ const G = {}; // scene groups and parts
 /* ------------------------------------------------------------ stations */
 const STATIONS = [
   { key: 'tutor', a: 0, label: 'TALK TO AMARI', sub: 'FREE · 15 ANSWERS A DAY', color: '#e8b33a', icon: 'chat', title: 'Talk to Amari', el: '#amari-talk' },
-  { key: 'lessons', a: 60, label: 'LESSONS', sub: '6 MISSIONS', color: '#5eead4', icon: 'book', title: 'Six lessons', el: '#lessons' },
+  { key: 'lessons', a: 60, label: 'MISSIONS', sub: 'FIX THE SHIP', color: '#5eead4', icon: 'book', title: 'Fix the ship', el: '#lessons' },
   { key: 'safety', a: 120, label: 'SAFETY', sub: 'RULES THAT HOLD', color: '#ff6b5e', icon: 'shield', title: 'Rules that don’t bend', el: '#safety' },
   { key: 'join', a: 180, label: 'JOIN THE CREW', sub: 'WHAT’S NEXT', color: '#b892ff', icon: 'plus', title: 'Put your name down', el: '#join' },
   { key: 'manifesto', a: 240, label: 'WHY WE BUILT IT', sub: 'READ IT OUT LOUD', color: '#f6efdf', icon: 'fist', title: 'Why we built this', el: '#manifesto' },
@@ -78,7 +78,7 @@ const ROOMS = [
   { k: 'arcade', t: 'Arcade', c: '#5eead4', sub: ['g-fake', 'g-chef', 'g-robot', 'g-hunt', 'holo'] },
   { k: 'crew', t: 'Crew deck', c: '#ff6b5e', sub: ['crew'] }
 ];
-const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Lessons', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
+const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
 let room = 'bridge';
 const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
@@ -485,8 +485,9 @@ function buildInside() {
   mesh(new THREE.IcosahedronGeometry(.48, 1), basic({ color: '#5eead4', wireframe: true, transparent: true, opacity: .75, blending: THREE.AdditiveBlending }), null, G.holo);
   mesh(new THREE.IcosahedronGeometry(.2, 2), basic({ color: '#e9fffb' }), null, G.holo);
   G.orbits = [0, 1, 2].map(i => { const r = mesh(new THREE.TorusGeometry(.72 + i * .12, .012, 6, 80), basic({ color: ['#e8b33a', '#ff6b5e', '#b892ff'][i], transparent: true, opacity: .9 }), null, G.holo); r.rotation.set(rand(0, 3), rand(0, 3), 0); return r; });
-  const holoSign = signSprite({ label: 'THE BRIDGE', sub: 'TAP TO TALK TO AMARI', color: '#5eead4' }, 2.2); holoSign.position.set(0, 3.15, 0); table.add(holoSign);
-  tap(bridge, 'tutor', tb, tt, holoSign, G.holo);
+  const holoSign = G.statusSign = signSprite({ label: 'SHIP STATUS', sub: '0/6 SYSTEMS FIXED', color: '#ff6b5e' }, 2.2); holoSign.position.set(0, 3.15, 0); table.add(holoSign);
+  tap(bridge, 'lessons', tb, tt, holoSign, G.holo);
+  bridge.enter = drawStatus;
   STATIONS.forEach(st => {
     const grp = new THREE.Group(), p = polar(st.a, 7.75); grp.position.copy(p); grp.lookAt(0, 0, 0); bridge.grp.add(grp);
     const body = mesh(new THREE.BoxGeometry(1.8, 1.0, .8), std({ color: '#2a1446', metalness: .75, roughness: .32 }), [0, .5, 0], grp);
@@ -602,6 +603,14 @@ function applyAmari() {
 }
 D.addEventListener('otai:amari', () => { if (built) applyAmari(); });
 function setRoom(k) { room = k; Object.entries(G.rooms).forEach(([n, r]) => r.grp.visible = n === k); G.pick = G.rooms[k].pick; const R = G.rooms[k]; R.enter && R.enter(); }
+// the bridge hologram shows how much of the ship you've fixed (each mission fixes one system)
+function drawStatus() {
+  const P = W.OTAI_PLAY && W.OTAI_PLAY.progress, n = P ? [0, 1, 2, 3, 4, 5].filter(i => P.awarded && P.awarded['m' + i]).length : 0;
+  const col = n === 6 ? '#2fd27a' : n ? '#e8b33a' : '#ff6b5e';
+  G.statusSign.material.map = signTexture({ label: n === 6 ? 'SHIP REPAIRED' : 'SHIP STATUS', sub: n + '/6 SYSTEMS FIXED · TAP', color: col }); G.statusSign.material.needsUpdate = true;
+  G.orbits && G.orbits.forEach((r, i) => r.material.color.set(i < Math.ceil(n / 2) ? '#2fd27a' : ['#e8b33a', '#ff6b5e', '#b892ff'][i]));
+}
+D.addEventListener('otai:amari', () => { if (built && G.statusSign) drawStatus(); });
 // the arcade's scoreboard shows your real level and XP
 function drawScore() {
   const c = G.scoreCv, x = c.getContext('2d'), P = W.OTAI_PLAY; x.clearRect(0, 0, 512, 320);
