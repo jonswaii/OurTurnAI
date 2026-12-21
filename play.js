@@ -677,7 +677,7 @@ function setKind(k) {
 }
 const pr = () => kindNow() === 'girl' ? { he: 'she', He: 'She', him: 'her', his: 'her', His: 'Her', hes: 'she’s', Hes: 'She’s' } : { he: 'he', He: 'He', him: 'him', his: 'his', His: 'His', hes: 'he’s', Hes: 'He’s' };
 // his voice follows him: a bit higher when he's little, his normal sound when he's grown
-function voiceTune() { const i = stageNow(), g = kindNow() === 'girl'; return { rate: [1.12, 1.07, 1.03, 1][i] * (g ? 1.05 : 1), pitch: [240, 222, 210, 198][i] + (g ? 18 : 0) }; }
+function voiceTune() { const i = stageNow(), g = kindNow() === 'girl'; return { rate: [1.12, 1.07, 1.03, 1][i], pitch: [240, 222, 210, 198][i] + (g ? 18 : 0) }; }
 function mood() { const a = amariNow(); return petMood || (a.energy < 25 ? 'sleepy' : a.mess >= 3 ? 'messy' : a.energy < 50 ? 'hungry' : a.fun < 30 ? 'bored' : a.fun >= 80 ? 'happy' : 'ok'); }
 const MOOD_WORD = { ok: 'chillin', happy: 'hyped', hungry: 'hungry', sleepy: 'sleepy', bored: 'bored', messy: 'grossed out' };
 function cleanOne() {

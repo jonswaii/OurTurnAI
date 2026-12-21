@@ -7,7 +7,7 @@
    Text keeps showing either way, and the mouth follows the audio when it plays. */
 
 // lines: the ids that have a recording. Lines without one keep the alien babble.
-const VOICE = { on: true, girl: false, dir: 'voice/', ext: '.mp3', lines: ['back', 'chat-hello', 'chat-limit', 'chat-resting', 'chat-warming', 'crew', 'critter', 'full', 'g-chef', 'g-fake', 'g-hunt', 'g-robot', 'game-mid', 'game-win', 'holo', 'intro-1', 'intro-2', 'intro-3', 'join', 'lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lessons', 'manifesto', 'pet', 'room-arcade', 'room-bridge', 'room-crew', 'room-crib', 'safety'] };
+const VOICE = { on: true, girl: true, girlSkip: ['lesson-3', 'lesson-4'], dir: 'voice/', ext: '.mp3', lines: ['back', 'chat-hello', 'chat-limit', 'chat-resting', 'chat-warming', 'crew', 'critter', 'full', 'g-chef', 'g-fake', 'g-hunt', 'g-robot', 'game-mid', 'game-win', 'holo', 'intro-1', 'intro-2', 'intro-3', 'join', 'lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lessons', 'manifesto', 'pet', 'room-arcade', 'room-bridge', 'room-crew', 'room-crib', 'safety'] };
 VOICE.has = id => !!(VOICE.on && id && VOICE.lines.indexOf(id) >= 0);
 window.OTAI_VOICE = VOICE;
 // The chat's lines (chat-hello, lesson-1 ... lesson-6 and the rest) live in amari-chat.js and use the same voice files.
@@ -1237,9 +1237,9 @@ const vbuf = {};
 function loadVoice(id) { // fetch + decode ahead so the line starts right away
   const V = W.AMARI_VOICE, c = V && V.audio && V.audio();
   if (!c || !VOICE.has(id)) return null;
-  // girl Amari gets her own recordings (voice/amari-girl-<id>.mp3); until they're in, she talks in babble
+  // girl Amari has her own recordings (voice/amari-girl-<id>.mp3, Clover from the ElevenLabs library); a line she doesn't have yet falls back to babble
   const girl = W.OTAI_PLAY && W.OTAI_PLAY.kind && W.OTAI_PLAY.kind() === 'girl';
-  if (girl && !VOICE.girl) return null;
+  if (girl && (!VOICE.girl || VOICE.girlSkip.includes(id))) return null;
   const key = (girl ? 'girl-' : '') + id;
   if (!vbuf[key]) {
     vbuf[key] = fetch(VOICE.dir + 'amari-' + key + VOICE.ext, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
@@ -1248,7 +1248,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[key];
 }
-const BUILD = 'ship-26';
+const BUILD = 'ship-27';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
