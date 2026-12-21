@@ -73,14 +73,15 @@ ST.pet = { key: 'pet', title: 'Your Amari', el: '#pd-pet', center: true, room: '
 ST.crew = { key: 'crew', title: 'Your crew', el: '#pd-crew', center: true, room: 'crew' };
 ST.critter = { key: 'critter', title: 'Amari’s stowaway', el: '#pd-critter', room: 'crib' };
 ST.couch = { key: 'couch', title: 'Talk to Amari', chat: true, room: 'crib' };
+ST.shop = { key: 'shop', title: 'Amari’s shop', el: '#pd-shop', room: 'crib' };
 /* the ship is split into rooms you move between with the bar at the bottom */
 const ROOMS = [
   { k: 'bridge', t: 'Bridge', c: '#e8b33a', sub: ['tutor', 'lessons', 'safety', 'manifesto', 'join', 'full'] },
-  { k: 'crib', t: 'Amari’s crib', c: '#ffb36b', sub: ['couch', 'pet', 'critter'] },
+  { k: 'crib', t: 'Amari’s crib', c: '#ffb36b', sub: ['pet', 'shop', 'couch', 'critter'] },
   { k: 'arcade', t: 'Arcade', c: '#5eead4', sub: ['g-fake', 'g-chef', 'g-robot', 'g-hunt', 'holo'] },
   { k: 'crew', t: 'Crew deck', c: '#e8b33a', sub: ['crew'] }
 ];
-const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
+const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', shop: 'Shop', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
 let room = 'bridge';
 const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
@@ -452,7 +453,7 @@ function buildInside() {
     const grp = new THREE.Group(); grp.visible = false; inn.add(grp);
     const R = o.R, H = o.H, room = G.rooms[key] = { grp, pick: [], R, entry: new THREE.Vector3(0, 0, R * .55), bound: p => { const r = Math.hypot(p.x, p.z), lim = R - 2.4; if (r > lim) { p.x *= lim / r; p.z *= lim / r; } if (r < 1.75 && r > 1e-4) { p.x *= 1.75 / r; p.z *= 1.75 / r; } } };
     const floor = mesh(new THREE.CircleGeometry(R, 96), floorMat(o.floor, R), null, grp); floor.rotation.x = -Math.PI / 2; floor.userData.floor = true; room.pick.push(floor);
-    const wm = wallMaterial(o.wall);
+    const wm = wallMaterial(o.wall); room.wallMat = wm;
     const seg = 10; // degrees per wall piece
     for (let a = 0; a < 360; a += seg) {
       const th = Math.PI - (a + seg / 2) * Math.PI / 180, half = seg / 2 * Math.PI / 180;
@@ -527,6 +528,7 @@ function buildInside() {
   const peek = signSprite({ label: '???', sub: 'SOMETHING’S HIDING', color: '#5eead4' }, 1.3); peek.position.copy(polar(68, 4.8, 1.35)); crib.grp.add(peek); G.critPeek = peek;
   tap(crib, 'critter', G.critter, peek);
   ST.critter.a = 68; ST.critter.stand = polar(68, 3.0, 0); ST.critter.look = polar(68, 4.6, .6);
+  buildCribExtras(crib);
   crib.enter = applyAmari;
   crib.tick = (dt, t) => { tickCrib(dt, t); if (G.critter.visible) G.critter.position.y = .4 + Math.abs(Math.sin(t * 3.1)) * .18; G.critPeek.position.y = 1.35 + Math.sin(t * 2) * .04; G.blobs.forEach((b, i) => { b.position.y = .55 + ((t * .12 + i * .33) % 1) * .36; b.position.x = Math.sin(t + i * 2) * .025; }); };
 
@@ -600,14 +602,16 @@ function buildInside() {
   setRoom('bridge');
 }
 /* clean surfaces: smooth gradients and thin gold lines, no busy patterns */
-function wallMaterial(kind) {
-  const S = 1024, c = cnv(S, 512), x = c.getContext('2d'), gc = cnv(S, 512), gx = gc.getContext('2d');
-  const top = { cool: '#1c0f33', warm: '#3a1d2a', arcade: '#120a22' }[kind], bot = { cool: '#2a1650', warm: '#4a2432', arcade: '#1c1035' }[kind];
+function wallTex(top, bot) {
+  const S = 1024, c = cnv(S, 512), x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, top); g.addColorStop(1, bot); x.fillStyle = g; x.fillRect(0, 0, S, 512);
-  gx.fillStyle = '#000'; gx.fillRect(0, 0, S, 512);
   // panel seams, very faint
   x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 1; i < 4; i++) x.fillRect(i * S / 4, 0, 2, 512);
-  return std({ map: tex(c), roughness: kind === 'warm' ? .75 : .5, metalness: kind === 'warm' ? .05 : .3, side: THREE.DoubleSide });
+  return tex(c);
+}
+function wallMaterial(kind) {
+  const top = { cool: '#1c0f33', warm: '#3a1d2a', arcade: '#120a22' }[kind], bot = { cool: '#2a1650', warm: '#4a2432', arcade: '#1c1035' }[kind];
+  return std({ map: wallTex(top, bot), roughness: kind === 'warm' ? .75 : .5, metalness: kind === 'warm' ? .05 : .3, side: THREE.DoubleSide });
 }
 function floorMat(kind, R) {
   const s = 2048, c = cnv(s, s), x = c.getContext('2d'), gc = cnv(s, s), gx = gc.getContext('2d'), k = s / 2 / R, C = s / 2;
@@ -645,7 +649,19 @@ function portholeTexture() {
 // Amari is alive: his gear, his mood and his crib follow the kid's progress (saved by the Play deck)
 function applyAmari() {
   const a = W.OTAI_PLAY && W.OTAI_PLAY.amari ? W.OTAI_PLAY.amari() : { level: 1, gear: {}, mood: 'ok' };
-  if (G.gear) Object.entries(G.gear).forEach(([k, g]) => g.visible = !!a.gear[k]);
+  const L = a.look || { hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none', wall: 'warm', posters: {}, furn: {} };
+  if (G.gear) { const on = { shades: L.eyes === 'shades', specs: L.eyes === 'specs', stars: L.eyes === 'stars', chain: L.neck === 'chain', ice: L.neck === 'ice', phones: L.head === 'phones', crown: L.head === 'crown' }; Object.entries(G.gear).forEach(([k, g]) => g.visible = !!on[k]); }
+  if (G.gear && G.gear.crown) G.gear.crown.position.y = L.afro === 'hightop' ? .9 : .78;
+  if (G.hair) Object.entries(G.hair).forEach(([k, g]) => g.visible = k === (L.afro || 'classic'));
+  const HC = (W.OTAI_PLAY && W.OTAI_PLAY.HOODIES) || {}; if (G.hoodMat && HC[L.hoodie]) { G.hoodMat.color.set(HC[L.hoodie]); G.collarMat.color.set(HC[L.hoodie]).multiplyScalar(.82); }
+  const WC = (W.OTAI_PLAY && W.OTAI_PLAY.WALLS) || {}, wm = G.rooms && G.rooms.crib && G.rooms.crib.wallMat;
+  if (wm && WC[L.wall] && G.cribWallNow !== L.wall) { G.cribWallNow = L.wall; const old = wm.map; wm.map = wallTex(WC[L.wall][0], WC[L.wall][1]); wm.needsUpdate = true; old && old.dispose && old.dispose(); }
+  const X = G.cribX; if (X) {
+    Object.entries(X.posters).forEach(([k, m]) => m.visible = !!(L.posters && L.posters[k]));
+    Object.entries(X.furn).forEach(([k, m]) => m.visible = !!(L.furn && L.furn[k]));
+    X.mess.forEach((m, i) => m.visible = i < (a.mess || 0));
+    if (L.posters && L.posters.amari && X.portrait && W.OTAI_PLAY && W.OTAI_PLAY.amariSVG) { const img = new Image(); img.onload = () => { X.portrait.fillStyle = '#160b26'; X.portrait.fillRect(0, 0, 512, 560); X.portrait.drawImage(img, 56, 40, 400, 500); X.posters.amari.material.map.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(W.OTAI_PLAY.amariSVG('happy', L).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" ')); }
+  }
   G.amood = a.mood; const c = G.crib; if (!c) return; const l = a.level;
   c.rec.visible = l >= 2; c.tank.visible = l >= 3; c.neon.visible = l >= 4; c.lamp.visible = l >= 5;
   (c.plants || []).forEach((p, i) => p.visible = i < 2 || l >= 3 + Math.floor(i / 2));
@@ -674,6 +690,51 @@ function drawScore() {
   x.fillStyle = '#cfc6e8'; x.font = '26px monospace'; x.fillText('TAP FOR THE PLAY DECK', 256, 275);
   G.scoreTex.needsUpdate = true;
 }
+/* what the kid buys in the shop shows up here, and so does the mess if they stay away */
+function buildCribExtras(crib) {
+  const g = crib.grp, X = G.cribX = { posters: {}, furn: {}, mess: [] };
+  const face = (o, a, r, y) => { o.position.copy(polar(a, r, y)); o.lookAt(0, y, 0); g.add(o); return o; };
+  // the shop: a little gold kiosk with a screen
+  const kiosk = face(new THREE.Group(), 225, 3.9, 0);
+  mesh(new THREE.CylinderGeometry(.32, .42, 1.0, 24), std({ color: '#241238', metalness: .6, roughness: .35 }), [0, .5, 0], kiosk);
+  mesh(new THREE.TorusGeometry(.33, .03, 8, 40), std({ color: '#e8b33a', metalness: .9, roughness: .3 }), [0, 1.0, 0], kiosk).rotation.x = Math.PI / 2;
+  const sc = cnv(512, 384), sx = sc.getContext('2d'); sx.fillStyle = '#0c0618'; sx.fillRect(0, 0, 512, 384); sx.strokeStyle = '#e8b33a'; sx.lineWidth = 10; sx.strokeRect(8, 8, 496, 368);
+  sx.fillStyle = '#e8b33a'; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.font = '150px sans-serif'; sx.fillText('✦', 256, 150); sx.fillStyle = '#f6efdf'; sx.font = '72px Anton, Impact, sans-serif'; sx.fillText('SHOP', 256, 290);
+  const scr = mesh(new THREE.PlaneGeometry(.7, .52), basic({ map: tex(sc), toneMapped: false }), [0, 1.35, .05], kiosk); scr.rotation.x = -.2;
+  const shopSign = signSprite({ label: 'SHOP', sub: 'DRESS HIM · FIX UP HIS CRIB', color: '#e8b33a' }, 1.5); shopSign.position.set(0, 2.05, 0); kiosk.add(shopSign);
+  tapRoom(crib, 'shop', kiosk);
+  ST.shop.a = 225; ST.shop.stand = polar(225, 2.6, 0); ST.shop.look = polar(225, 3.9, 1.1);
+  // posters on the walls
+  const poster = (id, a, draw) => {
+    const c = cnv(512, 704), x = c.getContext('2d'); draw(x, 512, 704);
+    const m = face(mesh(new THREE.PlaneGeometry(.95, 1.3), basic({ map: tex(c), toneMapped: false })), a, 6.5, 1.95);
+    mesh(new THREE.PlaneGeometry(1.02, 1.37), basic({ color: '#e8b33a' }), [0, 0, -.005], m); X.posters[id] = m; m.visible = false;
+  };
+  poster('planet', 120, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b0f3d'); gr.addColorStop(1, '#3d1f6e'); x.fillStyle = gr; x.fillRect(0, 0, w, h); for (let i = 0; i < 80; i++) { x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(rand(0, w), rand(0, h), 3, 3); } x.fillStyle = '#e8b33a'; x.beginPath(); x.arc(256, 300, 120, 0, 7); x.fill(); x.strokeStyle = '#5eead4'; x.lineWidth = 14; x.beginPath(); x.ellipse(256, 300, 210, 50, -.3, 0, 7); x.stroke(); x.fillStyle = '#f6efdf'; x.font = '90px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.fillText('EXPLORE', 256, 600); });
+  poster('turn', 148, (x, w, h) => { x.fillStyle = '#e8b33a'; x.fillRect(0, 0, w, h); x.fillStyle = '#160b26'; x.font = '170px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.fillText('OUR', 256, 300); x.fillText('TURN', 256, 480); x.font = '40px monospace'; x.fillText('AI IS FOR US TOO', 256, 600); });
+  poster('boom', 212, (x, w, h) => { x.fillStyle = '#ff6bd5'; x.fillRect(0, 0, w, h); x.fillStyle = '#160b26'; x.fillRect(66, 220, 380, 220); x.fillStyle = '#5eead4'; [[160, 330], [352, 330]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 70, 0, 7); x.fill(); x.fillStyle = '#160b26'; x.beginPath(); x.arc(cx, cy, 26, 0, 7); x.fill(); x.fillStyle = '#5eead4'; }); x.strokeStyle = '#160b26'; x.lineWidth = 14; x.beginPath(); x.moveTo(140, 220); x.lineTo(180, 150); x.lineTo(332, 150); x.lineTo(372, 220); x.stroke(); x.fillStyle = '#160b26'; x.font = '84px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.fillText('TURN IT UP', 256, 590); });
+  poster('amari', 240, (x, w, h) => { x.fillStyle = '#160b26'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8b33a'; x.font = '64px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.fillText('AMARI', 256, 640); X.portrait = x; });
+  // furniture
+  const fur = (id, a, r, build) => { const o = face(new THREE.Group(), a, r, 0); build(o); X.furn[id] = o; o.visible = false; };
+  fur('bag', 112, 4.7, o => { mesh(new THREE.SphereGeometry(.6, 28, 18), std({ color: '#ff6b5e', roughness: .95 }), [0, .32, 0], o).scale.set(1, .55, 1); mesh(new THREE.SphereGeometry(.42, 24, 14), std({ color: '#ff8a7a', roughness: .95 }), [0, .52, -.18], o).scale.set(1, .7, .7); });
+  fur('lamp', 196, 5.6, o => { mesh(new THREE.CylinderGeometry(.03, .03, 1.7, 10), std({ color: '#e8b33a', metalness: .9, roughness: .3 }), [0, .85, 0], o); mesh(new THREE.CylinderGeometry(.18, .26, .06, 20), std({ color: '#e8b33a', metalness: .9, roughness: .3 }), [0, .03, 0], o); mesh(new THREE.ConeGeometry(.3, .35, 24, 1, true), basic({ color: '#ffd28a', side: THREE.DoubleSide }), [0, 1.75, 0], o); });
+  fur('arcade', 252, 5.2, o => { mesh(new THREE.BoxGeometry(.7, 1.4, .55), std({ color: '#160b26', metalness: .5, roughness: .35 }), [0, .7, 0], o); const c = cnv(256, 200), x = c.getContext('2d'); x.fillStyle = '#0c0618'; x.fillRect(0, 0, 256, 200); x.fillStyle = '#5eead4'; x.font = '90px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👾', 128, 90); x.fillStyle = '#e8b33a'; x.font = '28px monospace'; x.fillText('PLAY', 128, 170); const sc2 = mesh(new THREE.PlaneGeometry(.56, .44), basic({ map: tex(c), toneMapped: false }), [0, 1.05, .28], o); sc2.rotation.x = -.15; mesh(new THREE.BoxGeometry(.72, .04, .57), basic({ color: '#5eead4' }), [0, 1.42, 0], o); });
+  // string lights along the top of the wall
+  const lights = new THREE.Group(); g.add(lights); X.furn.lights = lights; lights.visible = false;
+  for (let i = 0; i < 48; i++) { const a = i / 48 * 360, sag = Math.abs(Math.sin(i / 48 * Math.PI * 8)) * .18; mesh(new THREE.SphereGeometry(.05, 10, 8), basic({ color: ['#ffd28a', '#ff6bd5', '#5eead4', '#ffd23f'][i % 4] }), polar(a, 6.45, 2.85 - sag).toArray(), lights); }
+  // trash on the floor when nobody's been around: tap a piece to clean it up
+  const paper = std({ color: '#efe6d4', roughness: 1 }), sock = std({ color: '#5ea8ff', roughness: 1 }), box = std({ color: '#c99a5a', roughness: 1 });
+  [[98, 3.4, 'paper'], [140, 3.6, 'box'], [168, 3.1, 'sock'], [292, 3.4, 'paper'], [312, 3.9, 'sock']].forEach(([a, r, kind]) => {
+    const o = face(new THREE.Group(), a, r, 0);
+    if (kind === 'paper') { const m = mesh(new THREE.IcosahedronGeometry(.13, 0), paper, [0, .12, 0], o); m.rotation.set(1, 2, 3); mesh(new THREE.IcosahedronGeometry(.09, 0), paper, [.22, .08, .1], o); }
+    else if (kind === 'box') { mesh(new THREE.BoxGeometry(.6, .06, .6), box, [0, .03, 0], o).rotation.y = .4; }
+    else { const m = mesh(new THREE.CapsuleGeometry(.06, .26, 4, 8), sock, [0, .07, 0], o); m.rotation.z = Math.PI / 2; m.rotation.y = .7; }
+    // an invisible bigger target so it's easy to tap on a phone
+    mesh(new THREE.SphereGeometry(.38, 8, 6), basic({ transparent: true, opacity: 0, depthWrite: false }), [0, .2, 0], o);
+    tapRoom(crib, 'mess', o); X.mess.push(o); o.visible = false;
+  });
+}
+const tapRoom = (room, key, ...ms) => ms.forEach(m => m.traverse(o => { if (o.isMesh || o.isSprite) { o.userData.key = key; room.pick.push(o); } }));
 /* Amari's crib: the lounge corner of the ship where he actually lives.
    Couch under one window, records under another, a fish tank, plants. All code-drawn. */
 function buildCrib(inn, off = 0) {
@@ -753,7 +814,7 @@ function buildAmari() {
   const rig = G.aRig = new THREE.Group(); A.add(rig);
   const skin = std({ color: '#6b412b', roughness: .5, metalness: 0, emissive: '#2a140a', emissiveIntensity: .35 });
   const hair = std({ color: '#140d09', roughness: 1, metalness: 0 });
-  const gold = std({ color: '#e8b33a', roughness: .55, metalness: .15 });
+  const gold = G.hoodMat = std({ color: '#e8b33a', roughness: .55, metalness: .15 });
   // hover pad + glow
   mesh(new THREE.TorusGeometry(.34, .05, 10, 40), basic({ color: '#5eead4' }), [0, .22, 0], rig).rotation.x = Math.PI / 2;
   const hv = mesh(new THREE.CircleGeometry(.6, 32), basic({ map: glowTex('rgba(200,255,248,.9)', 'rgba(94,234,212,.35)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), [0, .03, 0], A); hv.rotation.x = -Math.PI / 2; G.aGlow = hv;
@@ -761,7 +822,8 @@ function buildAmari() {
   const body = mesh(new THREE.SphereGeometry(.34, 32, 20), gold, [0, .62, 0], rig); body.scale.set(1, 1.15, .9);
   const patch = mesh(new THREE.PlaneGeometry(.26, .13), basic({ map: patchTexture(), toneMapped: true }), [0, .66, .335], rig);
   patch.material.color.set('#ffffff');
-  mesh(new THREE.TorusGeometry(.2, .05, 10, 30), std({ color: '#c99520', roughness: .6 }), [0, .97, 0], rig).rotation.x = Math.PI / 2; // hood collar
+  G.collarMat = std({ color: '#c99520', roughness: .6 }); G.patch = patch;
+  mesh(new THREE.TorusGeometry(.2, .05, 10, 30), G.collarMat, [0, .97, 0], rig).rotation.x = Math.PI / 2; // hood collar
   // arms
   const armG = new THREE.CapsuleGeometry(.075, .26, 6, 12);
   G.armL = new THREE.Group(); G.armL.position.set(-.3, .8, 0); rig.add(G.armL); mesh(armG, gold, [0, -.16, 0], G.armL); mesh(new THREE.SphereGeometry(.085, 14, 10), skin, [0, -.36, 0], G.armL); G.armL.rotation.z = -.35;
@@ -778,8 +840,18 @@ function buildAmari() {
     if (d.y < -.15 && d.z > -.2) continue;
     const r = rand(.5, .56); o.position.copy(c).addScaledVector(d, r); o.scale.setScalar(rand(.85, 1.35)); o.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); o.updateMatrix(); afro.setMatrixAt(k++, o.matrix);
   }
-  afro.count = k; head.add(afro);
-  mesh(new THREE.SphereGeometry(.46, 28, 20), hair, [0, .2, -.14], head).scale.set(1, .95, .9); // fills the gaps between curls
+  afro.count = k; const classic = new THREE.Group(); head.add(classic); classic.add(afro);
+  mesh(new THREE.SphereGeometry(.46, 28, 20), hair, [0, .2, -.14], classic).scale.set(1, .95, .9); // fills the gaps between curls
+  // other hairstyles from the shop
+  G.hair = { classic };
+  const ht = G.hair.hightop = new THREE.Group(); head.add(ht);
+  mesh(new THREE.CylinderGeometry(.44, .42, .62, 32), hair, [0, .5, -.08], ht); mesh(new THREE.SphereGeometry(.44, 28, 16), hair, [0, .12, -.12], ht).scale.set(1, .8, .95);
+  const pf = G.hair.puffs = new THREE.Group(); head.add(pf);
+  mesh(new THREE.SphereGeometry(.43, 28, 18), hair, [0, .12, -.1], pf).scale.set(1, .78, .95); [-1, 1].forEach(sx => mesh(new THREE.SphereGeometry(.27, 24, 16), hair, [sx * .42, .46, -.06], pf));
+  const fh = G.hair.frohawk = new THREE.Group(); head.add(fh);
+  mesh(new THREE.SphereGeometry(.42, 28, 18), hair, [0, .1, -.1], fh).scale.set(.92, .74, .95);
+  for (let i = 0; i < 6; i++) { const t = i / 5; mesh(new THREE.SphereGeometry(.17 - t * .03, 16, 12), hair, [0, .42 + Math.sin(t * Math.PI) * .2, .18 - t * .62], fh); }
+  ['hightop', 'puffs', 'frohawk'].forEach(k => G.hair[k].visible = false);
   // little antennae poking out the top of the afro
   [-1, 1].forEach(s => {
     const an = new THREE.Group(); an.position.set(s * .2, .62, -.05); an.rotation.z = -s * .35; head.add(an);
@@ -810,6 +882,13 @@ function buildAmari() {
   const ch = G.gear.chain = new THREE.Group(); rig.add(ch);
   mesh(new THREE.TorusGeometry(.24, .022, 8, 40), shine, [0, .92, .06], ch).rotation.x = Math.PI / 2 - .5;
   mesh(new THREE.CylinderGeometry(.06, .06, .02, 20), shine, [0, .8, .3], ch).rotation.x = Math.PI / 2;
+  const sp = G.gear.specs = new THREE.Group(); head.add(sp);
+  [-.16, .16].forEach(x => mesh(new THREE.TorusGeometry(.1, .012, 8, 30), shine, [x, .02, .44], sp)); mesh(new THREE.BoxGeometry(.1, .015, .015), shine, [0, .03, .44], sp);
+  const stp = G.gear.stars = new THREE.Group(); head.add(stp);
+  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? .055 : .13; i ? star.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, -Math.sin(a) * r); }
+  [-.16, .16].forEach(x => mesh(new THREE.ShapeGeometry(star), basic({ color: '#ff6bd5', side: THREE.DoubleSide }), [x, .02, .445], stp)); mesh(new THREE.BoxGeometry(.1, .015, .015), ink, [0, .03, .44], stp);
+  const ice = G.gear.ice = new THREE.Group(); rig.add(ice); const iceMat = std({ color: '#e6f7ff', roughness: .1, metalness: .9, emissive: '#5a7a8a', emissiveIntensity: .4 });
+  mesh(new THREE.TorusGeometry(.25, .026, 8, 40), iceMat, [0, .92, .06], ice).rotation.x = Math.PI / 2 - .5; mesh(new THREE.OctahedronGeometry(.08, 0), iceMat, [0, .78, .31], ice);
   const cr = G.gear.crown = new THREE.Group(); cr.position.set(0, .78, -.06); head.add(cr);
   mesh(new THREE.CylinderGeometry(.2, .22, .1, 20, 1, true), shine, [0, 0, 0], cr);
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; mesh(new THREE.ConeGeometry(.04, .12, 6), shine, [Math.cos(a) * .2, .1, Math.sin(a) * .2], cr); }
@@ -1058,6 +1137,7 @@ function bindInput() {
     if (!drag) return; const d = drag; drag = null; if (d.moved || cam.mode !== 'in') return;
     const h = hit(e); if (!h) return; const k = h.object.userData.key;
     if (k === 'amari') { G.wave = 1.6; W.OTAI_SOUND && W.OTAI_SOUND.sfx(G.amood === 'sleepy' ? 'yawn' : G.amood === 'hungry' ? 'growl' : 'tap'); if (!chatOpen) openChat(); return; }
+    if (k === 'mess') { if (W.OTAI_PLAY && W.OTAI_PLAY.clean()) { G.wave = 1.2; applyAmari(); } return; }
     if (k) { W.OTAI_SOUND && W.OTAI_SOUND.sfx(k === 'critter' ? 'squeak' : 'tap'); goStation(k); return; }
     if (h.object.userData.floor) {
       const p = h.point.clone(); p.y = 0; bound(p); G.walkRing.position.set(p.x, .03, p.z); G.walkRing.scale.setScalar(1); G.walkRing.material.opacity = .9;
@@ -1280,7 +1360,7 @@ function fail() {
   active = false; H.classList.remove('ship-on', 'ship-boot'); H.classList.add('ship-failed'); ui.root.hidden = true;
   D.querySelectorAll('[data-board]').forEach(b => b.hidden = true);
 }
-W.OTAI_SHIP = { enter, exit, room: k => switchRoom(k), isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation }) };
+W.OTAI_SHIP = { enter, exit, go: k => goStation(k), room: k => switchRoom(k), isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation }) };
 
 // boarding buttons on the simple page
 D.querySelectorAll('[data-board]').forEach(b => { b.hidden = H.classList.contains('no-webgl'); b.addEventListener('click', () => enter({ intro: !b.classList.contains('to-ship') })); });

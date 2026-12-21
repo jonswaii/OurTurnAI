@@ -12,7 +12,7 @@ const sfx = n => W.OTAI_SOUND ? W.OTAI_SOUND.sfx(n) : V() && V().sfx(n);
 
 /* ================================================================ progress */
 const KEY = 'otai-progress';
-const P = Object.assign({ xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
+const P = Object.assign({ xp: 0, dust: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } syncSoon(); };
 
 /* ================================================================ ship code: log in with no email
@@ -47,15 +47,18 @@ async function restore(code) {
   if (!CODE_RE.test(code)) return 'That doesn’t look like a ship code. It’s two words and three numbers, like COMET-TIGER-427.';
   let data = null; try { data = await rpc('otai_ship_get', { p_code: code }); } catch (e) { return 'Couldn’t reach the ship. Try again in a minute.'; }
   if (!data || typeof data !== 'object') return 'No ship found with that code. Check the spelling.';
-  Object.keys(P).forEach(k => delete P[k]); Object.assign(P, { xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0 }, data);
+  Object.keys(P).forEach(k => delete P[k]); Object.assign(P, { xp: 0, dust: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0 }, data);
   if (P.pet && !P.amari) amariNow(); delete P.pet;
-  if (P.amari) { const a = P.amari; P.amari = { energy: Math.max(12, Math.min(100, +a.energy || 60)), last: Date.now(), seen: Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(a.gear && a.gear[g])])) }; }
+  if (P.amari) { const a = P.amari, n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, isFinite(+v) ? +v : d)); P.amari = { energy: n(a.energy, 12, 100, 60), fun: n(a.fun, 0, 100, 60), mess: Math.round(n(a.mess, 0, 5, 0)), messT: 0, brain: Math.round(n(a.brain, 0, 1e5, 0)), last: Date.now(), seen: Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(a.gear && a.gear[g])])) }; }
+  P.dust = Math.max(0, Math.min(1e6, Math.round(+P.dust || 0)));
+  if (P.look && typeof P.look === 'object') { const L = P.look, ok = (v, set, d) => set.includes(v) ? v : d; P.look = { hoodie: ok(L.hoodie, Object.keys(HOODIES), 'gold'), afro: ok(L.afro, ['classic', 'hightop', 'puffs', 'frohawk'], 'classic'), eyes: ok(L.eyes, ['none', 'shades', 'specs', 'stars'], 'none'), neck: ok(L.neck, ['none', 'chain', 'ice'], 'none'), head: ok(L.head, ['none', 'phones', 'crown'], 'none'), wall: ok(L.wall, Object.keys(WALLS), 'warm'), posters: Object.fromEntries(['planet', 'turn', 'boom', 'amari'].map(k => [k, !!(L.posters && L.posters[k])])), furn: Object.fromEntries(['bag', 'lamp', 'lights', 'arcade'].map(k => [k, !!(L.furn && L.furn[k])])) }; } else delete P.look;
+  if (P.owned && typeof P.owned === 'object') P.owned = Object.fromEntries(Object.keys(P.owned).filter(k => /^[a-z]+-[a-z]+$/.test(k)).slice(0, 80).map(k => [k, 1])); else delete P.owned;
   if (P.nick && !NAMES.includes(P.nick)) delete P.nick;
   if (P.critter) { const c = P.critter, okS = e => e && SN_COL[e.color] && SN_SHAPE.includes(e.shape); P.critter = CRITTER_NAMES.includes(c.name) ? { name: c.name, food: Math.max(10, Math.min(100, +c.food || 50)), last: Date.now(), best: Math.max(0, Math.min(5, +c.best || 0)), ex: (Array.isArray(c.ex) ? c.ex : []).filter(okS).slice(-40).map(e => ({ color: e.color, shape: e.shape, glow: !!e.glow, good: !!e.good })) } : null; if (!P.critter) delete P.critter; }
   P.xp = Math.max(0, Math.min(1e6, +P.xp || 0));
   if (P.crew && !(typeof P.crew.code === 'string' && /^[A-Z]{5}$/.test(P.crew.code) && typeof P.crew.secret === 'string')) P.crew = null;
   shipCode = code; try { localStorage.setItem('otai-ship-code', code); localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
-  renderCard(); renderPet(); renderCritter(); renderGames(); renderCrew(); if (P.crew) { crewLoad(); startPoll(); } sfx('level'); toast('Welcome back aboard!', '#5eead4');
+  renderCard(); renderPet(); renderCritter(); renderGames(); renderCrew(); if (P.crew) { crewLoad(); startPoll(); } amariChanged(); D.dispatchEvent(new CustomEvent('otai:restored')); sfx('level'); toast('Welcome back aboard!', '#5eead4');
   return '';
 }
 const LEVELS = [0, 60, 150, 270, 420, 600, 820, 1080, 1380, 1720];
@@ -131,7 +134,7 @@ function renderCard() {
       : `<span>Earn your first XP and you get a ship code. It’s your login. No email needed.</span>`}
       <button type="button" class="pd-g" data-c="use">Have a code?</button></div>
     <div class="pd-code-in" hidden><input class="pd-input" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="COMET-TIGER-427" aria-label="Ship code"><button type="button" class="pd-btn small" data-c="go">Load my ship</button><p class="pd-note"></p></div>
-    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your XP, badges and Amari’s drip. Keep it secret like a password.</p>`;
+    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your game progress: XP, badges, stardust, Amari’s look and his crib. Keep it secret like a password.</p>`;
   const cp = $('[data-c="copy"]', ui.card); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(shipCode); } catch (e) { } cp.textContent = 'Copied'; sfx('pop'); };
   const box = $('.pd-code-in', ui.card);
   $('[data-c="use"]', ui.card).onclick = () => { box.hidden = !box.hidden; if (!box.hidden) $('input', box).focus(); };
@@ -142,8 +145,10 @@ function renderCard() {
 const GAMES = [
   { k: 'fake', t: 'Real or Fake?', d: 'Texts, posts and videos. Spot the scam before it gets you.', lesson: 5, c: '#ff6b5e', icon: '⚠' },
   { k: 'chef', t: 'Prompt Chef', d: 'Stack the right ingredients and watch the answer get better live.', lesson: 2, c: '#e8b33a', icon: '✦' },
-  { k: 'robot', t: 'Train the Robot', d: 'Teach a tiny AI what flies. Watch it learn, and mess up.', lesson: 1, c: '#5eead4', icon: '⚙' },
-  { k: 'hunt', t: 'Hallucination Hunt', d: 'Amari says 3 facts. One is made up. Catch it.', lesson: 1, c: '#b892ff', icon: '◉' }
+  { k: 'robot', t: 'Train the Robot', d: 'Teach a tiny AI what flies. Watch it learn, and mess up.', lesson: 3, c: '#5eead4', icon: '⚙' },
+  { k: 'hunt', t: 'Hallucination Hunt', d: 'Amari says 3 facts. One is made up. Catch it.', lesson: 1, c: '#b892ff', icon: '◉' },
+  { k: 'hype', t: 'Hustle or Hype?', d: 'Real ways to earn with AI, or get-rich traps? Sort them.', lesson: 4, c: '#ffd23f', icon: '$' },
+  { k: 'helper', t: 'Build a Helper', d: 'Give a robot helper one clear job. Watch it go from useless to useful.', lesson: 6, c: '#2fd2b0', icon: '◈' }
 ];
 function renderGames() {
   const ui = W.__pd; if (!ui) return;
@@ -157,16 +162,17 @@ function renderGames() {
 }
 D.addEventListener('click', e => {
   const g = e.target.closest('.pd-game'); if (g) { openGame(g.dataset.game); return; }
-  if (e.target.closest('.pd-back')) closeGame();
+  if (e.target.closest('.pd-back') && !e.target.closest('.ms-stage')) closeGame();
 });
 function openGame(k) {
   const ui = W.__pd, g = GAMES.find(x => x.k === k); if (!ui || !g) return;
   ui.main.hidden = true; ui.stage.hidden = false; ui.stage.style.setProperty('--c', g.c);
-  ui.stage.innerHTML = `<div class="pd-stage-top"><button type="button" class="pd-back">‹ Back to the deck</button><b>${g.t}</b></div><div class="pd-play" aria-live="polite"></div>`;
+  ui.stage.innerHTML = `<div class="pd-stage-top"><button type="button" class="pd-back">‹ Back to the deck</button><b>${g.t}</b></div><div class="pd-goal" data-goal="${k}">${goalBar(k)}</div><div class="pd-play" aria-live="polite"></div>`;
   sfx('pop'); const box = $('.pd-play', ui.stage);
-  ({ fake: gameFake, chef: gameChef, robot: gameRobot, hunt: gameHunt })[k](box);
+  runGame(k, box);
   scrollIntoViewSafe(ui.stage);
 }
+function runGame(k, box) { box.dataset.k = k; delete box.dataset.lock; delete box.dataset.won; ({ fake: b => gameFake(b, 'fake'), hype: b => gameFake(b, 'hype'), chef: b => gameChef(b, 0, 'chef'), helper: b => gameChef(b, 0, 'helper'), robot: gameRobot, hunt: gameHunt })[k](box); }
 function closeGame() {
   const ui = W.__pd; if (!ui) return; V() && V().stop();
   ui.stage.hidden = true; ui.stage.innerHTML = ''; ui.main.hidden = false; renderGames(); renderCard(); renderPet();
@@ -177,6 +183,9 @@ function scrollIntoViewSafe(el) {
   if (panel) panel.scrollTop = Math.max(0, el.offsetTop - 10);
   else { const r = el.getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight * .6) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
+// every game reports to life.js: right answers earn stardust and grow Amari's brain, finishing can fix a ship system
+const gameEv = (k, type, score) => D.dispatchEvent(new CustomEvent('otai:game', { detail: { k, type, score } }));
+const goalBar = k => W.OTAI_LIFE && W.OTAI_LIFE.banner ? W.OTAI_LIFE.banner(k) : '';
 function setBest(k, score) { if (P.best[k] == null || score > P.best[k]) { P.best[k] = score; save(); } }
 function finishScreen(box, k, title, line, again, score) {
   const beat = BEAT && BEAT.k === k ? (score != null && score > BEAT.s ? 'You beat your friend’s ' + BEAT.s + '! Send it back.' : score === BEAT.s ? 'Tied with your friend. Run it back?' : score != null ? 'Your friend still has you at ' + BEAT.s + '. Run it back.' : '') : '';
@@ -225,26 +234,42 @@ const FAKES = [
   { kind: 'Pop-up', from: 'Game site', body: 'FREE 10,000 game coins! Just log in with your game username and password here.', fake: true, why: 'Coin generators steal accounts. Never type your password on a page you didn’t open yourself from the real game.' },
   { kind: 'Notice', from: 'Your public library', body: 'Free homework help after school on Tuesdays. Just stop by the front desk.', fake: false, why: 'Nothing to pay, nothing to click, nothing secret. You can confirm it on the library’s own site or by walking in.' }
 ];
-function gameFake(box) {
-  const rounds = shuffle(FAKES).slice(0, 6); let i = 0, score = 0;
+const HYPES = [
+  { kind: 'Ad', from: '@AIMillionaireMindset', body: 'Make $5,000 a week with AI! Buy my $497 course and just copy and paste.', fake: true, why: 'Big money, pay first, no real skill. The course is what they’re really selling. Real money comes from real work for real people.' },
+  { kind: 'Real story', from: 'A teen on your block', body: 'A neighbor pays her $20 to make flyers for a bake sale. She uses AI to brainstorm, then designs them and checks every word.', fake: false, why: 'A real person, a real job, AI as a helper, a fair price. That’s a real hustle.' },
+  { kind: 'Video', from: 'Side-hustle guru', body: 'AI writes 100 books a day and you sell them on autopilot. Zero work, pure profit.', fake: true, why: 'If it takes zero work, everybody’s doing it and nobody’s buying. Stores pull spammy AI books.' },
+  { kind: 'Real story', from: 'Your cousin', body: 'He’s good at drawing. He uses AI to practice new styles, then sells custom pet portraits to people he knows.', fake: false, why: 'His skill, AI to practice, real customers. AI helps him get better. It doesn’t replace him.' },
+  { kind: 'Text message', from: 'Unknown number', body: 'Earn $300 a day just liking posts! Send $40 to unlock your account.', fake: true, why: 'Paying to get a job is a scam. Real jobs pay you, not the other way around.' },
+  { kind: 'Real story', from: 'A high schooler', body: 'She uses AI to make a study guide, double-checks it, then tutors younger kids for $10 an hour.', fake: false, why: 'Real help, checked work, fair price. Checking the AI’s work is what makes it trustworthy.' },
+  { kind: 'Post', from: '@CryptoBotKing', body: 'My secret AI trading bot doubles your money every week. Guaranteed.', fake: true, why: 'Nobody can guarantee money doubling. Secret plus guaranteed means scam.' },
+  { kind: 'Real story', from: 'A small shop owner', body: 'She has AI draft a product description, then rewrites it so it sounds like her.', fake: false, why: 'AI drafts, a human edits and owns it. That’s how real businesses use it.' }
+];
+const DECKS = {
+  fake: { items: () => FAKES, n: 6, q: 'Real or fake?', yes: 'Real', no: 'Fake', yesW: 'real', noW: 'fake', win: 5,
+    good: 'Scam sniffer. Nobody’s playing you. Teach the 60-second check to somebody today.', meh: 'Run it back. Look for rush, secrets, money and weird links.' },
+  hype: { items: () => HYPES, n: 6, q: 'Legit hustle or hype?', yes: 'Legit', no: 'Hype', yesW: 'legit', noW: 'hype', win: 5,
+    good: 'You can smell hype a mile away. Real money comes from a real skill, real people and work you check.', meh: 'Run it back. Watch for pay-first, guaranteed, secret and zero work.' }
+};
+function gameFake(box, key = 'fake') {
+  const D2 = DECKS[key], rounds = shuffle(D2.items()).slice(0, D2.n); let i = 0, score = 0;
   const show = () => {
     if (i >= rounds.length) {
-      setBest('fake', score + '/6'); addXP(20, 'fake');
-      if (score >= 5) { badge('fake'); P.tricks.fake = 1; save(); }
-      return finishScreen(box, 'fake', score + ' out of 6', score >= 5 ? 'Scam sniffer. Nobody’s playing you. Teach the 60-second check to somebody today.' : 'Run it back. Look for rush, secrets, money and weird links.', () => gameFake(box), score);
+      setBest(key, score + '/' + D2.n); addXP(20, key); gameEv(key, 'done', score);
+      if (score >= D2.win && key === 'fake') { badge('fake'); P.tricks.fake = 1; save(); }
+      return finishScreen(box, key, score + ' out of ' + D2.n, score >= D2.win ? D2.good : D2.meh, () => gameFake(box, key), key === 'fake' ? score : null);
     }
     const r = rounds[i];
-    box.innerHTML = `<p class="pd-k">round ${i + 1} of 6 · score ${score}</p>
+    box.innerHTML = `<p class="pd-k">round ${i + 1} of ${D2.n} · score ${score}</p>
       <div class="pd-msg"><span class="pd-msg-k">${esc(r.kind)}</span><b>${esc(r.from)}</b><p>${esc(r.body)}</p></div>
-      <h3 class="pd-q">Real or fake?</h3>
-      <div class="pd-row"><button type="button" class="pd-btn big teal" data-v="0">Real</button><button type="button" class="pd-btn big red" data-v="1">Fake</button></div>
+      <h3 class="pd-q">${D2.q}</h3>
+      <div class="pd-row"><button type="button" class="pd-btn big teal" data-v="0">${D2.yes}</button><button type="button" class="pd-btn big red" data-v="1">${D2.no}</button></div>
       <p class="pd-why" hidden></p>`;
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
       if (box.dataset.lock) return; box.dataset.lock = 1;
-      const right = (b.dataset.v === '1') === r.fake; if (right) { score++; sfx('right'); addXP(8, 'fake'); } else sfx('wrong');
+      const right = (b.dataset.v === '1') === r.fake; if (right) { score++; sfx('right'); addXP(8, key); gameEv(key, 'right'); } else sfx('wrong');
       b.classList.add(right ? 'good' : 'bad');
       const why = $('.pd-why', box); why.hidden = false;
-      why.innerHTML = `<b>${right ? 'You got it.' : 'Nah.'} It’s ${r.fake ? 'fake' : 'real'}.</b> <span></span>`;
+      why.innerHTML = `<b>${right ? 'You got it.' : 'Nah.'} It’s ${r.fake ? D2.noW : D2.yesW}.</b> <span></span>`;
       amariLine($('span', why), r.why);
       const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'pd-btn'; nx.textContent = i + 1 < rounds.length ? 'Next ›' : 'See my score';
       nx.onclick = () => { V() && V().stop(); delete box.dataset.lock; i++; show(); }; why.after(nx);
@@ -271,17 +296,38 @@ const RECIPES = [
       'Space party for a 9-year-old: star decorations, a slime station, space snacks, and a planet game.',
       'Space slime party at home, under $60. 2:00 guests land (glow-star decor, $8). 2:15 make galaxy slime ($15). 3:00 planet scavenger hunt ($6). 3:30 rocket cupcakes ($14). 4:00 sing, and everyone takes slime home. About $43 total.'] }
 ];
-const PART_NAMES = { who: 'Who it’s for', want: 'What you want back', details: 'The details', limits: 'The limits' };
-const DECOYS = ['make it really good', 'please and thank you', 'you’re the smartest AI ever', 'ASAP!!!'];
-function gameChef(box, ri = 0) {
+const HELPERS = [
+  { name: 'Homework helper', base: 'Help me with homework.',
+    parts: { job: 'one job: sort my assignments into due this week and later', when: 'every Sunday night', steps: 'list each one with its due date and how long it takes', check: 'I check the dates against my planner' },
+    out: ['Sure! Homework is important. Stay organized and do your best!',
+      'Here are your assignments sorted by due date.',
+      'Sunday plan. Due this week: math worksheet (Tue, 30 min), science lab (Thu, 45 min). Later: book report (next Fri, about 2 hours, start Wed). Check these dates against your planner before you trust them.'] },
+  { name: 'Shop helper', base: 'Help with my shop.',
+    parts: { job: 'one job: answer customer questions about shipping', when: 'whenever someone messages', steps: 'use only my shipping page and keep it short and friendly', check: 'anything it isn’t sure about comes to me' },
+    out: ['Thanks for reaching out! We’ll get back to you soon!',
+      'Shipping takes 3 to 5 days.',
+      'Hi! Orders ship in 3 to 5 days and you get a tracking link by email. Need it faster? I’m sending that question to the owner, who’ll answer today.'] }
+];
+const CHEF_SETS = {
+  chef: { list: RECIPES, names: { who: 'Who it’s for', want: 'What you want back', details: 'The details', limits: 'The limits' }, decoys: ['make it really good', 'please and thank you', 'you’re the smartest AI ever', 'ASAP!!!'],
+    pot: 'your prompt', out: 'what AI gives you back', unit: 'recipe', next: 'Next recipe ›',
+    win: 'Look at the difference. Same AI, way better answer, because you told it who, what, the details and the limits.',
+    end: ['Head chef', 'Who it’s for, what you want back, the details, the limits. That’s every strong prompt, for any AI.'] },
+  helper: { list: HELPERS, names: { job: 'One clear job', when: 'When it runs', steps: 'The steps', check: 'What you check' }, decoys: ['be super smart', 'do everything for me', 'never make mistakes', 'work on all my stuff 24/7'],
+    pot: 'your helper’s instructions', out: 'what your helper does', unit: 'helper', next: 'Next helper ›',
+    win: 'Now it’s useful. One job, when it runs, the steps, and what you double-check. That’s how real AI helpers get built.',
+    end: ['Helper builder', 'One job, when it runs, the steps, what you check. Real AI helpers, the ones people call agents, are built exactly like that.'] }
+};
+function gameChef(box, ri = 0, set = 'chef') {
+  const C = CHEF_SETS[set], RECIPES = C.list, PART_NAMES = C.names, DECOYS = C.decoys, last = RECIPES.length - 1;
   const r = RECIPES[ri]; const on = {};
   const chips = shuffle([...Object.keys(r.parts).map(k => ({ k, t: r.parts[k] })), ...shuffle(DECOYS).slice(0, 2).map(t => ({ k: null, t }))]);
-  box.innerHTML = `<p class="pd-k">recipe ${ri + 1} of 3 · ${esc(r.name)}</p>
+  box.innerHTML = `<p class="pd-k">${C.unit} ${ri + 1} of ${RECIPES.length} · ${esc(r.name)}</p>
     <div class="pd-chef">
-      <div class="pd-pot"><span class="pd-msg-k">your prompt</span><p class="pd-prompt"></p></div>
+      <div class="pd-pot"><span class="pd-msg-k">${C.pot}</span><p class="pd-prompt"></p></div>
       <div class="pd-meter" aria-label="Prompt strength"><i></i><i></i><i></i><i></i></div>
       <div class="pd-chips">${chips.map((c, j) => `<button type="button" class="pd-chip" data-j="${j}">+ ${esc(c.t)}</button>`).join('')}</div>
-      <div class="pd-out"><span class="pd-msg-k">what AI gives you back</span><p class="pd-ans"></p><ul class="pd-check"></ul></div>
+      <div class="pd-out"><span class="pd-msg-k">${C.out}</span><p class="pd-ans"></p><ul class="pd-check"></ul></div>
       <p class="pd-why pd-quip" hidden></p>
     </div>`;
   const draw = () => {
@@ -291,21 +337,22 @@ function gameChef(box, ri = 0) {
     $('.pd-ans', box).textContent = r.out[n >= 4 ? 2 : n >= 2 ? 1 : 0];
     $('.pd-check', box).innerHTML = Object.keys(PART_NAMES).map(k => `<li class="${on[k] ? 'ok' : ''}">${on[k] ? '✓' : '✗'} ${PART_NAMES[k]}</li>`).join('');
     if (n >= 4 && !box.dataset.won) {
-      box.dataset.won = 1; sfx('right'); addXP(12, 'chef');
+      box.dataset.won = 1; sfx('right'); addXP(12, set); gameEv(set, 'right');
       const q = $('.pd-quip', box); q.hidden = false; q.innerHTML = '<b>4 out of 4.</b> <span></span>';
-      amariLine($('span', q), 'Look at the difference. Same AI, way better answer, because you told it who, what, the details and the limits.');
-      const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'pd-btn'; nx.textContent = ri < 2 ? 'Next recipe ›' : 'Finish';
+      amariLine($('span', q), C.win);
+      const nx = D.createElement('button'); nx.type = 'button'; nx.className = 'pd-btn'; nx.textContent = ri < last ? C.next : 'Finish';
       nx.onclick = () => {
         V() && V().stop();
-        if (ri < 2) gameChef(box, ri + 1);
-        else { setBest('chef', '3/3'); addXP(20, 'chef'); badge('chef'); P.tricks.chef = 1; save(); finishScreen(box, 'chef', 'Head chef', 'Who it’s for, what you want back, the details, the limits. That’s every strong prompt, for any AI.', () => gameChef(box, 0), 3); }
+        delete box.dataset.won;
+        if (ri < last) gameChef(box, ri + 1, set);
+        else { setBest(set, RECIPES.length + '/' + RECIPES.length); addXP(20, set); gameEv(set, 'done', RECIPES.length); if (set === 'chef') { badge('chef'); P.tricks.chef = 1; } save(); finishScreen(box, set, C.end[0], C.end[1], () => gameChef(box, 0, set), set === 'chef' ? 3 : null); }
       };
       q.after(nx);
     }
   };
   box.querySelectorAll('.pd-chip').forEach(b => b.onclick = () => {
     const c = chips[+b.dataset.j];
-    if (!c.k) { sfx('wrong'); b.disabled = true; b.classList.add('bad'); const q = $('.pd-quip', box); q.hidden = false; q.innerHTML = '<b>Doesn’t help.</b> <span></span>'; amariLine($('span', q), '“' + c.t + '” sounds nice, but it doesn’t tell the AI anything new. Pick something that does.'); return; }
+    if (!c.k) { sfx('wrong'); b.disabled = true; b.classList.add('bad'); const q = $('.pd-quip', box); q.hidden = false; q.innerHTML = '<b>Doesn’t help.</b> <span></span>'; amariLine($('span', q), '“' + c.t + '” sounds nice, but it doesn’t tell ' + (set === 'helper' ? 'the helper what to actually do' : 'the AI anything new') + '. Pick something that does.'); return; }
     on[c.k] = !on[c.k]; b.classList.toggle('on', !!on[c.k]); sfx('pop'); draw();
   });
   draw();
@@ -347,7 +394,7 @@ function gameRobot(box) {
       <ul class="pd-tests">${res.map(r => `<li class="${r.right ? 'ok' : 'no'}"><span>${THINGS[r.k][0]}</span><b>${THINGS[r.k][1]}</b><em>${r.label ? 'flies' : 'doesn’t fly'}</em><small>looks like ${THINGS[r.like][0]} · ${r.right ? '✓' : '✗ wrong'}</small></li>`).join('')}</ul>
       <p class="pd-why"><b>${score} out of ${list.length}.</b> <span></span></p><div class="pd-row pd-next"></div>`;
     const wrong = res.filter(r => !r.right);
-    sfx(wrong.length ? 'wrong' : 'right'); addXP(score * 4, 'robot');
+    sfx(wrong.length ? 'wrong' : 'right'); addXP(score * 4, 'robot'); if (score) gameEv('robot', 'right');
     const mislabeled = train.some(t => t.label !== THINGS[t.k][3]);
     const line = !wrong.length ? 'Perfect. But notice: it only got smart because you showed it the tricky ones.'
       : mislabeled ? 'Some of what you taught it was wrong, so it learned it wrong. Bad examples in, bad answers out. That happens to real AI too.'
@@ -382,7 +429,7 @@ function gameRobot(box) {
       <p class="pd-why"><b>${right ? 'Right!' : 'Wrong. Ducks fly.'}</b> <span></span></p><div class="pd-row pd-next"></div>`;
     amariLine($('.pd-why span', box), right ? 'Nice. The more good examples you give it, the better it guesses.' : 'A duck has wings, feathers and swims, just like the penguin you taught it. So it guessed the same. That’s why AI needs lots of good examples, and why you check its answers.');
     const b = D.createElement('button'); b.type = 'button'; b.className = 'pd-btn'; b.textContent = 'Finish';
-    b.onclick = () => { V() && V().stop(); setBest('robot', 'trained'); addXP(20, 'robot'); badge('robot'); P.tricks.robot = 1; save(); finishScreen(box, 'robot', 'Robot trained', 'Real AI learns the same way, from millions of examples. Good examples, better AI. Bad examples, bad AI.', () => gameRobot(box)); };
+    b.onclick = () => { V() && V().stop(); setBest('robot', 'trained'); addXP(20, 'robot'); gameEv('robot', 'done', 1); badge('robot'); P.tricks.robot = 1; save(); finishScreen(box, 'robot', 'Robot trained', 'Real AI learns the same way, from millions of examples. Good examples, better AI. Bad examples, bad AI.', () => gameRobot(box)); };
     $('.pd-next', box).appendChild(b);
   };
   teach();
@@ -402,7 +449,7 @@ function gameHunt(box) {
   const rounds = shuffle(HUNTS).slice(0, 5); let i = 0, score = 0;
   const show = () => {
     if (i >= rounds.length) {
-      setBest('hunt', score + '/5'); addXP(20, 'hunt');
+      setBest('hunt', score + '/5'); addXP(20, 'hunt'); gameEv('hunt', 'done', score);
       if (score >= 4) { badge('hunt'); P.tricks.hunt = 1; save(); }
       return finishScreen(box, 'hunt', score + ' out of 5', score >= 4 ? 'Lie detector. AI makes stuff up and says it with a straight face. You don’t fall for it.' : 'AI says made-up stuff like it’s facts. Run it back and trust your gut, then check.', () => gameHunt(box), score);
     }
@@ -414,7 +461,7 @@ function gameHunt(box) {
     amariLine($('.pd-bot-say', box), 'Here are three facts. One of them I made up. Which one?');
     box.querySelectorAll('.pd-fact').forEach(b => b.onclick = () => {
       if (box.dataset.lock) return; box.dataset.lock = 1;
-      const right = +b.dataset.j === lie; if (right) { score++; sfx('right'); addXP(8, 'hunt'); } else sfx('wrong');
+      const right = +b.dataset.j === lie; if (right) { score++; sfx('right'); addXP(8, 'hunt'); gameEv('hunt', 'right'); } else sfx('wrong');
       box.querySelectorAll('.pd-fact').forEach(x => x.classList.add(+x.dataset.j === lie ? 'lie' : 'true'));
       const why = $('.pd-why', box); why.hidden = false; why.innerHTML = `<b>${right ? 'Caught it.' : 'Got you.'} That one’s made up.</b> <span></span>`;
       amariLine($('span', why), truth + ' To check a fact, look for two trusted sources that agree.');
@@ -514,43 +561,85 @@ const learned = () => LEARNED.filter(([k]) => P.awarded[k] || P.badges[k]);
 function amariNow() {
   if (!P.amari) {
     const old = P.pet; // kids who raised the old pet keep its energy, drip and name
-    P.amari = { energy: old ? Math.max(12, Math.min(100, +old.energy || 60)) : 70, last: Date.now(), seen: Date.now(), gear: {} };
+    P.amari = { energy: old ? Math.max(12, Math.min(100, +old.energy || 60)) : 70, fun: 70, mess: 0, messT: 0, brain: 0, last: Date.now(), seen: Date.now(), gear: {} };
     if (old && old.gear) GEAR.forEach(([g]) => { if (old.gear[g]) P.amari.gear[g] = true; });
     if (old && NAMES.includes(old.name) && !P.nick) P.nick = old.name;
     delete P.pet;
   }
+  const a = P.amari;
+  if (a.fun == null) a.fun = 70; if (a.mess == null) a.mess = 0; if (a.messT == null) a.messT = 0; if (a.brain == null) a.brain = 0;
+  lookNow();
   return P.amari;
+}
+/* his look: bought with stardust in the shop (life.js). Old level-up drip carries over. */
+const HOODIES = { gold: '#e8b33a', teal: '#2fbfa9', purple: '#7a4fd0', red: '#d8453a', black: '#1c1622', white: '#f1ece2' };
+const WALLS = { warm: ['#3a1d2a', '#4a2432'], midnight: ['#0f1433', '#1b2350'], teal: ['#0f3b3a', '#16524f'], purple: ['#2a1450', '#3d1f6e'], gold: ['#5a3a10', '#7a5216'] };
+function lookNow() {
+  if (!P.look) {
+    const a = P.amari || {}, g = a.gear || {}, l = level();
+    P.look = { hoodie: 'gold', afro: 'classic', eyes: g.shades ? 'shades' : 'none', neck: g.chain ? 'chain' : 'none', head: g.crown ? 'crown' : g.phones ? 'phones' : 'none', wall: 'warm', posters: {}, furn: {} };
+    P.owned = Object.assign({ 'hoodie-gold': 1, 'afro-classic': 1, 'eyes-none': 1, 'neck-none': 1, 'head-none': 1, 'wall-warm': 1 }, P.owned || {});
+    GEAR.forEach(([k, , need]) => { if (l >= need || g[k]) P.owned[{ shades: 'eyes-shades', phones: 'head-phones', chain: 'neck-chain', crown: 'head-crown' }[k]] = 1; });
+  }
+  if (!P.owned) P.owned = { 'hoodie-gold': 1, 'afro-classic': 1, 'eyes-none': 1, 'neck-none': 1, 'head-none': 1, 'wall-warm': 1 };
+  P.look.posters = P.look.posters || {}; P.look.furn = P.look.furn || {};
+  if (P.amari) { const L = P.look; P.amari.gear = { shades: L.eyes === 'shades', phones: L.head === 'phones', chain: L.neck === 'chain', crown: L.head === 'crown' }; }
+  return P.look;
 }
 function petTick() {
   const a = amariNow(), now = Date.now(), mins = (now - (a.last || now)) / 60000;
-  if (mins > 0) a.energy = Math.max(12, a.energy - mins / 20); // slowly gets hungry, then sleepy. Never sick, never gone.
+  if (mins > 0) {
+    a.energy = Math.max(12, a.energy - mins / 20); // slowly gets hungry, then sleepy. Never sick, never gone.
+    a.fun = Math.max(0, a.fun - mins / 15);         // gets bored when nobody plays
+    if (a.mess < 5) { a.messT += mins; while (a.messT >= 300 && a.mess < 5) { a.mess++; a.messT -= 300; } } else a.messT = 0; // the crib gets messy every 5 hours away
+  }
   a.last = now;
 }
-function mood() { const a = amariNow(); return petMood || (a.energy < 25 ? 'sleepy' : a.energy < 50 ? 'hungry' : 'ok'); }
-const MOOD_WORD = { ok: 'feeling good', happy: 'hyped', hungry: 'hungry', sleepy: 'sleepy' };
+const BRAIN_STEP = 40;
+const brainLvl = () => Math.floor(amariNow().brain / BRAIN_STEP) + 1;
+function mood() { const a = amariNow(); return petMood || (a.energy < 25 ? 'sleepy' : a.mess >= 3 ? 'messy' : a.energy < 50 ? 'hungry' : a.fun < 30 ? 'bored' : a.fun >= 80 ? 'happy' : 'ok'); }
+const MOOD_WORD = { ok: 'chillin', happy: 'hyped', hungry: 'hungry', sleepy: 'sleepy', bored: 'bored', messy: 'grossed out' };
+function cleanOne() {
+  const a = amariNow(); if (!(a.mess > 0)) return false;
+  a.mess--; a.fun = Math.min(100, a.fun + 5); save(); sfx('pop'); gameEv('clean', 'right'); amariChanged(); renderPet(); return true;
+}
 // he missed you: coming back after a while gets a happy welcome, never a guilt trip
 const missed = (() => { const a = P.amari; if (!a || !a.seen) return false; return Date.now() - a.seen > 18 * 3600e3; })();
-function amariSVG(m, gear) {
-  const sleepy = m === 'sleepy', happy = m === 'happy', hungry = m === 'hungry';
+function amariSVG(m, look) {
+  const L = Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, look && look.hoodie ? look : lookNow());
+  const sleepy = m === 'sleepy', happy = m === 'happy', hungry = m === 'hungry', bored = m === 'bored', messy = m === 'messy';
   const eye = (x, y, r) => sleepy ? `<path d="M${x - r} ${y} q${r} ${r * .8} ${r * 2} 0" stroke="#100d09" stroke-width="3" fill="none" stroke-linecap="round"/>`
-    : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fbf6ec"/><circle cx="${x}" cy="${y + 1}" r="${r * .62}" fill="#d99a3a"/><circle cx="${x}" cy="${y + 1}" r="${r * .42}" fill="#0b0705"/><circle cx="${x + r * .3}" cy="${y - r * .3}" r="${r * .18}" fill="#fff"/>`;
+    : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fbf6ec"/><circle cx="${x}" cy="${y + 1}" r="${r * .62}" fill="#d99a3a"/><circle cx="${x}" cy="${y + 1}" r="${r * .42}" fill="#0b0705"/><circle cx="${x + r * .3}" cy="${y - r * .3}" r="${r * .18}" fill="#fff"/>${bored ? `<rect x="${x - r - 1}" y="${y - r * 1.2}" width="${r * 2 + 2}" height="${r}" fill="#6b412b"/>` : ''}`;
   const curls = []; for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2; const rr = 46 + (i % 3) * 3; curls.push(`<circle cx="${(Math.cos(t) * rr).toFixed(1)}" cy="${(-18 + Math.sin(t) * rr * .82).toFixed(1)}" r="${12 + (i % 4) * 2}"/>`); }
-  return `<svg viewBox="-70 -84 140 150" class="pd-petsvg${happy ? ' happy' : ''}${sleepy ? ' sleepy' : ''}" aria-hidden="true">
+  const hair = {
+    classic: `<g fill="#140d09">${curls.join('')}<ellipse cx="0" cy="-22" rx="48" ry="40"/></g>`,
+    hightop: `<g fill="#140d09"><rect x="-38" y="-92" width="76" height="84" rx="16"/><ellipse cx="0" cy="-12" rx="40" ry="30"/></g>`,
+    puffs: `<g fill="#140d09"><ellipse cx="0" cy="-14" rx="38" ry="34"/><circle cx="-38" cy="-48" r="24"/><circle cx="38" cy="-48" r="24"/></g>`,
+    frohawk: `<g fill="#140d09"><ellipse cx="0" cy="-12" rx="37" ry="33"/>${[-74, -60, -46, -34].map((y, i) => `<circle cx="0" cy="${y + 26}" r="${18 - i}"/>`).join('')}<circle cx="0" cy="-66" r="17"/><circle cx="0" cy="-80" r="13"/></g>`
+  }[L.afro] || '';
+  const hood = HOODIES[L.hoodie] || HOODIES.gold, patch = L.hoodie === 'white' || L.hoodie === 'gold' ? '#160b26' : '#e8b33a';
+  const eyesGear = sleepy ? '' : L.eyes === 'shades' ? '<rect x="-23" y="-9" width="20" height="12" rx="4" fill="#0b0705"/><rect x="3" y="-9" width="20" height="12" rx="4" fill="#0b0705"/><path d="M-3 -5 h6" stroke="#0b0705" stroke-width="3"/>'
+    : L.eyes === 'specs' ? '<circle cx="-12" cy="-2" r="10" fill="none" stroke="#e8b33a" stroke-width="2.5"/><circle cx="12" cy="-2" r="10" fill="none" stroke="#e8b33a" stroke-width="2.5"/><path d="M-2 -3 h4" stroke="#e8b33a" stroke-width="2.5"/>'
+    : L.eyes === 'stars' ? ['-12', '12'].map(x => `<path transform="translate(${x} -2) scale(.62)" d="M0 -20 L6 -6 L21 -6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-21 -6 L-6 -6Z" fill="#ff6bd5" stroke="#160b26" stroke-width="2"/>`).join('') : '';
+  const neck = L.neck === 'chain' ? '<path d="M-16 30 Q0 50 16 30" stroke="#ffd76a" stroke-width="3.5" fill="none"/><circle cx="0" cy="44" r="5" fill="#ffd76a"/>'
+    : L.neck === 'ice' ? '<path d="M-17 30 Q0 52 17 30" stroke="#dff6ff" stroke-width="4" fill="none" stroke-dasharray="2 2"/><path d="M0 40 l7 7 l-7 9 l-7 -9z" fill="#bfeaff" stroke="#fff" stroke-width="1.5"/>' : '';
+  const headGear = L.head === 'phones' ? '<path d="M-44 -6 Q-44 -64 0 -64 Q44 -64 44 -6" stroke="#ff6b5e" stroke-width="6" fill="none"/><rect x="-52" y="-12" width="14" height="22" rx="6" fill="#ff6b5e"/><rect x="38" y="-12" width="14" height="22" rx="6" fill="#ff6b5e"/>'
+    : L.head === 'crown' ? `<path d="M-20 ${L.afro === 'hightop' ? -106 : -60} l7 -16 l13 12 l13 -12 l7 16z" fill="#ffd76a" stroke="#8a5a10" stroke-width="2"/>` : '';
+  return `<svg viewBox="-70 -110 140 176" class="pd-petsvg${happy ? ' happy' : ''}${sleepy ? ' sleepy' : ''}" aria-hidden="true">
     <ellipse cx="0" cy="62" rx="40" ry="6" fill="rgba(0,0,0,.35)"/>
     <g class="pd-body">
-      <path d="M-34 62 C-36 36 -22 26 0 26 C22 26 36 36 34 62Z" fill="#e8b33a"/>
-      <rect x="-12" y="40" width="24" height="12" rx="3" fill="#160b26"/>
-      ${gear.chain ? '<path d="M-16 30 Q0 50 16 30" stroke="#ffd76a" stroke-width="3.5" fill="none"/><circle cx="0" cy="44" r="5" fill="#ffd76a"/>' : ''}
-      <g fill="#140d09">${curls.join('')}<ellipse cx="0" cy="-22" rx="48" ry="40"/></g>
-      ${gear.phones ? '<path d="M-44 -6 Q-44 -64 0 -64 Q44 -64 44 -6" stroke="#ff6b5e" stroke-width="6" fill="none"/><rect x="-52" y="-12" width="14" height="22" rx="6" fill="#ff6b5e"/><rect x="38" y="-12" width="14" height="22" rx="6" fill="#ff6b5e"/>' : ''}
-      ${gear.crown ? '<path d="M-20 -60 l7 -16 l13 12 l13 -12 l7 16z" fill="#ffd76a" stroke="#8a5a10" stroke-width="2"/>' : ''}
+      <path d="M-34 62 C-36 36 -22 26 0 26 C22 26 36 36 34 62Z" fill="${hood}"/>
+      <rect x="-12" y="40" width="24" height="12" rx="3" fill="${patch}"/>
+      ${neck}
+      ${hair}
+      ${headGear}
       <ellipse cx="0" cy="-2" rx="31" ry="30" fill="#6b412b"/>
       ${eye(-12, -2, 7)}${eye(12, -2, 7)}${eye(0, -17, 7.5)}
-      ${gear.shades && !sleepy ? '<rect x="-23" y="-9" width="20" height="12" rx="4" fill="#0b0705"/><rect x="3" y="-9" width="20" height="12" rx="4" fill="#0b0705"/><path d="M-3 -5 h6" stroke="#0b0705" stroke-width="3"/>' : ''}
+      ${eyesGear}
       <ellipse cx="0" cy="7" rx="5" ry="3.5" fill="#4a2b1c"/>
-      <path d="${happy ? 'M-11 14 Q0 27 11 14Z' : sleepy ? 'M-5 17 h10' : hungry ? 'M-4 16 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M-9 15 Q0 22 9 15'}" stroke="#3d1f17" stroke-width="3" fill="${happy ? '#2a0907' : 'none'}" stroke-linecap="round"/>
+      <path d="${happy ? 'M-11 14 Q0 27 11 14Z' : sleepy || bored ? 'M-6 17 h12' : messy ? 'M-9 19 Q0 12 9 19' : hungry ? 'M-4 16 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M-9 15 Q0 22 9 15'}" stroke="#3d1f17" stroke-width="3" fill="${happy ? '#2a0907' : 'none'}" stroke-linecap="round"/>
       <circle cx="-20" cy="10" r="4" fill="rgba(255,138,102,.35)"/><circle cx="20" cy="10" r="4" fill="rgba(255,138,102,.35)"/>
-    </g>${sleepy ? '<text x="34" y="-46" class="pd-zzz">z z</text>' : hungry ? '<text x="30" y="-44" class="pd-zzz">grrr</text>' : ''}</svg>`;
+    </g>${sleepy ? '<text x="34" y="-46" class="pd-zzz">z z</text>' : hungry ? '<text x="30" y="-44" class="pd-zzz">grrr</text>' : bored ? '<text x="32" y="-44" class="pd-zzz">. . .</text>' : messy ? '<text x="34" y="-44" class="pd-zzz">ew</text>' : ''}</svg>`;
 }
 let petMood = missed ? 'happy' : null, petMoodT = 0;
 function petSay(text) {
@@ -559,44 +648,57 @@ function petSay(text) {
   if (v) v.babble(text, { speed: 46, pitch: 205, vol: .16, onChar: i => b.textContent = text.slice(0, i) }); else b.textContent = text;
 }
 const amariChanged = () => D.dispatchEvent(new CustomEvent('otai:amari'));
+function meter(label, icon, v, col, extra) {
+  return `<div class="pd-meter-row"><span>${icon} ${label}</span><div class="pd-bar small"><i style="width:${Math.max(3, Math.round(v))}%;background:${col}"></i></div>${extra ? `<small>${extra}</small>` : ''}</div>`;
+}
 function renderPet() {
   const ui = W.__pd; if (!ui) return;
   const box = ui.pet, a = amariNow(); petTick(); a.seen = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
-  const m = mood(), l = level(), got = learned(), tricks = Object.keys(TRICKS).filter(k => P.tricks[k]);
-  const help = { sleepy: 'He’s sleepy. Anything you learn wakes him up: a mission, a game, a question.', hungry: 'He’s hungry for something new. Feed him or play a round in the arcade.', ok: 'Every mission, game and answer feeds him.', happy: 'He’s hyped you’re here.' }[m];
-  box.innerHTML = `<p class="pd-k">your Amari · level ${l} · ${MOOD_WORD[m]}</p>
-    <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Tap Amari">${amariSVG(m, a.gear)}</button></div>
-    <h3 class="pd-pet-name">Amari</h3>
-    <div class="pd-meter-row"><span>Energy</span><div class="pd-bar small"><i style="width:${Math.round(a.energy)}%;background:${a.energy < 25 ? '#ff6b5e' : a.energy < 50 ? '#e8b33a' : '#5eead4'}"></i></div></div>
+  const m = mood(), got = learned(), tricks = Object.keys(TRICKS).filter(k => P.tricks[k]), bl = brainLvl(), bp = (a.brain % BRAIN_STEP) / BRAIN_STEP * 100;
+  const help = {
+    sleepy: 'He’s out of energy. Feed him a fact or run a mission to wake him up.',
+    messy: 'His crib is a mess and he can’t stand it. Clean it up: tap the trash on his floor, or hit Clean up.',
+    hungry: 'He’s hungry for something new. Feed him a fact, or play a mission.',
+    bored: 'He’s bored. Play a mission or a game with him. Every win cheers him up.',
+    ok: 'Keep all three bars up. Missions grow his brain, facts give him energy, games keep him hyped.',
+    happy: 'He’s hyped. Keep it going: every mission you finish makes his brain bigger.'
+  }[m];
+  box.innerHTML = `<p class="pd-k">your Amari · ${MOOD_WORD[m]}</p>
+    <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Tap Amari">${amariSVG(m)}</button></div>
+    <h3 class="pd-pet-name">Amari <small>· brain level ${bl}</small></h3>
+    ${meter('Energy', '⚡', a.energy, a.energy < 25 ? '#ff6b5e' : a.energy < 50 ? '#e8b33a' : '#5eead4')}
+    ${meter('Fun', '☺', a.fun, a.fun < 30 ? '#ff6b5e' : '#ff6bd5')}
+    ${meter('Brain', '🧠', bp, '#b892ff', 'lvl ' + bl)}
+    ${a.mess ? `<p class="pd-mess">🗑 His crib: ${a.mess} piece${a.mess > 1 ? 's' : ''} of trash</p>` : ''}
     <p class="pd-pet-help">${help}</p>
-    <div class="pd-row"><button type="button" class="pd-btn small" data-p="snack">Feed him</button><button type="button" class="pd-btn small ghost" data-p="trick"${tricks.length ? '' : ' disabled'}>Do a move</button></div>
-    <p class="pd-label">His drip</p>
-    <div class="pd-gear">${GEAR.map(([k, n, need]) => `<button type="button" class="pd-g${a.gear[k] ? ' on' : ''}" data-g="${k}"${l < need ? ' disabled' : ''}>${l < need ? '🔒 ' + n + ' · lvl ' + need : n}</button>`).join('')}</div>
-    <p class="pd-label">His crib</p>
-    <div class="pd-gear">${CRIB.map(([n, need]) => `<span class="pd-g${l >= need ? ' on' : ''}">${l >= need ? '✓ ' + n : '🔒 ' + n + ' · lvl ' + need}</span>`).join('')}</div>
+    <div class="pd-row"><button type="button" class="pd-btn small" data-p="snack">Feed him a fact</button><button type="button" class="pd-btn small" data-p="mission">Play a mission</button>${a.mess ? '<button type="button" class="pd-btn small ghost" data-p="clean">Clean up</button>' : ''}<button type="button" class="pd-btn small ghost" data-p="trick"${tricks.length ? '' : ' disabled'}>Do a move</button></div>
+    <div class="pd-dustrow"><span class="pd-dust">✦ ${P.dust || 0} stardust</span><button type="button" class="pd-btn small" data-p="shop">Shop: dress him + his crib ›</button></div>
     <p class="pd-label">What he picked up from you</p>
-    <p class="pd-pet-help">${got.length ? got.map(([, t]) => '<b>' + t + '</b>').join(' · ') : 'Nothing yet. Every mission you finish and every game you master, he learns it too.'}</p>`;
+    <p class="pd-pet-help">${got.length ? got.map(([, t]) => '<b>' + t + '</b>').join(' · ') : 'Nothing yet. Every mission you finish, he learns it too.'}</p>`;
   $('.pd-pet-btn', box).onclick = () => {
     const was = mood(); sfx(was === 'hungry' ? 'growl' : was === 'sleepy' ? 'yawn' : 'happy'); setMood('happy');
+    a.fun = Math.min(100, a.fun + 3); save();
     if (!P.badges.hatch) { badge('hatch'); addXP(5, 'crib'); }
     const pool = got.length && Math.random() < .7 ? got.map(x => x[2]) : ['Ayy, that tickles!', 'You came back to the crib!', 'What are we getting into today?', 'Hehe. Again!', 'Teach me something new and watch what happens.'];
     petSay(pool[Math.floor(Math.random() * pool.length)]);
   };
-  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { a.gear[b.dataset.g] = !a.gear[b.dataset.g]; save(); sfx('pop'); renderPet(); amariChanged(); });
   $('[data-p="snack"]', box).onclick = snack;
+  $('[data-p="mission"]', box).onclick = () => { sfx('pop'); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('lessons'); else { const l = D.getElementById('lessons'); l && l.scrollIntoView({ behavior: 'smooth' }); } };
+  $('[data-p="shop"]', box).onclick = () => { sfx('pop'); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('shop'); else { const s2 = D.getElementById('pd-shop'); s2 && s2.scrollIntoView({ behavior: 'smooth' }); } };
+  const cl = $('[data-p="clean"]', box); if (cl) cl.onclick = () => { cleanOne(); petSay(amariNow().mess ? 'Better. Keep going!' : 'Ahh, clean crib. Thank you!'); };
   $('[data-p="trick"]', box).onclick = () => {
     const k = tricks[Math.floor(Math.random() * tricks.length)];
     const lines = { fake: 'Sniff sniff… that link smells like a scam!', chef: 'Who, what, details, limits. Chef’s kiss.', robot: 'Bird flies! Penguin… nope!', hunt: 'Beep! That fact is made up!' };
     sfx('happy'); setMood('happy'); petSay(lines[k]);
   };
-  if (missed && !renderPet.greeted) { renderPet.greeted = true; setTimeout(() => petSay('You’re back! I missed you. What are we getting into?'), 400); }
+  if (missed && !renderPet.greeted) { renderPet.greeted = true; setTimeout(() => petSay(a.mess ? 'You’re back! I missed you. My crib got kinda messy though…' : 'You’re back! I missed you. What are we getting into?'), 400); }
   amariChanged();
 }
 function setMood(m) {
   petMood = m; clearTimeout(petMoodT);
-  const btn = $('#pd-pet .pd-pet-btn'); if (btn) btn.innerHTML = amariSVG(m, amariNow().gear);
-  petMoodT = setTimeout(() => { petMood = null; const b = $('#pd-pet .pd-pet-btn'); if (b) b.innerHTML = amariSVG(mood(), amariNow().gear); }, 2400);
+  const btn = $('#pd-pet .pd-pet-btn'); if (btn) btn.innerHTML = amariSVG(m);
+  petMoodT = setTimeout(() => { petMood = null; const b = $('#pd-pet .pd-pet-btn'); if (b) b.innerHTML = amariSVG(mood()); }, 2400);
 }
 // the crew list shows a name picked from a preset list, never one somebody typed
 function nickPicker(box, then) {
@@ -625,7 +727,7 @@ function snack() {
   b.innerHTML = `<b>Amari only eats the truth.</b> “${esc(q)}” <span class="pd-row"><button type="button" class="pd-btn small" data-s="1">Feed it to him</button><button type="button" class="pd-btn small ghost" data-s="0">That’s cap</button></span>`;
   b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
     const right = (x.dataset.s === '1') === ans;
-    if (right) { sfx('right'); amariNow().energy = Math.min(100, amariNow().energy + 20); save(); addXP(5, 'snack'); setMood('happy'); petSay('Yum! ' + why); }
+    if (right) { sfx('right'); amariNow().energy = Math.min(100, amariNow().energy + 20); save(); addXP(5, 'snack'); gameEv('snack', 'right'); setMood('happy'); petSay('Yum! ' + why); }
     else { sfx('wrong'); renderPet(); petSay(ans ? 'Nah, that one was true! ' + why : 'Bleh, that was cap. ' + why); }
   });
 }
@@ -741,4 +843,6 @@ if (sec) {
   renderCard(); renderPet(); renderCritter(); renderGames(); beatBanner(); renderCrew(); if (P.crew) { crewCard(); crewLoad(); startPoll(); }
 }
 
-W.OTAI_PLAY = { addXP, open: openGame, level, progress: P, refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null, amari: () => { const a = amariNow(); return { level: level(), gear: Object.assign({}, a.gear), mood: mood(), energy: a.energy }; } };
+W.OTAI_PLAY = { addXP, open: openGame, level, progress: P, save, toast, sfx, badge, runGame, games: GAMES, clean: cleanOne, amariSVG, lookNow, HOODIES, WALLS, brainLvl, BRAIN_STEP, mood, amariNow, renderPet, changed: () => amariChanged(),
+  refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null,
+  amari: () => { const a = amariNow(); petTick(); return { level: level(), gear: Object.assign({}, a.gear), look: JSON.parse(JSON.stringify(lookNow())), mood: mood(), energy: a.energy, fun: a.fun, mess: a.mess, brain: brainLvl() }; } };

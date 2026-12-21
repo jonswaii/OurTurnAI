@@ -1,0 +1,215 @@
+/* Our Turn AI: Amari's life. The one loop that ties everything together.
+   Missions have real goals. Hitting a goal fixes a ship system, grows Amari's brain and pays out stardust.
+   Stardust buys fits for Amari and stuff for his crib. Ignore him and he gets hungry, bored and messy, never sick or gone.
+   Everything here is saved with the kid's progress (play.js). Nothing personal: every item comes from a preset list. */
+
+const W = window, D = document;
+const $ = (s, r = D) => r.querySelector(s);
+const PL = () => W.OTAI_PLAY;
+const P = () => PL().progress;
+const sfx = n => W.OTAI_SOUND ? W.OTAI_SOUND.sfx(n) : null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------------------------------------------------------------- missions: every one has a goal you can hit */
+const MISSIONS = [
+  { sys: 'Sensors', game: 'hunt', need: 4, of: 5, goal: 'Catch 4 of 5 made-up facts' },
+  { sys: 'Comms', game: 'chef', need: 3, of: 3, goal: 'Cook all 3 prompts to 4 out of 4' },
+  { sys: 'Engines', game: 'robot', need: 1, of: 1, goal: 'Train the robot, fix its mistakes, pass the final test' },
+  { sys: 'Fuel', game: 'hype', need: 5, of: 6, goal: 'Sort 5 of 6 real hustles from hype' },
+  { sys: 'Shields', game: 'fake', need: 5, of: 6, goal: 'Catch 5 of 6 scams' },
+  { sys: 'Autopilot', game: 'helper', need: 2, of: 2, goal: 'Build 2 helpers that actually do their job' }
+];
+// the free ship gets these; the rest will be part of the full ship once parents can unlock it (nothing locked yet)
+const FREE_MISSIONS = [0, 4];
+const missionOf = k => MISSIONS.findIndex(m => m.game === k);
+const fixed = i => !!(P().awarded || {})['m' + i];
+const bestOf = k => (P().mbest || {})[k] || 0;
+
+function banner(k) {
+  const i = missionOf(k); if (i < 0) return '';
+  const m = MISSIONS[i], b = Math.min(bestOf(k), m.need), pct = Math.round(b / m.need * 100);
+  return `<div class="ms-goal-in${fixed(i) ? ' done' : ''}"><b>${fixed(i) ? '✓ ' + m.sys + ' online' : '🎯 Fix the ' + m.sys.toLowerCase()}:</b> ${esc(m.goal)}
+    <div class="pd-bar small"><i style="width:${fixed(i) ? 100 : pct}%"></i></div><small>${fixed(i) ? 'Fixed. Replays still pay ✦ 15.' : 'Best so far: ' + b + ' of ' + m.need + ' · Reward: ✦ 60 + brain boost'}</small></div>`;
+}
+function refreshBanners() {
+  D.querySelectorAll('[data-goal]').forEach(el => el.innerHTML = banner(el.dataset.goal));
+  D.querySelectorAll('.ms-goal').forEach(el => drawGoal(el));
+}
+
+/* ---------------------------------------------------------------- stardust */
+function dust(n, why) {
+  n = Math.round(n); if (!(n > 0)) return;
+  const p = P(); p.dust = (p.dust || 0) + n; PL().save();
+  const f = D.createElement('div'); f.className = 'pd-float pd-float-dust'; f.textContent = '+' + n + ' ✦'; D.body.appendChild(f); setTimeout(() => f.remove(), 1300);
+  drawHud(); renderShop();
+}
+function grow(brain, fun, energy) {
+  const a = PL().amariNow(), before = PL().brainLvl();
+  a.brain = (a.brain || 0) + (brain || 0); a.fun = Math.min(100, (a.fun || 0) + (fun || 0)); a.energy = Math.min(100, a.energy + (energy || 0));
+  PL().save();
+  const after = PL().brainLvl();
+  if (after > before) setTimeout(() => { sfx('level'); PL().toast('Amari’s brain hit level ' + after + '!', '#b892ff'); }, 500);
+  drawHud();
+}
+
+D.addEventListener('otai:game', e => {
+  const { k, type, score } = e.detail || {};
+  if (type === 'right') {
+    if (k === 'clean') { dust(3); return; }
+    if (k === 'snack') { dust(3); grow(2, 4, 0); return; }
+    dust(2); grow(3, 3, 2); return;
+  }
+  if (type !== 'done') return;
+  grow(0, 20, 0); dust(10);
+  const i = missionOf(k); if (i < 0) return;
+  const m = MISSIONS[i], p = P(); p.mbest = p.mbest || {};
+  if ((+score || 0) > (p.mbest[k] || 0)) p.mbest[k] = Math.min(+score || 0, m.of);
+  if ((+score || 0) >= m.need) {
+    if (!fixed(i)) {
+      p.awarded = p.awarded || {}; p.awarded['m' + i] = 1; PL().save();
+      setTimeout(() => {
+        sfx('fanfare'); PL().toast(m.sys + ' back online! +60 ✦', '#5eead4');
+        dust(60); grow(20, 10, 10); PL().addXP(50, 'mission'); PL().badge('mission');
+        W.OTAI_LESSON && W.OTAI_LESSON.done(i); PL().changed(); refreshBanners();
+      }, 700);
+    } else { setTimeout(() => dust(15), 700); }
+  } else {
+    setTimeout(() => PL().toast('Goal is ' + m.need + '. You got ' + (score || 0) + '. Run it back!', '#e8b33a'), 700);
+  }
+  PL().save(); refreshBanners();
+});
+
+/* the mission boxes inside each mission on the bridge: goal, progress, start, and the game plays right there */
+function drawGoal(el) {
+  const i = +el.dataset.i, m = MISSIONS[i];
+  el.innerHTML = banner(m.game) + `<button type="button" class="pd-btn ms-start">${fixed(i) ? 'Play it again ›' : 'Start the mission ›'}</button>`;
+  $('.ms-start', el).onclick = () => startMission(i, el);
+}
+function startMission(i, el) {
+  const st = el.nextElementSibling; if (!st || !st.classList.contains('ms-stage')) return;
+  sfx('pop'); st.hidden = false; el.hidden = true;
+  st.innerHTML = `<div class="pd-stage-top"><button type="button" class="pd-back ms-back">‹ Back to the mission</button><b>${esc(PL().games.find(g => g.k === MISSIONS[i].game).t)}</b></div><div class="pd-goal" data-goal="${MISSIONS[i].game}">${banner(MISSIONS[i].game)}</div><div class="pd-play" aria-live="polite"></div>`;
+  PL().runGame(MISSIONS[i].game, $('.pd-play', st));
+  const panel = st.closest('#ship-panel-body'); if (panel) panel.scrollTop = Math.max(0, st.offsetTop - 60); else st.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+D.addEventListener('click', e => {
+  const b = e.target.closest('.ms-stage .pd-back'); if (!b) return;
+  const st = b.closest('.ms-stage'); W.AMARI_VOICE && W.AMARI_VOICE.stop();
+  st.hidden = true; st.innerHTML = ''; const g = st.previousElementSibling; if (g) { g.hidden = false; drawGoal(g); }
+});
+function wireLessons() {
+  const arts = D.querySelectorAll('#lesson-list > article'); if (!arts.length) return false;
+  arts.forEach((art, i) => {
+    if (art.querySelector('.ms-goal') || !MISSIONS[i]) return;
+    const body = art.querySelector('.lesson-body'); if (!body) return;
+    const g = D.createElement('div'); g.className = 'ms-goal'; g.dataset.i = i;
+    const st = D.createElement('div'); st.className = 'ms-stage'; st.hidden = true;
+    const tag = D.createElement('p'); tag.className = 'ms-tier'; tag.textContent = FREE_MISSIONS.includes(i) ? 'free mission' : '★ full ship mission · free while we build';
+    body.insertBefore(st, body.firstChild); body.insertBefore(g, st); body.insertBefore(tag, g);
+    const k = art.querySelector('.m-kicker'); if (k) k.textContent = 'bonus · do it for real, out in the world:';
+    drawGoal(g);
+  });
+  return true;
+}
+
+/* ---------------------------------------------------------------- the shop */
+const SHOP = [
+  // his fits: one per slot
+  ['hoodie', 'gold', 'Gold hoodie', 0], ['hoodie', 'teal', 'Teal hoodie', 40], ['hoodie', 'purple', 'Purple hoodie', 40], ['hoodie', 'red', 'Red hoodie', 40], ['hoodie', 'black', 'Black hoodie', 60, 1], ['hoodie', 'white', 'White hoodie', 60, 1],
+  ['afro', 'classic', 'Classic fro', 0], ['afro', 'hightop', 'High-top', 60], ['afro', 'puffs', 'Puffs', 80, 1], ['afro', 'frohawk', 'Frohawk', 120, 1],
+  ['eyes', 'none', 'No glasses', 0], ['eyes', 'shades', 'Shades', 30], ['eyes', 'specs', 'Gold specs', 40], ['eyes', 'stars', 'Star shades', 70, 1],
+  ['neck', 'none', 'No chain', 0], ['neck', 'chain', 'Gold chain', 50], ['neck', 'ice', 'Iced chain', 150, 1],
+  ['head', 'none', 'Nothing on top', 0], ['head', 'phones', 'Headphones', 50], ['head', 'crown', 'Crown', 200, 1],
+  // his crib
+  ['wall', 'warm', 'Warm walls', 0], ['wall', 'midnight', 'Midnight walls', 50], ['wall', 'teal', 'Teal walls', 50], ['wall', 'purple', 'Purple walls', 50], ['wall', 'gold', 'Gold walls', 80, 1],
+  ['posters', 'planet', 'Planet poster', 30], ['posters', 'turn', 'OUR TURN poster', 30], ['posters', 'boom', 'Boombox poster', 40], ['posters', 'amari', 'Amari portrait', 60, 1],
+  ['furn', 'bag', 'Bean bag', 60], ['furn', 'lamp', 'Floor lamp', 40], ['furn', 'lights', 'String lights', 50, 1], ['furn', 'arcade', 'Mini arcade', 150, 1]
+];
+const SLOT_NAME = { hoodie: 'Hoodie', afro: 'Hair', eyes: 'Glasses', neck: 'Chain', head: 'On his head', wall: 'Walls', posters: 'Posters', furn: 'Furniture' };
+const FITS = ['hoodie', 'afro', 'eyes', 'neck', 'head'], CRIB = ['wall', 'posters', 'furn'];
+let shopTab = 'fits', shopMsg = '';
+const owned = (slot, id) => !!(P().owned || {})[slot + '-' + id];
+const wearing = (slot, id) => { const L = PL().lookNow(); return slot === 'posters' || slot === 'furn' ? !!L[slot][id] : L[slot] === id; };
+function swatch(slot, id) {
+  if (slot === 'hoodie') return `<i class="sh-sw" style="background:${PL().HOODIES[id]}"></i>`;
+  if (slot === 'wall') return `<i class="sh-sw" style="background:linear-gradient(${PL().WALLS[id].join(',')})"></i>`;
+  return `<i class="sh-ic">${{ classic: '◍', hightop: '▮', puffs: '◉◉', frohawk: '⌒', none: '·', shades: '▬▬', specs: '○○', stars: '★★', chain: '◡', ice: '◇', phones: '🎧', crown: '♛', planet: '🪐', turn: '✊', boom: '📻', amari: '👁', bag: '●', lamp: '💡', lights: '✧', arcade: '🕹' }[id] || '·'}</i>`;
+}
+function renderShop() {
+  const box = D.getElementById('pd-shop'); if (!box || !PL()) return;
+  const p = P(), L = PL().lookNow(), slots = shopTab === 'fits' ? FITS : CRIB;
+  box.innerHTML = `<p class="pd-k">amari’s shop</p>
+    <div class="sh-top"><div class="sh-pre">${PL().amariSVG('happy', L)}</div><div><span class="pd-dust big">✦ ${p.dust || 0}</span><p class="pd-pet-help">Earn stardust on missions, games, feeding him facts and cleaning his crib.</p></div></div>
+    <div class="sh-tabs"><button type="button" class="pd-g${shopTab === 'fits' ? ' on' : ''}" data-t="fits">His fits</button><button type="button" class="pd-g${shopTab === 'crib' ? ' on' : ''}" data-t="crib">His crib</button></div>
+    ${shopMsg ? `<p class="sh-msg">${esc(shopMsg)}</p>` : ''}
+    ${slots.map(slot => `<p class="pd-label">${SLOT_NAME[slot]}</p><div class="sh-grid">${SHOP.filter(x => x[0] === slot).map(([s, id, name, price, full]) => {
+      const own = owned(s, id) || price === 0, on = wearing(s, id);
+      return `<button type="button" class="sh-item${on ? ' on' : ''}${own ? ' own' : ''}" data-s="${s}" data-id="${id}">${swatch(s, id)}<b>${esc(name)}</b><small>${on ? (s === 'posters' || s === 'furn' ? 'In his crib ✓' : 'Wearing ✓') : own ? (s === 'posters' || s === 'furn' ? 'Owned · tap to put out' : 'Owned · tap to wear') : '✦ ' + price}</small>${full ? '<em>★ full ship</em>' : ''}</button>`;
+    }).join('')}</div>`).join('')}
+    <p class="pd-note">★ items will be part of the full ship later. Right now everything is open.</p>`;
+  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { shopTab = b.dataset.t; shopMsg = ''; sfx('pop'); renderShop(); });
+  box.querySelectorAll('.sh-item').forEach(b => b.onclick = () => shopTap(b.dataset.s, b.dataset.id));
+}
+function shopTap(slot, id) {
+  const p = P(), L = PL().lookNow(), item = SHOP.find(x => x[0] === slot && x[1] === id); if (!item) return;
+  const price = item[3], toggle = slot === 'posters' || slot === 'furn';
+  if (!owned(slot, id) && price > 0) {
+    if ((p.dust || 0) < price) { shopMsg = 'You need ✦ ' + (price - (p.dust || 0)) + ' more for the ' + item[2].toLowerCase() + '. Run a mission.'; sfx('wrong'); renderShop(); return; }
+    p.dust -= price; p.owned[slot + '-' + id] = 1; sfx('fanfare'); shopMsg = 'Copped the ' + item[2].toLowerCase() + '!';
+    if (toggle) L[slot][id] = true; else L[slot] = id;
+  } else {
+    if (toggle) L[slot][id] = !L[slot][id]; else L[slot] = id;
+    sfx('pop'); shopMsg = '';
+  }
+  PL().lookNow(); PL().save(); PL().changed(); renderShop(); drawHud(); PL().renderPet();
+}
+
+/* ---------------------------------------------------------------- the meters on screen while you're on the ship */
+let hud = null;
+function drawHud() {
+  if (!PL()) return;
+  if (!hud) {
+    hud = D.createElement('button'); hud.type = 'button'; hud.id = 'otai-hud'; hud.setAttribute('aria-label', 'Amari’s meters. Tap to go to his crib.');
+    hud.onclick = () => { sfx('pop'); hideTip(); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('pet'); };
+    D.body.appendChild(hud);
+  }
+  const a = PL().amari(), m = a.mood, bar = (v, c) => `<span class="hb"><i style="width:${Math.max(4, Math.round(v))}%;background:${c}"></i></span>`;
+  const brainPct = ((PL().amariNow().brain || 0) % PL().BRAIN_STEP) / PL().BRAIN_STEP * 100;
+  hud.className = 'mood-' + m;
+  hud.innerHTML = `<span class="hf">${PL().amariSVG(m)}</span><span class="hm">
+    <span class="hr"><em>⚡</em>${bar(a.energy, a.energy < 25 ? '#ff6b5e' : '#5eead4')}</span>
+    <span class="hr"><em>☺</em>${bar(a.fun, a.fun < 30 ? '#ff6b5e' : '#ff6bd5')}</span>
+    <span class="hr"><em>🧠</em>${bar(brainPct, '#b892ff')}<b>${a.brain}</b></span></span>
+    <span class="hd">✦ ${P().dust || 0}${a.mess ? `<small>🗑 ${a.mess}</small>` : ''}</span>`;
+}
+let tipEl = null;
+function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+function showTip() {
+  const p = P(); if (p.tutHud) return; p.tutHud = 1; PL().save();
+  tipEl = D.createElement('div'); tipEl.className = 'otai-tip';
+  tipEl.innerHTML = '<b>This is Amari. He’s alive.</b> Keep his bars up: missions grow his 🧠 brain, games keep him hyped, and he gets bored and messy if you leave. Earn ✦ stardust to dress him and fix up his crib. <button type="button">Got it</button>';
+  $('button', tipEl).onclick = () => { sfx('pop'); hideTip(); };
+  D.body.appendChild(tipEl); setTimeout(hideTip, 16000);
+}
+let shipSeen = 0;
+setInterval(() => {
+  if (!PL()) return;
+  if (D.documentElement.classList.contains('ship-on')) { drawHud(); const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); hud.hidden = !!((pan && !pan.hidden) || (chat && !chat.hidden)); if (!shipSeen) shipSeen = Date.now(); if (Date.now() - shipSeen > 9000 && !P().tutHud) showTip(); }
+}, 1000);
+
+/* ---------------------------------------------------------------- start */
+function daily() {
+  const p = P(), d = new Date().toDateString();
+  if (p.xp > 0 && p.dustDay !== d) { p.dustDay = d; setTimeout(() => { dust(10); PL().toast('Daily stardust +10 ✦', '#e8b33a'); }, 2500); }
+}
+function boot() {
+  if (!PL()) return setTimeout(boot, 200);
+  PL().lookNow();
+  if (!wireLessons()) setTimeout(wireLessons, 600);
+  renderShop(); drawHud(); daily();
+  D.addEventListener('otai:amari', () => { drawHud(); });
+  D.addEventListener('otai:restored', () => { renderShop(); refreshBanners(); });
+}
+boot();
+
+W.OTAI_LIFE = { banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud };

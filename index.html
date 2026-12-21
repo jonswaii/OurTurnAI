@@ -504,7 +504,7 @@ html.ship-on .toast{z-index:1200}
 #ship-sub button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(232,179,58,.55);background:rgba(22,11,38,.82);color:#ffe0a3;font-weight:700;font-size:.8rem!important;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ship-sub button.on,#ship-sub button:hover{background:#e8b33a;color:#160b26}
 #ship-dock button.on{border-color:#e8b33a;background:rgba(60,30,90,.92)}
-#ship-panel-body>.pd-pet,#ship-panel-body>.pd-crew,#ship-panel-body>.pd-critter{margin:18px auto 40px;max-width:520px;width:calc(100% - 28px)}
+#ship-panel-body>.pd-pet,#ship-panel-body>.pd-crew,#ship-panel-body>.pd-critter,#ship-panel-body>.pd-shop{margin:18px auto 40px;max-width:520px;width:calc(100% - 28px)}
 #ship-panel-body #play .pd-pet,#ship-panel-body #play .pd-crew{display:none}
 .pd-snack{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#cfc6e8}
 .pd-picks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
@@ -704,6 +704,43 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 .full-card .full-price{font-family:var(--display);font-size:2.4rem;color:var(--gold);margin:4px 0 14px;line-height:1}
 .full-card .full-price small{font-family:var(--body);font-size:1rem;color:#cfc4ab}
 .full-card .fine{font-size:.92rem;color:#cfc4ab}
+
+/* Amari's life: meters on screen, missions with goals, the shop (life.js) */
+#otai-hud{display:none}
+html.ship-on #otai-hud{display:flex;position:fixed;left:10px;top:64px;z-index:960;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:16px;border:1.5px solid rgba(232,179,58,.55);background:rgba(16,8,30,.82);color:#f6efdf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;font:inherit;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+html.ship-on #otai-hud[hidden]{display:none}
+#otai-hud .hf{width:40px;height:44px;display:block}#otai-hud .hf svg{width:100%;height:100%}
+#otai-hud .hm{display:grid;gap:3px;width:96px}
+#otai-hud .hr{display:flex;align-items:center;gap:4px;font-size:.72rem}#otai-hud .hr em{font-style:normal;width:16px;text-align:center}#otai-hud .hr b{font-size:.66rem;color:#b892ff}
+#otai-hud .hb{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#otai-hud .hb i{display:block;height:100%;border-radius:9px;transition:width .6s}
+#otai-hud .hd{display:grid;font-weight:800;color:#ffd76a;font-size:.86rem;line-height:1.2}#otai-hud .hd small{color:#ff9a8a;font-size:.7rem}
+#otai-hud.mood-messy,#otai-hud.mood-bored,#otai-hud.mood-sleepy{border-color:#ff6b5e;animation:hudPing 1.6s infinite}
+@keyframes hudPing{50%{box-shadow:0 0 0 4px rgba(255,107,94,.35)}}
+.otai-tip{position:fixed;left:10px;top:142px;z-index:961;max-width:300px;padding:12px 14px;border-radius:16px;background:#f6efdf;color:#160b26;font-size:.9rem;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:pdIn .3s}
+.otai-tip::before{content:'';position:absolute;left:26px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#f6efdf}
+.otai-tip button{display:block;margin-top:8px;padding:6px 14px;border-radius:99px;border:0;background:#160b26;color:#ffd76a;font-weight:800;cursor:pointer}
+.pd-meter-row small{font-size:.7rem;color:#b892ff;min-width:34px}
+.pd-pet-name small{font-size:.8rem;color:#b892ff;font-weight:700}
+.pd-mess{margin:6px 0 0;color:#ff9a8a;font-weight:700;font-size:.86rem}
+.pd-dustrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:14px 0 4px;padding:10px;border-radius:14px;background:rgba(232,179,58,.1)}
+.pd-dust{font-weight:900;color:#ffd76a}.pd-dust.big{font-size:1.6rem}
+.pd-float-dust{color:#ffd76a;top:38%}
+.done-btn{display:none!important}
+.ms-tier{margin:0 0 6px;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#b892ff}
+.ms-goal,.pd-goal{margin:0 0 14px}
+.ms-goal{padding:14px;border-radius:16px;border:2px solid #5eead4;background:rgba(94,234,212,.08);color:inherit}
+.ms-goal-in{display:grid;gap:6px;font-size:.95rem}.ms-goal-in small{opacity:.8}.ms-goal-in.done b{color:#2fd27a}
+.pd-goal .ms-goal-in{padding:10px 12px;border-radius:12px;border:1.5px solid rgba(94,234,212,.6);background:rgba(94,234,212,.08)}
+.ms-goal .pd-btn{margin-top:10px}
+.ms-stage{margin:0 0 16px;padding:12px;border-radius:16px;background:#160b26;color:#f6efdf}
+.sh-top{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left}.sh-pre{width:110px;flex:0 0 110px}.sh-pre svg{width:100%;height:auto}
+.sh-tabs{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.sh-msg{margin:6px 0;font-weight:800;color:#ffd76a}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.sh-item{position:relative;display:grid;justify-items:center;gap:3px;padding:10px 6px;border-radius:14px;border:1.5px solid rgba(246,239,223,.22);background:rgba(255,255,255,.04);color:var(--pd-ink);font:inherit;cursor:pointer}
+.sh-item b{font-size:.82rem}.sh-item small{font-size:.72rem;color:#ffd76a}.sh-item.own small{color:#cfc6e8}.sh-item.on{border-color:#5eead4;background:rgba(94,234,212,.12)}.sh-item.on small{color:#5eead4}
+.sh-item em{position:absolute;top:4px;right:6px;font-style:normal;font-size:.6rem;color:#b892ff}
+.sh-sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.4)}.sh-ic{font-style:normal;font-size:1.4rem;line-height:34px;height:34px}
 </style>
 <script>
 /* Decide before first paint whether the 3D ship takes over the screen.
@@ -933,6 +970,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <div class="pd-main" id="pd-main">
         <div class="pd-pet" id="pd-pet"></div>
         <div class="pd-pet pd-critter" id="pd-critter"></div>
+        <div class="pd-pet pd-shop" id="pd-shop"></div>
         <div class="pd-games" id="pd-games"></div>
         <div class="pd-crew" id="pd-crew"></div>
       </div>
@@ -1287,6 +1325,8 @@ LESSONS.forEach(function(lesson, i){
 
   list.appendChild(article);
 });
+// life.js calls this when a mission goal is hit: the system comes back online
+window.OTAI_LESSON = { done: function(i){ if (done[i] || !list.children[i]) return; done[i] = true; var a = list.children[i]; a.classList.add('done'); var b = a.querySelector('.done-btn'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = SYS[i][0] + ' fixed ✓'; } a.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online'; updateShipBar(); } };
 
 function updateShipBar(){
   var count = done.filter(Boolean).length;
@@ -1645,10 +1685,11 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=4"></script>
 <script type="module" src="amari-chat.js?v=6"></script>
-<script type="module" src="play.js?v=9"></script>
+<script type="module" src="play.js?v=10"></script>
+<script type="module" src="life.js?v=1"></script>
 <script type="module" src="sound.js?v=4"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
-<script type="module" src="ship.js?v=19"></script>
+<script type="module" src="ship.js?v=20"></script>
 
 </body>
 </html>
