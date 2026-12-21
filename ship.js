@@ -820,17 +820,18 @@ function buildAmari() {
   mesh(new THREE.TorusGeometry(.34, .05, 10, 40), basic({ color: '#5eead4' }), [0, .22, 0], rig).rotation.x = Math.PI / 2;
   const hv = mesh(new THREE.CircleGeometry(.6, 32), basic({ map: glowTex('rgba(200,255,248,.9)', 'rgba(94,234,212,.35)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), [0, .03, 0], A); hv.rotation.x = -Math.PI / 2; G.aGlow = hv;
   // body: a gold hoodie, OUR TURN patch
-  const body = mesh(new THREE.SphereGeometry(.34, 32, 20), gold, [0, .62, 0], rig); body.scale.set(1, 1.15, .9);
-  const patch = mesh(new THREE.PlaneGeometry(.26, .13), basic({ map: patchTexture(), toneMapped: true }), [0, .66, .335], rig);
+  // baby proportions: little round body, big head, big eyes
+  const body = mesh(new THREE.SphereGeometry(.3, 32, 20), gold, [0, .52, 0], rig); body.scale.set(1, .92, .9);
+  const patch = mesh(new THREE.PlaneGeometry(.26, .13), basic({ map: patchTexture(), toneMapped: true }), [0, .54, .275], rig); patch.scale.setScalar(.8);
   patch.material.color.set('#ffffff');
   G.collarMat = std({ color: '#c99520', roughness: .6 }); G.patch = patch;
-  mesh(new THREE.TorusGeometry(.2, .05, 10, 30), G.collarMat, [0, .97, 0], rig).rotation.x = Math.PI / 2; // hood collar
+  mesh(new THREE.TorusGeometry(.17, .045, 10, 30), G.collarMat, [0, .77, 0], rig).rotation.x = Math.PI / 2; // hood collar
   // arms
-  const armG = new THREE.CapsuleGeometry(.075, .26, 6, 12);
-  G.armL = new THREE.Group(); G.armL.position.set(-.3, .8, 0); rig.add(G.armL); mesh(armG, gold, [0, -.16, 0], G.armL); mesh(new THREE.SphereGeometry(.085, 14, 10), skin, [0, -.36, 0], G.armL); G.armL.rotation.z = -.35;
-  G.armR = new THREE.Group(); G.armR.position.set(.3, .8, 0); rig.add(G.armR); mesh(armG, gold, [0, -.16, 0], G.armR); mesh(new THREE.SphereGeometry(.085, 14, 10), skin, [0, -.36, 0], G.armR); G.armR.rotation.z = .35;
+  const armG = new THREE.CapsuleGeometry(.07, .14, 6, 12);
+  G.armL = new THREE.Group(); G.armL.position.set(-.27, .64, 0); rig.add(G.armL); mesh(armG, gold, [0, -.1, 0], G.armL); mesh(new THREE.SphereGeometry(.08, 14, 10), skin, [0, -.24, 0], G.armL); G.armL.rotation.z = -.35;
+  G.armR = new THREE.Group(); G.armR.position.set(.27, .64, 0); rig.add(G.armR); mesh(armG, gold, [0, -.1, 0], G.armR); mesh(new THREE.SphereGeometry(.08, 14, 10), skin, [0, -.24, 0], G.armR); G.armR.rotation.z = .35;
   // head
-  const head = G.aHead = new THREE.Group(); head.position.set(0, 1.2, 0); rig.add(head);
+  const head = G.aHead = new THREE.Group(); head.position.set(0, 1.12, 0); head.scale.setScalar(1.18); rig.add(head);
   mesh(new THREE.SphereGeometry(.4, 40, 28), skin, null, head).scale.set(1, .96, .94);
   // afro: lots of little curls on a big round shell, leaving the face open
   const curls = phone ? 140 : 260, cg = new THREE.IcosahedronGeometry(.1, 1), afro = new THREE.InstancedMesh(cg, hair, curls), o = new THREE.Object3D(), c = new THREE.Vector3(0, .17, -.06);
@@ -870,7 +871,7 @@ function buildAmari() {
     mesh(new THREE.SphereGeometry(r * .09, 8, 6), basic({ color: '#ffffff' }), [-r * .2, -r * .26, r * .55], e);
     e.rotation.set(-y * 1.4, x * 1.4, 0); G.eyes.push(e); return e;
   };
-  eye(-.16, .02, .095, .33); eye(.16, .02, .095, .33); eye(0, .2, .105, .345);
+  eye(-.165, 0, .118, .32); eye(.165, 0, .118, .32); eye(0, .21, .112, .34);
   // his drip: unlocks as the kid levels up, toggled in the crib
   const ink = std({ color: '#0b0705', roughness: .25, metalness: .6 }), shine = std({ color: '#e8b33a', roughness: .25, metalness: .95 });
   G.gear = {};
@@ -881,15 +882,15 @@ function buildAmari() {
   mesh(new THREE.TorusGeometry(.63, .035, 8, 30, Math.PI), std({ color: '#ff6b5e', roughness: .5 }), [0, .12, -.02], ph);
   [-1, 1].forEach(sx => mesh(new THREE.CylinderGeometry(.13, .13, .09, 20), std({ color: '#ff6b5e', roughness: .5 }), [sx * .6, .1, -.02], ph).rotation.z = Math.PI / 2);
   const ch = G.gear.chain = new THREE.Group(); rig.add(ch);
-  mesh(new THREE.TorusGeometry(.24, .022, 8, 40), shine, [0, .92, .06], ch).rotation.x = Math.PI / 2 - .5;
-  mesh(new THREE.CylinderGeometry(.06, .06, .02, 20), shine, [0, .8, .3], ch).rotation.x = Math.PI / 2;
+  mesh(new THREE.TorusGeometry(.2, .02, 8, 40), shine, [0, .74, .05], ch).rotation.x = Math.PI / 2 - .5;
+  mesh(new THREE.CylinderGeometry(.05, .05, .02, 20), shine, [0, .63, .26], ch).rotation.x = Math.PI / 2;
   const sp = G.gear.specs = new THREE.Group(); head.add(sp);
   [-.16, .16].forEach(x => mesh(new THREE.TorusGeometry(.1, .012, 8, 30), shine, [x, .02, .44], sp)); mesh(new THREE.BoxGeometry(.1, .015, .015), shine, [0, .03, .44], sp);
   const stp = G.gear.stars = new THREE.Group(); head.add(stp);
   const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? .055 : .13; i ? star.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, -Math.sin(a) * r); }
   [-.16, .16].forEach(x => mesh(new THREE.ShapeGeometry(star), basic({ color: '#ff6bd5', side: THREE.DoubleSide }), [x, .02, .445], stp)); mesh(new THREE.BoxGeometry(.1, .015, .015), ink, [0, .03, .44], stp);
   const ice = G.gear.ice = new THREE.Group(); rig.add(ice); const iceMat = std({ color: '#e6f7ff', roughness: .1, metalness: .9, emissive: '#5a7a8a', emissiveIntensity: .4 });
-  mesh(new THREE.TorusGeometry(.25, .026, 8, 40), iceMat, [0, .92, .06], ice).rotation.x = Math.PI / 2 - .5; mesh(new THREE.OctahedronGeometry(.08, 0), iceMat, [0, .78, .31], ice);
+  mesh(new THREE.TorusGeometry(.21, .024, 8, 40), iceMat, [0, .74, .05], ice).rotation.x = Math.PI / 2 - .5; mesh(new THREE.OctahedronGeometry(.07, 0), iceMat, [0, .61, .27], ice);
   const cr = G.gear.crown = new THREE.Group(); cr.position.set(0, .78, -.06); head.add(cr);
   mesh(new THREE.CylinderGeometry(.2, .22, .1, 20, 1, true), shine, [0, 0, 0], cr);
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; mesh(new THREE.ConeGeometry(.04, .12, 6), shine, [Math.cos(a) * .2, .1, Math.sin(a) * .2], cr); }
@@ -1203,7 +1204,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[id];
 }
-const BUILD = 'ship-19';
+const BUILD = 'ship-23';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
@@ -1335,7 +1336,7 @@ function markDock(k) {
 ui.sayNext.addEventListener('click', () => { clearTimeout(autoT); nextLine(); });
 ui.pClose.addEventListener('click', () => closePanel());
 ui.skip.addEventListener('click', skipIntro);
-if (ui.nw) ui.nw.addEventListener('click', () => { if (chatOpen) closeChat(true); goStation('holo'); });
+if (ui.nw) ui.nw.addEventListener('click', () => { if (chatOpen) closeChat(true); goStation('shop'); });
 ui.simple.addEventListener('click', () => exit(true));
 ui.pBody.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href');

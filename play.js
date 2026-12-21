@@ -683,7 +683,7 @@ function amariSVG(m, look) {
       ${hair}
       ${headGear}
       <ellipse cx="0" cy="-2" rx="31" ry="30" fill="#6b412b"/>
-      ${eye(-12, -2, 7)}${eye(12, -2, 7)}${eye(0, -17, 7.5)}
+      ${eye(-13, 0, 9)}${eye(13, 0, 9)}${eye(0, -18, 8.5)}
       ${eyesGear}
       <ellipse cx="0" cy="7" rx="5" ry="3.5" fill="#4a2b1c"/>
       <path d="${happy ? 'M-11 14 Q0 27 11 14Z' : sleepy || bored ? 'M-6 17 h12' : messy ? 'M-9 19 Q0 12 9 19' : hungry ? 'M-4 16 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M-9 15 Q0 22 9 15'}" stroke="#3d1f17" stroke-width="3" fill="${happy ? '#2a0907' : 'none'}" stroke-linecap="round"/>

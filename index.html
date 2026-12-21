@@ -706,6 +706,17 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 .full-card .fine{font-size:.92rem;color:#cfc4ab}
 
 /* Amari's life: meters on screen, missions with goals, the shop (life.js) */
+#otai-giftbtn{display:none}
+html.ship-on #otai-giftbtn{display:block;position:fixed;left:214px;top:84px;z-index:959;padding:7px 12px;border-radius:999px;border:1.5px solid #5eead4;background:rgba(16,8,30,.85);color:#5eead4;font:800 .8rem/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.ship-on #otai-giftbtn[hidden]{display:none}
+#otai-gift{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#otai-gift .gf-card{position:relative;width:min(360px,100%);padding:22px 20px 18px;border-radius:20px;border:2px solid #5eead4;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#otai-gift .gf-ico{font-size:2.4rem;line-height:1}
+#otai-gift h3{margin:0;font-size:1.35rem;color:#ffd76a}
+#otai-gift p{margin:0;color:#d8cdea;font-size:.92rem}
+#otai-gift .pd-input{width:100%;max-width:none;box-sizing:border-box;text-align:center;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase}
+#otai-gift .gf-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#b892ff;font-size:1.1rem;cursor:pointer;padding:6px}
+.board-row .gift-link{margin-left:10px;background:none;border:1.5px solid #5eead4;color:#5eead4;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer}
 #otai-hud{display:none}
 html.ship-on #otai-hud{display:flex;position:fixed;left:10px;top:64px;z-index:960;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:16px;border:1.5px solid rgba(232,179,58,.55);background:rgba(16,8,30,.82);color:#f6efdf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;font:inherit;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 html.ship-on #otai-hud[hidden]{display:none}
@@ -797,7 +808,7 @@ html.ship-on #otai-hud[hidden]{display:none}
   <div id="ship-load"><span class="dot"></span><p>Ship incoming…</p></div>
   <div class="ship-top">
     <span class="ship-logo">Our Turn <b>AI.</b></span>
-    <button id="ship-new" type="button" hidden>✦ NEW: Arcade</button>
+    <button id="ship-new" type="button" hidden>✦ NEW: Baby Amari + shop</button>
     <button id="ship-skip" type="button" hidden>Skip ›</button>
     <button id="ship-sound" type="button" aria-label="Sound on. Tap to change.">🔊</button>
     <button id="ship-simple" type="button">Simple view</button>
@@ -826,7 +837,7 @@ html.ship-on #otai-hud[hidden]{display:none}
       <a class="join" href="#join">Join</a>
     </nav>
   </div>
-  <a class="new-bar" href="#play">✦ NEW: Arcade + Amari levels up · tap ›</a>
+  <a class="new-bar" href="#play">✦ NEW: Baby Amari, his shop and gift codes · tap ›</a>
 </header>
 <button class="to-ship" type="button" data-board hidden>🛸 Back to the ship</button>
 
@@ -916,7 +927,7 @@ html.ship-on #otai-hud[hidden]{display:none}
           <span><b>✓</b>no get-rich schemes</span>
         </div>
         <p class="hero-join-note">Want in when the full list opens? <a href="#join">Put your name down below ↓</a> &nbsp;·&nbsp; <a href="#manifesto">Read why we built this</a></p>
-        <p class="board-row"><button class="board-btn" type="button" data-board>Board the ship ↑ <small>(3D)</small></button></p>
+        <p class="board-row"><button class="board-btn" type="button" data-board>Board the ship ↑ <small>(3D)</small></button><button class="gift-link" type="button" data-gift>🎁 Have a gift code?</button></p>
       </div>
 
       <div class="waitlist tape" id="join">
@@ -1727,13 +1738,37 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 (function(){if(/[?&]paid=1\b/.test(location.search)&&typeof showToast==='function'){setTimeout(function(){showToast('Thank you for backing the build. For real.');},1200);
   try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}})();
 </script>
-<script type="module" src="babble.js?v=4"></script>
-<script type="module" src="amari-chat.js?v=6"></script>
-<script type="module" src="play.js?v=13"></script>
-<script type="module" src="life.js?v=6"></script>
-<script type="module" src="sound.js?v=4"></script>
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
-<script type="module" src="ship.js?v=22"></script>
+<script type="module" src="babble.js?v=5"></script>
+<script type="module" src="amari-chat.js?v=7"></script>
+<script type="module" src="play.js?v=14"></script>
+<script type="module" src="life.js?v=7"></script>
+<script type="module" src="sound.js?v=5"></script>
+<script>
+/* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
+   and a new service worker takes over and reloads the page by itself. */
+window.OTAI_BUILD = 'ship-23';
+(function () {
+  const KEY = 'otai-reloaded-for';
+  function check() {
+    fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
+      if (!v || !v.build || v.build === window.OTAI_BUILD) return;
+      try { if (sessionStorage.getItem(KEY) === v.build) return; sessionStorage.setItem(KEY, v.build); } catch (e) { }
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => { });
+      (window.caches ? caches.keys() : Promise.resolve([])).then(ks => Promise.all(ks.map(k => caches.delete(k)))).catch(() => { }).then(() => location.reload());
+    }).catch(() => { });
+  }
+  addEventListener('load', check);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(g => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) g.update().catch(() => { }); });
+    }).catch(() => { }));
+  }
+})();
+</script>
+<script type="module" src="ship.js?v=23"></script>
 
 </body>
 </html>

@@ -187,15 +187,8 @@ function drawFull() {
   if (buy) buy.hidden = isFull();
   if (gift && !gift.dataset.on) {
     gift.dataset.on = 1;
-    gift.innerHTML = `<details class="fu-box"><summary>Have a gift code?</summary><div class="pd-row"><input class="pd-input" id="fu-gift-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GIFT-XXXX-XXXX" aria-label="Gift code"><button type="button" class="pd-btn small" id="fu-gift-go">Unlock</button></div><p class="pd-note" id="fu-gift-msg"></p></details>`;
-    $('#fu-gift-go').onclick = async () => {
-      const msg = $('#fu-gift-msg'), v = $('#fu-gift-in').value.trim(); if (!v) return;
-      msg.textContent = 'Checking…';
-      const c = await PL().ensureCode(); if (!c) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return; }
-      let r = 'bad'; try { r = await PL().rpc('otai_gift_redeem', { p_ship: c, p_gift: v }); } catch (e) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return; }
-      if (r === 'ok') { P().full = true; PL().save(); sfx('fanfare'); PL().toast('Ship unlocked! 🎁', '#5eead4'); msg.textContent = 'Unlocked. Your ship code is ' + c + '. Keep it, it’s your login.'; drawFull(); refreshBanners(); renderShop(); }
-      else msg.textContent = r === 'used' ? 'That gift code was already used.' : 'That code doesn’t look right. It looks like GIFT-XXXX-XXXX.';
-    };
+    gift.innerHTML = `<details class="fu-box" open><summary>🎁 Have a gift code?</summary><div class="pd-row"><input class="pd-input" id="fu-gift-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GIFT-XXXX-XXXX" aria-label="Gift code"><button type="button" class="pd-btn small" id="fu-gift-go">Unlock</button></div><p class="pd-note" id="fu-gift-msg"></p></details>`;
+    $('#fu-gift-go').onclick = () => redeem($('#fu-gift-in').value, $('#fu-gift-msg'));
   }
   if (help && !help.dataset.on) {
     help.dataset.on = 1;
@@ -288,6 +281,44 @@ function renderBuilder() {
   });
 }
 
+/* ---------------------------------------------------------------- gift codes: one popup, reachable from everywhere */
+async function redeem(raw, msg) {
+  const v = String(raw || '').trim().toUpperCase().replace(/\s+/g, ''); if (!v) { msg.textContent = 'Type the code first. It looks like GIFT-XXXX-XXXX.'; return false; }
+  if (isFull()) { msg.textContent = 'This ship is already unlocked. Save the code for somebody else.'; return true; }
+  msg.textContent = 'Checking…';
+  const c = await PL().ensureCode(); if (!c) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return false; }
+  let r = 'bad'; try { r = await PL().rpc('otai_gift_redeem', { p_ship: c, p_gift: v }); } catch (e) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return false; }
+  if (r === 'ok') { P().full = true; PL().save(); sfx('fanfare'); PL().toast('Ship unlocked! 🎁', '#5eead4'); msg.innerHTML = '✓ Unlocked! Your ship code is <b>' + esc(c) + '</b>. Keep it, it’s how you get back in.'; drawFull(); refreshBanners(); renderShop(); drawGiftBtn(); return true; }
+  msg.textContent = r === 'used' ? 'That gift code was already used.' : r === 'noship' ? 'Couldn’t find your ship. Try again in a minute.' : 'That code doesn’t look right. It looks like GIFT-XXXX-XXXX.';
+  return false;
+}
+function giftOpen(pre) {
+  sfx('pop'); let g = D.getElementById('otai-gift'); if (g) g.remove();
+  g = D.createElement('div'); g.id = 'otai-gift'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Use a gift code');
+  g.innerHTML = `<div class="gf-card"><button type="button" class="gf-x" aria-label="Close">✕</button><div class="gf-ico">🎁</div><h3>Got a gift code?</h3><p>Type it in and the whole ship unlocks. Free, forever.</p>
+    <input class="pd-input" id="gf-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GIFT-XXXX-XXXX" aria-label="Gift code" value="${esc(pre || '')}">
+    <button type="button" class="pd-btn" id="gf-go">Unlock my ship</button><p class="pd-note" id="gf-msg"></p></div>`;
+  D.body.appendChild(g);
+  const close = () => g.remove();
+  $('.gf-x', g).onclick = close; g.onclick = e => { if (e.target === g) close(); };
+  $('#gf-go', g).onclick = async () => { const ok = await redeem($('#gf-in', g).value, $('#gf-msg', g)); if (ok) setTimeout(close, 4500); };
+  setTimeout(() => { const i = $('#gf-in', g); if (i && !pre) i.focus(); }, 60);
+}
+let giftBtn = null;
+function drawGiftBtn() {
+  if (!giftBtn) { giftBtn = D.createElement('button'); giftBtn.type = 'button'; giftBtn.id = 'otai-giftbtn'; giftBtn.textContent = '🎁 Gift code'; giftBtn.onclick = () => giftOpen(); D.body.appendChild(giftBtn); }
+  const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat');
+  giftBtn.hidden = isFull() || !D.documentElement.classList.contains('ship-on') || !!((pan && !pan.hidden) || (chat && !chat.hidden));
+}
+function giftFromLink() {
+  // ourturnai.org/?gift=GIFT-XXXX-XXXX opens the popup with the code filled in, then cleans the address bar
+  let q = ''; try { q = new URLSearchParams(location.search).get('gift') || ''; } catch (e) { }
+  if (!q) return;
+  try { const u = new URL(location.href); u.searchParams.delete('gift'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) { }
+  setTimeout(() => giftOpen(q.slice(0, 20)), 900);
+}
+D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gift]'); if (b) { e.preventDefault(); giftOpen(); } });
+
 /* ---------------------------------------------------------------- the meters on screen while you're on the ship */
 let hud = null;
 function drawHud() {
@@ -319,6 +350,7 @@ let shipSeen = 0;
 setInterval(() => {
   if (!PL()) return;
   if (D.documentElement.classList.contains('ship-on')) { drawHud(); const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); hud.hidden = !!((pan && !pan.hidden) || (chat && !chat.hidden)); if (!shipSeen) shipSeen = Date.now(); if (hud.hidden) hideTip(); else if (Date.now() - shipSeen > 9000 && !P().tutHud) showTip(); }
+  drawGiftBtn();
 }, 1000);
 
 /* ---------------------------------------------------------------- start */
@@ -330,10 +362,10 @@ function boot() {
   if (!PL()) return setTimeout(boot, 200);
   PL().lookNow();
   if (!wireLessons()) setTimeout(wireLessons, 600);
-  renderShop(); drawHud(); daily(); drawFull(); checkFull(); renderBuilder();
+  renderShop(); drawHud(); daily(); drawFull(); checkFull(); renderBuilder(); drawGiftBtn(); giftFromLink();
   D.addEventListener('otai:amari', () => { drawHud(); });
   D.addEventListener('otai:restored', () => { P().full = false; renderShop(); refreshBanners(); drawFull(); checkFull(); });
 }
 boot();
 
-W.OTAI_LIFE = { renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
+W.OTAI_LIFE = { gift: giftOpen, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
