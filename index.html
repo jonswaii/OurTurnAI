@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Our Turn AI is an interactive AI educator for Black and underserved people who got left out. Meet Nova, your friendly alien teacher — learn with the guided tutor or teach yourself with six plain-language lessons, phone-first.">
+<meta name="description" content="Our Turn AI is an interactive AI educator for Black and underserved people who got left out. Meet Amari, your friendly three-eyed alien guide — learn with the guided tutor or teach yourself with six plain-language lessons, phone-first.">
 <link rel="icon" href="data:,">
 <title>Our Turn AI — Learn the machine before it learns you</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,7 +86,7 @@ nav a.join:hover{background:var(--paper);text-decoration:none}
 .hero h1 .teal{color:#5eead4}
 .lede{font-size:clamp(1.1rem,2.5vw,1.32rem);line-height:1.55;color:#ece2cd;max-width:36em;margin:22px auto 0;text-align:center}
 .lede strong{color:#fff}.lede .gold-t{color:var(--gold);font-weight:700}
-/* Nova — the alien teacher */
+/* Amari — the alien guide */
 .nova-row{display:grid;gap:22px;align-items:center;max-width:920px;margin:34px auto 0;background:rgba(255,250,240,.06);border:2px solid rgba(94,234,212,.45);border-radius:20px;padding:22px}
 @media(min-width:760px){.nova-row{grid-template-columns:168px 1fr;padding:26px 30px}}
 .nova-face{display:flex;justify-content:center}
@@ -383,272 +383,121 @@ footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34
 .toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px) rotate(-1deg);background:var(--paper);color:var(--black);border:2px solid var(--black);box-shadow:6px 6px 0 var(--gold);padding:13px 20px;font-family:var(--hand);font-weight:700;font-size:1.4rem;z-index:80;opacity:0;transition:transform .25s,opacity .25s;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0) rotate(-1deg);opacity:1}
 
-/* ===== THE PICKUP — opening abduction sequence =====
-   Driven step by step from JavaScript (Web Animations API), not stacked CSS delays.
-   Hidden unless the script in <head> turns it on, so nobody is ever trapped. */
-html.ride-on body{overflow:hidden}
-html.ride-on body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:998;background:#03040d}
-#ride{position:fixed;top:0;right:0;bottom:0;left:0;z-index:999;overflow:hidden;color:#f5efe6;font-family:var(--body);-webkit-tap-highlight-color:transparent;
-  background:radial-gradient(130% 70% at 50% 0%,#14204f 0%,rgba(20,32,79,0) 62%),linear-gradient(180deg,#03040d 0%,#070b22 42%,#0d1030 72%,#1b1426 100%)}
-#ride:focus{outline:none}
-#ride button{font:inherit;-webkit-appearance:none;appearance:none}
-.pk-pre{opacity:0;pointer-events:none}
-.pk-out,.pk-in{position:absolute;top:0;right:0;bottom:0;left:0}
-.pk-out{touch-action:none}
-.pk-scene{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;overflow:visible;display:block}
-.pk-scene .pk-mv{transform-box:fill-box;transform-origin:50% 50%}
-.pk-scene .pk-beam{transform-box:fill-box;transform-origin:50% 0}
-.pk-top{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;pointer-events:none}
-.pk-brand{font-family:var(--display);text-transform:uppercase;font-size:1.1rem;letter-spacing:.03em;line-height:1;transform:rotate(-.8deg)}
-.pk-brand b{color:var(--gold);font-weight:400}
-.pk-skip{pointer-events:auto;background:rgba(3,4,13,.6);color:#f5efe6;border:1.5px solid rgba(245,239,230,.5);border-radius:999px;padding:0 16px;min-height:44px;font-family:var(--mono)!important;font-weight:700;font-size:.78rem!important;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
-.pk-skip:active{transform:scale(.97)}
-.pk-cap{position:absolute;left:0;right:0;bottom:0;z-index:4;text-align:center;padding:40px 22px calc(env(safe-area-inset-bottom,0px) + 22px);background:linear-gradient(180deg,rgba(3,4,10,0),rgba(3,4,10,.72) 38%,rgba(3,4,10,.9));pointer-events:none}
-.pk-cap h2{font-size:clamp(2.2rem,9.4vw,3.8rem);line-height:.96;margin:0}
-.pk-cap h2 .gold{color:var(--gold)}
-.pk-cap p{margin:8px auto 0;max-width:28em;font-size:1.06rem;line-height:1.45;color:#e6dcc5;min-height:1.45em}
-.pk-beamup{pointer-events:auto;margin-top:16px;background:var(--gold);color:#0a0a0a;border:0;border-radius:999px;min-height:56px;padding:0 34px;font-family:var(--mono)!important;font-weight:700;font-size:1.02rem!important;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 0 4px rgba(232,179,58,.22),0 0 38px rgba(232,179,58,.5)}
-.pk-beamup[hidden]{display:none}
-.pk-flash{position:absolute;top:0;right:0;bottom:0;left:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(60% 50% at 50% 30%,#ffffff 0%,#d9fff8 35%,#5eead4 75%,#1d6b63 100%)}
-
-/* inside the ship */
-.pk-in{display:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  background:radial-gradient(90% 45% at 50% 0%,rgba(94,234,212,.2),rgba(94,234,212,0) 70%),radial-gradient(70% 40% at 100% 100%,rgba(232,179,58,.12),transparent 70%),linear-gradient(180deg,#0a1230 0%,#070b1f 60%,#05060f 100%)}
-.pk-in.on{display:block}
-.pk-deco{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
-.pk-port{position:absolute;top:calc(env(safe-area-inset-top,0px) + 38px);right:-70px;width:250px;height:250px;opacity:.9}
-.pk-ribs{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
-.pk-body{position:relative;z-index:2;max-width:580px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 74px) 18px calc(env(safe-area-inset-bottom,0px) + 28px)}
-.pk-deck{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#5eead4}
-.pk-lights{display:flex;gap:6px}
-.pk-lights i{width:7px;height:7px;border-radius:50%;background:#5eead4;display:block}
-.pk-lights i:nth-child(3n){background:var(--gold)}
-.pk-nova{display:flex;align-items:center;gap:14px;margin-top:16px}
-.pk-nova svg{width:118px;height:auto;flex:0 0 auto;overflow:visible}
-.pk-nova svg .pk-mv{transform-box:fill-box;transform-origin:50% 50%}
-.pk-nova svg .pk-arm{transform-box:fill-box;transform-origin:0% 100%}
-.pk-nova-name{font-family:var(--display);text-transform:uppercase;font-size:2.4rem;line-height:.9;letter-spacing:.01em}
-.pk-nova-name small{display:block;font-family:var(--hand);font-weight:700;text-transform:none;letter-spacing:0;font-size:1.3rem;color:#5eead4;margin-top:4px}
-.pk-bubble{position:relative;margin-top:14px;background:#f5efe6;color:#100d09;border-radius:20px;padding:18px 20px;box-shadow:6px 6px 0 rgba(94,234,212,.5);transform-origin:12% 0}
-.pk-bubble::before{content:"";position:absolute;top:-12px;left:34px;border:12px solid transparent;border-top:0;border-bottom-color:#f5efe6}
-.pk-bubble p{margin:0;font-size:1.1rem;line-height:1.5}
-.pk-bubble p + p{margin-top:9px}
-.pk-bubble strong{font-weight:800}
-.pk-bubble .pk-tapnote{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#6b6252;margin-top:10px}
-.pk-doors{display:grid;gap:14px;margin-top:20px}
-@media(min-width:620px){.pk-doors{grid-template-columns:1fr 1fr}}
-.pk-door{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:18px;padding:18px 18px;cursor:pointer;min-height:96px;text-decoration:none}
-.pk-door:active{transform:translateY(2px)}
-.pk-door-1{background:var(--gold);color:#100d09;border:0;box-shadow:6px 6px 0 rgba(94,234,212,.55)}
-.pk-door-2{background:#0f1836;color:#f5efe6;border:2px solid #5eead4;box-shadow:6px 6px 0 rgba(0,0,0,.55)}
-.pk-door .pk-dtxt{flex:1 1 auto;min-width:0}
-.pk-door .pk-dtag{display:block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:.68rem}
-.pk-door-1 .pk-dtag{color:#6b4e00}.pk-door-2 .pk-dtag{color:#5eead4}
-.pk-door .pk-dtitle{display:block;font-family:var(--display);text-transform:uppercase;font-size:1.75rem;line-height:1;margin:6px 0 4px}
-.pk-door .pk-ddesc{display:block;font-size:.97rem;line-height:1.4}
-.pk-door-1 .pk-ddesc{color:#38312a}.pk-door-2 .pk-ddesc{color:#dbe4ff}
-.pk-hatch{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900}
-.pk-door-1 .pk-hatch{background:#100d09;color:var(--gold)}
-.pk-door-2 .pk-hatch{background:#5eead4;color:#0f1836}
-.pk-door .pk-glow{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%);opacity:0;pointer-events:none}
-.pk-look{display:block;margin:20px auto 0;background:none;border:0;color:#cfc4ab;text-decoration:underline;text-underline-offset:4px;font-size:1rem!important;min-height:44px;cursor:pointer}
-.ride-again{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+/* ===== THE SHIP: 3D, drawn in code (ship.js) =====
+   Shown only when the script in <head> turns it on, so nobody is ever trapped.
+   "Simple view" always gets you the plain page. */
+#ship{display:none}
+html.ship-on #ship{display:block!important}
+html.ship-on body{overflow:hidden}
+#ship{position:fixed;inset:0;z-index:900;background:#020208;color:#f5efe6;font-family:var(--body);-webkit-tap-highlight-color:transparent;overflow:hidden;touch-action:none}
+#ship button{font:inherit;-webkit-appearance:none;appearance:none;cursor:pointer}
+#ship-gl{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#ship-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(70% 60% at 50% 45%,#ffffff 0%,#f1fffc 45%,#c8fbf2 80%,#9ff5e8 100%);z-index:3}
+#ship-load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:4;background:#020208}
+#ship-load[hidden]{display:none}
+#ship-load .dot{width:14px;height:14px;border-radius:50%;background:#5eead4;box-shadow:0 0 24px 6px rgba(94,234,212,.6);animation:shipPulse 1.2s ease-in-out infinite}
+#ship-load p{margin:0;font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#9fb4c9}
+@keyframes shipPulse{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+.ship-top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;pointer-events:none}
+.ship-logo{font-family:var(--display);text-transform:uppercase;font-size:1.25rem;letter-spacing:.01em;color:#f6efdf;text-shadow:0 2px 10px rgba(0,0,0,.6);margin-right:auto}
+.ship-logo b{color:var(--gold);font-weight:400}
+.ship-top button{pointer-events:auto;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(246,239,223,.35);background:rgba(2,2,8,.55);color:#f6efdf;font-size:.86rem!important;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ship-top button:hover{border-color:#5eead4}
+#ship-skip{border-color:#5eead4!important;color:#5eead4!important}
+#ship-hint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:5;margin:0;padding:8px 14px;border-radius:12px;background:rgba(2,2,8,.6);font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;color:#cfe;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#amari-say{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);z-index:5;max-width:560px;margin:0 auto;padding:14px 16px 14px;border-radius:18px;background:rgba(8,12,32,.86);border:2px solid #5eead4;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
+#amari-say .who{display:block;font-family:var(--mono);font-weight:700;font-size:.7rem;letter-spacing:.16em;color:#5eead4;margin-bottom:4px}
+#amari-text{margin:0;font-size:1.08rem;line-height:1.45;min-height:1.45em;color:#fff}
+#amari-next{position:absolute;right:10px;bottom:-16px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--gold);color:#100d09;font-weight:800;font-size:.9rem!important}
+#ship-dock{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);scrollbar-width:none;justify-content:safe center}
+#ship-dock::-webkit-scrollbar{display:none}
+#ship-dock button{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(246,239,223,.25);background:rgba(8,12,32,.78);color:#f6efdf;font-weight:700;font-size:.9rem!important;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ship-dock button i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+#ship-dock button.on,#ship-dock button:hover{border-color:#5eead4;background:rgba(20,40,70,.9)}
+#ship.intro #ship-dock,#ship.intro #amari-say,#ship.intro #ship-hint{display:none!important}
+#ship-panel{position:absolute;inset:0;z-index:8;background:#100d09;display:flex;flex-direction:column;transform:translateY(24px);opacity:0;transition:transform .3s ease,opacity .3s ease;touch-action:auto}
+#ship-panel.open{transform:none;opacity:1}
+#ship-panel[hidden]{display:none}
+@media(min-width:900px){#ship-panel{left:auto;width:min(640px,100%);border-left:2px solid #5eead4;box-shadow:-20px 0 60px rgba(0,0,0,.6);transform:translateX(30px)}#ship-panel.open{transform:none}}
+#ship-panel>header{position:static;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#070a1c;border-bottom:2px solid #5eead4}
+#ship-panel-title{margin:0;flex:1;font-family:var(--display);text-transform:uppercase;font-size:1.3rem;line-height:1.05;color:#f6efdf}
+#ship-panel-close{min-height:42px;padding:8px 14px;border-radius:999px;border:0;background:#5eead4;color:#07121a;font-weight:800;font-size:.9rem!important;white-space:nowrap}
+#ship-panel-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#ship-panel-body>section{padding:30px 0 48px}
+#ship-panel-body>.waitlist{margin:26px 16px 40px}
+#ship-panel-body .sec-head{margin-bottom:20px}
+html.ship-on .toast{z-index:1200}
+/* holo game */
+.holo-game{padding:24px 18px 48px;max-width:560px;margin:0 auto}
+.hg-k{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#5eead4;margin:0 0 8px}
+.hg-q{font-family:var(--display);text-transform:uppercase;font-size:1.7rem;line-height:1.05;margin:0 0 16px;color:#f6efdf}
+.hg-opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;margin:0 0 12px;padding:16px;border-radius:16px;border:2px solid rgba(246,239,223,.25);background:#0d1330;color:#f6efdf;font-size:1.04rem!important;line-height:1.4}
+.hg-opt:hover{border-color:#5eead4}
+.hg-opt .hg-l{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#5eead4;color:#07121a;font-weight:800}
+.hg-opt.good{border-color:#5eead4;background:#0d3330}.hg-opt.bad{opacity:.55}
+.hg-why{margin:6px 0 14px;font-size:1.02rem;line-height:1.5;color:#e9e2cf}
+.hg-why b{color:var(--gold)}
+.hg-score{font-family:var(--display);font-size:4rem;line-height:1;margin:0 0 10px;color:var(--gold)}
+.hg-row{display:flex;gap:10px;flex-wrap:wrap}
+.hg-btn{min-height:46px;padding:10px 18px;border-radius:999px;border:0;background:var(--gold);color:#100d09;font-weight:800;font-size:1rem!important}
+.hg-btn.ghost{background:none;border:2px solid #5eead4;color:#5eead4}
+/* boarding button on the simple page */
+.board-btn{display:inline-flex;align-items:center;gap:10px;margin:22px auto 0;min-height:52px;padding:12px 22px;border-radius:999px;border:2px solid #5eead4;background:#07121a;color:#5eead4;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 0 30px rgba(94,234,212,.25)}
+.board-btn:hover{background:#5eead4;color:#07121a}
+.board-row{text-align:center}
+html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
+/* the full ship */
+.full{background:linear-gradient(180deg,#0a0d22,#100d09);border-top:2px dashed #3a332a}
+.full-card{max-width:760px;border:2px solid var(--gold);border-radius:20px;padding:26px;background:rgba(232,179,58,.06)}
+.full-card h2{margin:6px 0 12px}
+.full-card p{margin:0 0 12px;color:#ece2cd}
+.full-card .full-price{font-family:var(--display);font-size:2.4rem;color:var(--gold);margin:4px 0 14px;line-height:1}
+.full-card .full-price small{font-family:var(--body);font-size:1rem;color:#cfc4ab}
+.full-card .fine{font-size:.92rem;color:#cfc4ab}
 </style>
 <script>
-/* Decide before first paint whether the pickup plays. No JS, no Web Animations,
-   ?ride=0, or already seen this visit: the site shows straight away. */
+/* Decide before first paint whether the 3D ship takes over the screen.
+   ?simple=1, no WebGL, or the visitor picked Simple view before: the plain page shows. */
 (function(){var H=document.documentElement;try{
-  var q=location.search,force=/[?&]ride=1\b/.test(q),off=/[?&]ride=0\b/.test(q),seen=false;
-  try{seen=sessionStorage.getItem('otai-ride')==='1';}catch(e){}
-  if(off||(seen&&!force)||typeof Element.prototype.animate!=='function')return;
-  H.classList.add('ride-on');
-  setTimeout(function(){if(!window.__otaiRide)H.classList.remove('ride-on');},2500);
-}catch(e){H.classList.remove('ride-on');}})();
+  var q=location.search,gl=null;
+  try{var c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');
+    if(gl&&gl.getExtension('WEBGL_lose_context'))gl.getExtension('WEBGL_lose_context').loseContext();}catch(e){}
+  if(!gl){H.classList.add('no-webgl');return;}
+  if(/[?&]simple=1\b/.test(q))return;
+  var pref=null;try{pref=localStorage.getItem('otai-view');}catch(e){}
+  if(pref==='simple'&&!/[?&](ship|ride)=1\b/.test(q))return;
+  H.classList.add('ship-on');
+  setTimeout(function(){if(!window.OTAI_SHIP){H.classList.remove('ship-on');H.classList.add('ship-failed');}},7000);
+}catch(e){H.classList.remove('ship-on');}})();
 </script>
 </head>
 <body>
 
-<template id="ride-tpl">
-<div id="ride" role="dialog" aria-modal="true" aria-label="Welcome to Our Turn AI" tabindex="-1">
-
-  <!-- 1. OUTSIDE: the pickup -->
-  <div class="pk-out">
-    <svg class="pk-scene" viewBox="0 0 400 780" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="pkBeam" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#9ff5e8" stop-opacity=".78"/>
-          <stop offset=".55" stop-color="#5eead4" stop-opacity=".26"/>
-          <stop offset="1" stop-color="#5eead4" stop-opacity=".1"/>
-        </linearGradient>
-        <linearGradient id="pkCore" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
-          <stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>
-        </linearGradient>
-        <radialGradient id="pkPool"><stop offset="0" stop-color="#9ff5e8" stop-opacity=".7"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient>
-        <radialGradient id="pkEmit"><stop offset="0" stop-color="#d9fff8" stop-opacity=".95"/><stop offset=".5" stop-color="#5eead4" stop-opacity=".5"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient>
-        <radialGradient id="pkHalo"><stop offset="0" stop-color="#e8b33a" stop-opacity=".55"/><stop offset="1" stop-color="#e8b33a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="pkLamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
-        <linearGradient id="pkDome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9fbf2"/><stop offset="1" stop-color="#5fb8b0"/></linearGradient>
-      </defs>
-      <g id="pk-stars"></g>
-      <g id="pk-city"></g>
-      <rect x="-1600" y="600" width="3600" height="900" fill="#05050a"/>
-      <rect x="-1600" y="600" width="3600" height="2" fill="#1d2038"/>
-      <ellipse class="pk-pool pk-pre" cx="200" cy="604" rx="128" ry="17" fill="url(#pkPool)"/>
-
-      <!-- the light beam -->
-      <g class="pk-beam pk-pre">
-        <polygon points="168,160 232,160 312,606 88,606" fill="url(#pkBeam)"/>
-        <polygon points="188,160 212,160 252,606 148,606" fill="url(#pkCore)"/>
-      </g>
-      <g id="pk-rings">
-        <ellipse class="pk-mv pk-ring pk-pre" cx="200" cy="588" rx="104" ry="10" fill="none" stroke="#b5fff3" stroke-width="2"/>
-        <ellipse class="pk-mv pk-ring pk-pre" cx="200" cy="588" rx="104" ry="10" fill="none" stroke="#b5fff3" stroke-width="2"/>
-        <ellipse class="pk-mv pk-ring pk-pre" cx="200" cy="588" rx="104" ry="10" fill="none" stroke="#b5fff3" stroke-width="2"/>
-      </g>
-      <g id="pk-sparks"></g>
-
-      <!-- you -->
-      <g transform="translate(200 600)">
-        <g class="pk-mv pk-fig">
-          <ellipse class="pk-halo pk-pre" cx="0" cy="-30" rx="34" ry="44" fill="url(#pkHalo)"/>
-          <path d="M-6,-2 L-5,-19 M6,-2 L5,-19" stroke="#f5efe6" stroke-width="6" stroke-linecap="round" fill="none"/>
-          <path d="M-12,-30 L-17,-17 M12,-30 L17,-17" stroke="#f5efe6" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <path d="M-13,-17 C-13,-31 -9,-36 0,-36 C9,-36 13,-31 13,-17 Z" fill="#f5efe6"/>
-          <circle cx="0" cy="-44" r="7.5" fill="#f5efe6"/>
-          <g transform="translate(0 -66)">
-            <rect x="-22" y="-11" width="44" height="22" rx="11" fill="#e8b33a"/>
-            <text x="0" y="5" text-anchor="middle" font-family="Anton,Impact,Arial Black,sans-serif" font-size="14" letter-spacing="1" fill="#100d09">YOU</text>
-          </g>
-        </g>
-      </g>
-
-      <!-- the ship -->
-      <g transform="translate(200 130)">
-        <g class="pk-mv pk-shipmove pk-pre">
-          <g class="pk-mv pk-shiphover">
-            <ellipse class="pk-emit pk-pre" cx="0" cy="36" rx="78" ry="20" fill="url(#pkEmit)"/>
-            <path d="M-58,-4 C-58,-50 -30,-70 0,-70 C30,-70 58,-50 58,-4 Z" fill="url(#pkDome)"/>
-            <path d="M-10,-50 C-13,-60 -17,-65 -21,-69 M10,-50 C13,-60 17,-65 21,-69" stroke="#2f8f7c" stroke-width="3" stroke-linecap="round" fill="none"/>
-            <circle cx="-21" cy="-69" r="3.4" fill="#e8b33a"/><circle cx="21" cy="-69" r="3.4" fill="#e8b33a"/>
-            <ellipse cx="0" cy="-28" rx="23" ry="22" fill="#7ee8c7"/>
-            <ellipse cx="-8" cy="-32" rx="5.5" ry="7.5" fill="#fff"/><ellipse cx="8" cy="-32" rx="5.5" ry="7.5" fill="#fff"/>
-            <circle cx="-7" cy="-31" r="2.8" fill="#100d09"/><circle cx="9" cy="-31" r="2.8" fill="#100d09"/>
-            <path d="M-7,-19 Q0,-13 7,-19" stroke="#100d09" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-            <path d="M-58,-4 C-58,-50 -30,-70 0,-70 C30,-70 58,-50 58,-4 Z" fill="rgba(200,250,242,.16)"/>
-            <path d="M-44,-18 C-42,-42 -26,-58 -8,-62" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <ellipse cx="0" cy="10" rx="122" ry="26" fill="#1c2648"/>
-            <ellipse cx="0" cy="4" rx="122" ry="22" fill="#e8b33a"/>
-            <ellipse cx="0" cy="0" rx="122" ry="21" fill="#3b4d85"/>
-            <ellipse cx="0" cy="-4" rx="96" ry="12" fill="#4a5fa0" opacity=".6"/>
-            <ellipse cx="0" cy="30" rx="48" ry="9" fill="#111a36"/>
-            <ellipse class="pk-emitcore" cx="0" cy="32" rx="27" ry="5" fill="#5eead4" opacity=".35"/>
-            <circle class="pk-rim" cx="-96" cy="7" r="4.6" fill="#e8b33a"/>
-            <circle class="pk-rim" cx="-64" cy="12" r="4.6" fill="#5eead4"/>
-            <circle class="pk-rim" cx="-32" cy="14" r="4.6" fill="#e8b33a"/>
-            <circle class="pk-rim" cx="0" cy="15" r="4.6" fill="#5eead4"/>
-            <circle class="pk-rim" cx="32" cy="14" r="4.6" fill="#e8b33a"/>
-            <circle class="pk-rim" cx="64" cy="12" r="4.6" fill="#5eead4"/>
-            <circle class="pk-rim" cx="96" cy="7" r="4.6" fill="#e8b33a"/>
-          </g>
-        </g>
-      </g>
-    </svg>
-
-    <div class="pk-cap" aria-live="polite">
-      <h2 class="pk-h"></h2>
-      <p class="pk-p"></p>
-      <button class="pk-beamup" type="button" hidden>Beam me up</button>
-    </div>
+<div id="ship" hidden>
+  <canvas id="ship-gl" aria-hidden="true"></canvas>
+  <div id="ship-flash" aria-hidden="true"></div>
+  <div id="ship-load"><span class="dot"></span><p>Ship incoming…</p></div>
+  <div class="ship-top">
+    <span class="ship-logo">Our Turn <b>AI.</b></span>
+    <button id="ship-skip" type="button" hidden>Skip ›</button>
+    <button id="ship-simple" type="button">Simple view</button>
   </div>
-
-  <!-- 2. INSIDE: Nova and the two doors -->
-  <div class="pk-in">
-    <div class="pk-deco" aria-hidden="true">
-      <svg class="pk-ribs" viewBox="0 0 400 800" preserveAspectRatio="none" focusable="false">
-        <path d="M14,0 C-30,260 -30,540 14,800" stroke="#16224a" stroke-width="18" fill="none"/>
-        <path d="M386,0 C430,260 430,540 386,800" stroke="#16224a" stroke-width="18" fill="none"/>
-        <path d="M40,0 C6,260 6,540 40,800" stroke="#111a3a" stroke-width="3" fill="none"/>
-        <path d="M360,0 C394,260 394,540 360,800" stroke="#111a3a" stroke-width="3" fill="none"/>
-      </svg>
-      <svg class="pk-port" viewBox="0 0 250 250" focusable="false">
-        <defs><clipPath id="pkPortClip"><circle cx="125" cy="125" r="104"/></clipPath></defs>
-        <circle cx="125" cy="125" r="104" fill="#03040d"/>
-        <g clip-path="url(#pkPortClip)">
-          <g id="pk-portstars" class="pk-mv"></g>
-          <ellipse cx="125" cy="318" rx="230" ry="130" fill="#0c2436"/>
-          <ellipse cx="125" cy="318" rx="230" ry="130" fill="none" stroke="#5eead4" stroke-opacity=".5" stroke-width="3"/>
-          <g id="pk-portcity"></g>
-        </g>
-        <circle cx="125" cy="125" r="104" fill="none" stroke="#2a3a72" stroke-width="16"/>
-        <circle cx="125" cy="125" r="112" fill="none" stroke="#3b4d85" stroke-width="2"/>
-        <path d="M58,80 C72,54 96,38 124,34" stroke="#fff" stroke-opacity=".28" stroke-width="5" fill="none" stroke-linecap="round"/>
-      </svg>
-    </div>
-
-    <div class="pk-body">
-      <div class="pk-deck pk-pre"><span class="pk-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>On the ship · Deck 1</span></div>
-
-      <div class="pk-nova pk-pre">
-        <svg viewBox="0 0 180 190" aria-hidden="true" focusable="false">
-          <g class="pk-mv pk-bob">
-            <path d="M58 62 C58 28 76 10 90 10 C104 10 122 28 122 62" fill="none" stroke="#5eead4" stroke-width="5" stroke-linecap="round"/>
-            <circle cx="58" cy="64" r="6" fill="#e8b33a"/><circle cx="122" cy="64" r="6" fill="#e8b33a"/>
-            <ellipse cx="90" cy="92" rx="52" ry="58" fill="#7ee8c7"/>
-            <ellipse cx="90" cy="102" rx="44" ry="46" fill="#9bf0d6"/>
-            <g class="pk-mv pk-eyes">
-              <ellipse cx="70" cy="88" rx="13" ry="19" fill="#fff" transform="rotate(-10 70 88)"/><ellipse cx="110" cy="88" rx="13" ry="19" fill="#fff" transform="rotate(10 110 88)"/>
-              <circle cx="72" cy="92" r="7" fill="#100d09"/><circle cx="108" cy="92" r="7" fill="#100d09"/>
-              <circle cx="74" cy="89" r="2.5" fill="#fff"/><circle cx="110" cy="89" r="2.5" fill="#fff"/>
-            </g>
-            <path d="M74 118 Q90 132 106 118" stroke="#100d09" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <ellipse cx="54" cy="110" rx="8" ry="5" fill="rgba(232,179,58,.55)"/><ellipse cx="126" cy="110" rx="8" ry="5" fill="rgba(232,179,58,.55)"/>
-            <path d="M52 168 C58 148 72 142 90 142 C108 142 122 148 128 168 L124 184 L56 184Z" fill="#e8b33a"/>
-            <text x="90" y="172" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="11" font-weight="900" fill="#100d09">OUR TURN</text>
-            <g class="pk-arm">
-              <path d="M126 156 Q146 148 149 126" stroke="#7ee8c7" stroke-width="10" fill="none" stroke-linecap="round"/>
-              <circle cx="150" cy="122" r="8" fill="#7ee8c7"/>
-            </g>
-          </g>
-        </svg>
-        <div class="pk-nova-name">Nova<small>your teacher on this ship</small></div>
-      </div>
-
-      <div class="pk-bubble pk-pre">
-        <p class="pk-line pk-pre">Yo, welcome aboard. I'm <strong>Nova</strong>.</p>
-        <p class="pk-line pk-pre">This ship is a free AI school, built for Black and underserved folks who got left out of the tech rooms. You learn by doing real things, on your phone, in plain words.</p>
-        <p class="pk-line pk-pre">Pick a door. I got you either way.</p>
-        <p class="pk-tapnote" aria-hidden="true">Tap to read faster</p>
-      </div>
-
-      <div class="pk-doors">
-        <button class="pk-door pk-door-1 pk-pre" type="button" data-go="#teacher">
-          <span class="pk-dtxt"><span class="pk-dtag">Door 1 · Most people start here</span><span class="pk-dtitle">Learn with the tutor</span><span class="pk-ddesc">I ask you 3 quick questions, then walk you through it step by step.</span></span>
-          <span class="pk-hatch" aria-hidden="true">→</span><span class="pk-glow" aria-hidden="true"></span>
-        </button>
-        <button class="pk-door pk-door-2 pk-pre" type="button" data-go="#lessons">
-          <span class="pk-dtxt"><span class="pk-dtag">Door 2 · On your own</span><span class="pk-dtitle">Teach yourself</span><span class="pk-ddesc">Six short lessons in order. Each one ends with a real mission you ship the same day.</span></span>
-          <span class="pk-hatch" aria-hidden="true">→</span><span class="pk-glow" aria-hidden="true"></span>
-        </button>
-      </div>
-      <button class="pk-look pk-pre" type="button" data-go="">Just let me look around</button>
-    </div>
-  </div>
-
-  <div class="pk-top">
-    <span class="pk-brand" aria-hidden="true">Our Turn <b>AI.</b></span>
-    <button class="pk-skip" type="button">Skip the ride ›</button>
-  </div>
-  <div class="pk-flash" aria-hidden="true"></div>
+  <p id="ship-hint" hidden>Drag to look around · tap the floor to walk · tap anything that glows</p>
+  <div id="amari-say" hidden aria-live="polite"><span class="who">AMARI</span><p id="amari-text"></p><button id="amari-next" type="button" hidden>Next ›</button></div>
+  <nav id="ship-dock" hidden aria-label="Ship stations"></nav>
+  <section id="ship-panel" hidden role="dialog" aria-modal="true" aria-labelledby="ship-panel-title">
+    <header><h2 id="ship-panel-title"></h2><button id="ship-panel-close" type="button">‹ Back to the ship</button></header>
+    <div id="ship-panel-body"></div>
+  </section>
 </div>
-</template>
 
 
 <header>
   <div class="wrap bar">
     <a class="logo" href="#top" aria-label="Our Turn AI — home">Our Turn <span class="ai">AI.</span><small>Richmond, Virginia</small></a>
     <nav aria-label="Main">
-      <a href="#teacher">tutor — Nova</a>
+      <a href="#teacher">tutor — Amari</a>
+      <a href="#full">full ship</a>
       <a href="#lessons">self-teach</a>
       <a href="#manifesto">why we exist</a>
       <a href="#pillars">free game</a>
@@ -691,33 +540,36 @@ html.ride-on body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:
 
         <div class="nova-row">
           <div class="nova-face" aria-hidden="true">
-            <svg class="nova-svg" viewBox="0 0 180 190">
-              <path d="M58 62 C58 28 76 10 90 10 C104 10 122 28 122 62" fill="none" stroke="#5eead4" stroke-width="5" stroke-linecap="round"/>
-              <circle cx="58" cy="64" r="6" fill="#e8b33a"/><circle cx="122" cy="64" r="6" fill="#e8b33a"/>
-              <ellipse cx="90" cy="92" rx="52" ry="58" fill="#7ee8c7"/>
-              <ellipse cx="90" cy="102" rx="44" ry="46" fill="#9bf0d6"/>
-              <ellipse cx="70" cy="88" rx="13" ry="19" fill="#fff" transform="rotate(-10 70 88)"/><ellipse cx="110" cy="88" rx="13" ry="19" fill="#fff" transform="rotate(10 110 88)"/>
-              <circle cx="72" cy="92" r="7" fill="#100d09"/><circle cx="108" cy="92" r="7" fill="#100d09"/>
-              <circle cx="74" cy="89" r="2.5" fill="#fff"/><circle cx="110" cy="89" r="2.5" fill="#fff"/>
-              <path d="M74 118 Q90 132 106 118" stroke="#100d09" stroke-width="4" fill="none" stroke-linecap="round"/>
-              <ellipse cx="54" cy="110" rx="8" ry="5" fill="rgba(232,179,58,.55)"/><ellipse cx="126" cy="110" rx="8" ry="5" fill="rgba(232,179,58,.55)"/>
-              <path d="M52 168 C58 148 72 142 90 142 C108 142 122 148 128 168 L124 184 L56 184Z" fill="#e8b33a"/>
-              <text x="90" y="172" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="11" font-weight="900" fill="#100d09">OUR TURN</text>
-              <path d="M128 156 Q148 148 150 128" stroke="#7ee8c7" stroke-width="10" fill="none" stroke-linecap="round"/>
+            <svg class="nova-svg" viewBox="0 0 180 200" role="img" aria-label="Amari, a friendly three-eyed alien with an afro">
+              <g fill="#140d09"><ellipse cx="90" cy="66" rx="62" ry="52"/><circle cx="46.8" cy="46.8" r="13.0"/><circle cx="40.2" cy="57.9" r="13.0"/><circle cx="149.4" cy="62.4" r="14.8"/><circle cx="41.6" cy="46.4" r="12.4"/><circle cx="41.1" cy="55.2" r="12.1"/><circle cx="150.1" cy="63.9" r="15.0"/><circle cx="134.4" cy="46.9" r="12.5"/><circle cx="111.9" cy="25.9" r="15.3"/><circle cx="140.1" cy="58.2" r="14.0"/><circle cx="118.8" cy="31.0" r="11.9"/><circle cx="82.4" cy="28.7" r="15.7"/><circle cx="143.6" cy="54.5" r="12.5"/><circle cx="146.6" cy="61.3" r="15.4"/><circle cx="141.9" cy="52.0" r="13.1"/><circle cx="105.6" cy="27.0" r="11.8"/><circle cx="50.4" cy="34.2" r="11.2"/><circle cx="30.9" cy="74.1" r="12.4"/><circle cx="93.6" cy="24.9" r="12.7"/><circle cx="144.5" cy="75.9" r="13.1"/><circle cx="38.7" cy="48.7" r="12.4"/><circle cx="59.2" cy="29.5" r="12.6"/><circle cx="98.8" cy="21.4" r="11.5"/><circle cx="35.2" cy="71.7" r="14.8"/><circle cx="108.0" cy="29.5" r="12.7"/><circle cx="38.1" cy="53.2" r="11.2"/><circle cx="125.3" cy="30.4" r="15.8"/><circle cx="131.9" cy="34.1" r="11.1"/><circle cx="46.8" cy="35.1" r="14.9"/><circle cx="68.4" cy="23.8" r="14.1"/><circle cx="137.1" cy="48.7" r="12.0"/><circle cx="77.1" cy="29.1" r="12.9"/><circle cx="145.8" cy="70.3" r="11.0"/><circle cx="35.7" cy="74.3" r="14.9"/><circle cx="62.7" cy="32.5" r="11.5"/><circle cx="146.9" cy="73.5" r="12.0"/><circle cx="37.0" cy="72.1" r="11.8"/><circle cx="117.7" cy="34.2" r="11.2"/><circle cx="85.3" cy="26.9" r="16.0"/><circle cx="33.8" cy="61.6" r="14.9"/><circle cx="68.0" cy="23.5" r="13.4"/><circle cx="44.9" cy="44.4" r="11.2"/><circle cx="72.8" cy="29.1" r="15.4"/><circle cx="140.2" cy="49.6" r="11.2"/><circle cx="47.7" cy="43.8" r="12.0"/><circle cx="39.8" cy="43.4" r="11.7"/><circle cx="27.8" cy="73.2" r="13.8"/></g>
+              <path d="M62 30 Q56 8 48 4" stroke="#2b1a12" stroke-width="3" fill="none"/><circle cx="48" cy="4" r="5" fill="#e8b33a"/>
+              <path d="M118 30 Q124 8 132 4" stroke="#2b1a12" stroke-width="3" fill="none"/><circle cx="132" cy="4" r="5" fill="#e8b33a"/>
+              <ellipse cx="90" cy="98" rx="44" ry="46" fill="#5a3523"/>
+              <ellipse cx="72" cy="96" rx="11" ry="12" fill="#fbf6ec"/><ellipse cx="108" cy="96" rx="11" ry="12" fill="#fbf6ec"/><ellipse cx="90" cy="76" rx="12" ry="13" fill="#fbf6ec"/>
+              <circle cx="73" cy="97" r="6.5" fill="#3a2316"/><circle cx="107" cy="97" r="6.5" fill="#3a2316"/><circle cx="90" cy="77" r="7" fill="#3a2316"/>
+              <circle cx="73" cy="97" r="3.6" fill="#0b0705"/><circle cx="107" cy="97" r="3.6" fill="#0b0705"/><circle cx="90" cy="77" r="3.9" fill="#0b0705"/>
+              <circle cx="75" cy="94.5" r="1.6" fill="#fff"/><circle cx="109" cy="94.5" r="1.6" fill="#fff"/><circle cx="92" cy="74.5" r="1.7" fill="#fff"/>
+              <ellipse cx="90" cy="112" rx="8.5" ry="5.5" fill="#4a2b1c"/>
+              <path d="M76 124 Q83 119 90 122 Q97 119 104 124 Q97 129 90 128 Q83 129 76 124Z" fill="#3d1f17"/>
+              <path d="M78 125 Q90 135 102 125 Q96 132 90 132 Q84 132 78 125Z" fill="#3d1f17"/>
+              <ellipse cx="60" cy="112" rx="7" ry="4.5" fill="rgba(255,138,102,.3)"/><ellipse cx="120" cy="112" rx="7" ry="4.5" fill="rgba(255,138,102,.3)"/>
+              <path d="M52 182 C56 156 70 148 90 148 C110 148 124 156 128 182 L124 196 L56 196Z" fill="#e8b33a"/>
+              <text x="90" y="180" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="11" font-weight="900" fill="#100d09">OUR TURN</text>
+              <path d="M128 166 Q148 158 152 138" stroke="#e8b33a" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="152" cy="136" r="7" fill="#5a3523"/>
             </svg>
           </div>
           <div class="nova-speech">
-            <p class="nova-name">Meet Nova — your teacher on this ship</p>
-            <p>“Yo, I'm <strong>Nova</strong>. I know — alien, spaceship, all that. Stay with me. I'm chill, I don't talk down to nobody, and my whole job is to teach you this AI thing <strong>step by step, in words that actually make sense</strong>.”</p>
+            <p class="nova-name">Meet Amari — your guide on this ship</p>
+            <p>“Yo, I'm <strong>Amari</strong>. I know — alien, spaceship, three eyes, all that. Stay with me. I'm chill, I don't talk down to nobody, and my whole job is to teach you this AI thing <strong>step by step, in words that actually make sense</strong>.”</p>
             <p>“If you ever felt like you <em>don't fit</em> in those tech rooms — too late, too broke, too Black, too different — <em>this ship was built for you.</em> Pick your door below. I got you either way.”</p>
           </div>
         </div>
 
         <div class="doors" aria-label="Choose how you want to learn">
           <a class="door door-tutor" href="#teacher">
-            <span class="door-tag">Door 1 · Guided · Most people start here</span>
-            <h3>Learn with Nova →</h3>
-            <p>Nova asks you 3 quick questions — your goal, your time, where you're starting — then walks you through it one step at a time. Like a tutor sitting right next to you.</p>
+            <span class="door-tag">Door 1 · Guided · Free trial</span>
+            <h3>Learn with Amari →</h3>
+            <p>Amari asks you 3 quick questions — your goal, your time, where you're starting — then walks you through it one step at a time. Like a tutor sitting right next to you.</p>
             <span class="door-go">Start with the tutor</span>
           </a>
           <a class="door door-self" href="#lessons">
@@ -739,7 +591,8 @@ html.ride-on body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:
           <span><b>✓</b>no selling your data</span>
           <span><b>✓</b>no get-rich schemes</span>
         </div>
-        <p class="hero-join-note">Want in when the full list opens? <a href="#join">Put your name down below ↓</a> &nbsp;·&nbsp; <a href="#manifesto">Read why we built this</a><span id="ride-again-wrap" hidden> &nbsp;·&nbsp; <button class="ride-again" id="ride-again" type="button">Ride the beam again</button></span></p>
+        <p class="hero-join-note">Want in when the full list opens? <a href="#join">Put your name down below ↓</a> &nbsp;·&nbsp; <a href="#manifesto">Read why we built this</a></p>
+        <p class="board-row"><button class="board-btn" type="button" data-board>Board the ship ↑ <small>(3D)</small></button></p>
       </div>
 
       <div class="waitlist tape" id="join">
@@ -788,13 +641,13 @@ html.ride-on body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:
   <section class="teacher" id="teacher">
     <div class="wrap">
       <div class="sec-head">
-        <div><p class="kicker">door 1 · guided ↓</p><h2>Learn with<br>Nova<span class="gold">.</span></h2></div>
-        <p>This is the tutor door. Nova asks three questions and builds your session around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave the ship. Free. No account. Copy or download your plan to keep it.</p>
+        <div><p class="kicker">door 1 · guided ↓</p><h2>Learn with<br>Amari<span class="gold">.</span></h2></div>
+        <p>This is the tutor door, and the free trial. Amari asks three questions and builds your session around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave the ship. Free. No account. Copy or download your plan to keep it.</p>
       </div>
       <div class="t-sheet tape">
         <div class="t-top">
-          <span class="who-line">Nova — your alien teacher</span>
-          <span class="stamp">free · no account</span>
+          <span class="who-line">Amari — your guide on this ship</span>
+          <span class="stamp">free trial · no account</span>
         </div>
         <div id="teacher-stage" aria-live="polite"></div>
         <noscript><p class="t-help">The teacher needs JavaScript to ask you questions. The six lessons below work without it — start with Lesson 1.</p></noscript>
@@ -898,8 +751,23 @@ html.ride-on body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:
     </div>
   </section>
 
+  <!-- THE FULL SHIP -->
+  <section class="full" id="full">
+    <div class="wrap">
+      <div class="full-card">
+        <p class="kicker">the full ship · early access</p>
+        <h2>Back the build<span class="gold">.</span></h2>
+        <p>Everything on the ship right now is free: Amari's tutor trial, the six lessons, and the holo game. The full version is still being built. That's where the longer tutor and the tracks for artists, trades, youth and business will live.</p>
+        <p class="full-price">$5.99 <small>a month · early access</small></p>
+        <p><strong>Straight up:</strong> right now your $5.99 backs the build. Nothing extra unlocks on this site yet. When the full version is ready, early backers get it first.</p>
+        <a class="btn btn-solid" id="full-buy" href="https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09" rel="noopener">Back the build · $5.99/mo</a>
+        <p class="fine">Checkout runs on Stripe, so we never see your card. Rather wait? <a href="#join">Put your name down</a> for free and we'll tell you when it opens.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- SAFETY -->
-  <section class="safety">
+  <section class="safety" id="safety">
     <div class="wrap">
       <div class="sec-head">
         <div><p class="kicker">rules that do not bend</p><h2>We protect<br>our people<span class="gold">.</span></h2></div>
@@ -964,9 +832,9 @@ html.ride-on body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:
     <div class="wrap">
       <span class="hand">last thing, then go do it ↓</span>
       <h2>Know yourself.<br>Get free.</h2>
-      <p>You came up in the beam for a reason. Pick a door — learn with Nova, or teach yourself — start today, ship the mission, and bring somebody with you.</p>
+      <p>You came up in the beam for a reason. Pick a door — learn with Amari, or teach yourself — start today, ship the mission, and bring somebody with you.</p>
       <div class="hero-ctas" style="margin-top:0">
-        <a class="btn btn-dark" href="#teacher">Learn with Nova — Tutor</a>
+        <a class="btn btn-dark" href="#teacher">Learn with Amari — Tutor</a>
         <a class="btn" href="#lessons" style="border-color:var(--black);color:var(--black)">Teach myself — Lessons</a>
       </div>
     </div>
@@ -1208,7 +1076,7 @@ function renderTeacher(focus){
   var html = "";
   if (teacher.phase === "intro") {
     html =
-      '<p class="t-say">Welcome aboard. I\'m Nova — we learn out loud here.</p>' +
+      '<p class="t-say">Welcome aboard. I\'m Amari — we learn out loud here.</p>' +
       '<h3 class="t-q" tabindex="-1">I will teach you one real thing today.</h3>' +
       '<p class="t-help">I\'m your tutor on this ship. Three questions, then your session is built around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave. No shame, no jargon, no talking down — ever.</p>' +
       '<div class="t-name"><label for="t-name-input">Your first name <span class="hint">(optional — so I can talk to you like a person)</span></label>' +
@@ -1461,322 +1329,11 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 
 <script>
-/* THE PICKUP — staged opening, run as one awaited timeline.
-   Every step waits for the one before it, nothing starts until the page is
-   visible and painted, Skip works from the first frame, and any error drops
-   the visitor straight onto Nova and the doors (or the site itself). */
-(function(){
-  'use strict';
-  var D=document,H=D.documentElement,W=window,NS='http://www.w3.org/2000/svg';
-  var tpl=D.getElementById('ride-tpl');
-  var canRide=!!(tpl&&('content' in tpl)&&typeof Element.prototype.animate==='function'&&W.Promise);
-  var active=false;
-
-  function markSeen(){try{sessionStorage.setItem('otai-ride','1');}catch(e){}}
-  function hardClose(){
-    H.classList.remove('ride-on');
-    var o=D.getElementById('ride');if(o&&o.parentNode)o.parentNode.removeChild(o);
-    active=false;
-  }
-  function start(){
-    if(active)return;active=true;W.__otaiRide=true;
-    try{ride();}catch(e){hardClose();}
-  }
-
-  var again=D.getElementById('ride-again'),againWrap=D.getElementById('ride-again-wrap');
-  if(again&&againWrap&&canRide){
-    againWrap.hidden=false;
-    again.addEventListener('click',function(){H.classList.add('ride-on');start();});
-  }
-  if(H.classList.contains('ride-on')){if(canRide)start();else H.classList.remove('ride-on');}
-
-  function ride(){
-    D.body.appendChild(tpl.content.cloneNode(true));
-    var ov=D.getElementById('ride');
-    function $(s){return ov.querySelector(s);}
-    function $$(s){return Array.prototype.slice.call(ov.querySelectorAll(s));}
-    var reduced=!!(W.matchMedia&&W.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var finite=[],loops=[],sleepers=[],ff=false,dead=false,stage='out',leaving=false;
-
-    var out=$('.pk-out'),inside=$('.pk-in'),flash=$('.pk-flash'),skip=$('.pk-skip');
-    var cap=$('.pk-cap'),capH=$('.pk-h'),capP=$('.pk-p'),beamBtn=$('.pk-beamup');
-    var ship=$('.pk-shipmove'),hover=$('.pk-shiphover'),emit=$('.pk-emit'),core=$('.pk-emitcore');
-    var beam=$('.pk-beam'),pool=$('.pk-pool'),fig=$('.pk-fig'),halo=$('.pk-halo');
-
-    /* ---- timeline helpers ---- */
-    function play(el,kf,o){
-      if(dead||!el)return Promise.resolve();
-      o=o||{};
-      var t={duration:o.duration||400,delay:o.delay||0,easing:o.easing||'ease',fill:'both'},a;
-      try{a=el.animate(kf,t);}catch(e){return Promise.resolve();}
-      finite.push(a);
-      if(ff){try{a.finish();}catch(e){}}
-      return new Promise(function(res){
-        var done=false;function f(){if(!done){done=true;res();}}
-        if(a.finished&&a.finished.then)a.finished.then(f,f);else a.onfinish=f;
-        setTimeout(f,t.duration+t.delay+500);
-      });
-    }
-    function loop(el,kf,o){
-      if(reduced||dead||!el)return null;
-      o=o||{};
-      try{
-        var a=el.animate(kf,{duration:o.duration||2000,delay:o.delay||0,iterations:o.iterations||Infinity,
-          direction:o.direction||'normal',easing:o.easing||'ease-in-out'});
-        loops.push(a);return a;
-      }catch(e){return null;}
-    }
-    function stopLoops(){loops.forEach(function(a){try{a.cancel();}catch(e){}});loops=[];}
-    function sleep(ms){
-      return new Promise(function(res){
-        if(ff)return res();
-        var t=setTimeout(res,ms);sleepers.push(function(){clearTimeout(t);res();});
-      });
-    }
-    function waitTap(btn,ms){
-      return new Promise(function(res){
-        if(ff)return res();
-        var done=false,t;
-        function f(){if(done)return;done=true;btn.removeEventListener('click',f);clearTimeout(t);res();}
-        btn.addEventListener('click',f);t=setTimeout(f,ms);sleepers.push(f);
-      });
-    }
-    function fastForward(){
-      ff=true;
-      finite.forEach(function(a){try{if(a.playState!=='finished')a.finish();}catch(e){}});
-      var s=sleepers;sleepers=[];s.forEach(function(r){r();});
-    }
-    function whenVisible(){
-      return new Promise(function(res){
-        if(!D.hidden)return res();
-        function v(){if(!D.hidden){D.removeEventListener('visibilitychange',v);res();}}
-        D.addEventListener('visibilitychange',v);
-      });
-    }
-    function painted(){
-      return new Promise(function(res){
-        var done=false;function f(){if(!done){done=true;res();}}
-        requestAnimationFrame(function(){requestAnimationFrame(f);});setTimeout(f,120);
-      });
-    }
-    function fontsOrTimeout(ms){
-      return new Promise(function(res){
-        setTimeout(res,ms);
-        try{if(D.fonts&&D.fonts.ready)D.fonts.ready.then(res,res);}catch(e){res();}
-      });
-    }
-    function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-    function svg(tag,attrs,parent){var e=D.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
-
-    /* ---- draw the night: stars, rooftops, street lamps ---- */
-    var r=rng(1619),starGroups=[];
-    (function(){
-      var host=$('#pk-stars');
-      for(var g=0;g<3;g++)starGroups.push(svg('g',{},host));
-      var cols=['#ffffff','#ffffff','#cfe8ff','#ffe9a8'];
-      for(var i=0;i<230;i++){
-        var wide=i>=90,x=wide?-900+r()*2200:-20+r()*440,y=-520+r()*1060;
-        if(y>470)continue;
-        svg('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:(0.5+r()*1.2).toFixed(2),fill:cols[i%4],opacity:(0.35+r()*0.65).toFixed(2)},starGroups[i%3]);
-      }
-      svg('line',{'class':'pk-mv pk-shoot',x1:40,y1:40,x2:78,y2:56,stroke:'#fff','stroke-width':1.6,'stroke-linecap':'round',opacity:0},host);
-      var city=$('#pk-city'),back=svg('g',{fill:'#0b0f26'},city),front=svg('g',{fill:'#070915'},city),win=svg('g',{},city);
-      var x=-900,k=0;
-      while(x<1300){
-        var w=28+Math.floor(r()*38),near=Math.abs(x+w/2-200)<120,h=near?36+r()*40:48+r()*112;
-        svg('rect',{x:x+8,y:(600-h-26-r()*30).toFixed(1),width:w,height:300},back);
-        svg('rect',{x:x,y:(600-h).toFixed(1),width:w,height:h+2},front);
-        if(k%5===2)svg('path',{d:'M'+x+','+(600-h)+' L'+(x+w/2)+','+(600-h-16)+' L'+(x+w)+','+(600-h)+'Z'},front);
-        if(k===17){svg('rect',{x:x+w/2-1.5,y:600-h-40,width:3,height:40},front);svg('path',{d:'M'+(x+w/2-8)+','+(600-h-24)+' L'+(x+w/2)+','+(600-h-58)+' L'+(x+w/2+8)+','+(600-h-24)+'Z'},front);}
-        if(k===9||k===26){var tx=x+w/2;svg('rect',{x:tx-9,y:600-h-26,width:2,height:26},front);svg('rect',{x:tx+7,y:600-h-26,width:2,height:26},front);svg('rect',{x:tx-12,y:600-h-44,width:24,height:20,rx:5},front);}
-        for(var wy=600-h+10;wy<588;wy+=14)for(var wx=x+5;wx<x+w-6;wx+=10){
-          if(r()<0.2)svg('rect',{x:wx,y:wy,width:4,height:6,fill:r()<0.12?'#5eead4':'#e8b33a',opacity:(0.45+r()*0.5).toFixed(2)},win);
-        }
-        x+=w+2+Math.floor(r()*6);k++;
-      }
-      [42,358].forEach(function(lx){
-        svg('ellipse',{cx:lx,cy:602,rx:46,ry:9,fill:'url(#pkLamp)'},city);
-        svg('rect',{x:lx-1.5,y:536,width:3,height:66,fill:'#14162a'},city);
-        svg('rect',{x:lx-7,y:532,width:14,height:5,rx:2,fill:'#14162a'},city);
-        svg('circle',{cx:lx,cy:540,r:2.4,fill:'#ffd98a'},city);
-      });
-      var sp=$('#pk-sparks');
-      for(var s=0;s<12;s++)svg('circle',{'class':'pk-mv pk-spark',cx:(160+r()*80).toFixed(1),cy:590,r:(1.1+r()*1.4).toFixed(2),fill:'#e8fffb',opacity:0},sp);
-      var ps=$('#pk-portstars');
-      for(var p=0;p<46;p++)svg('circle',{cx:(r()*280).toFixed(1),cy:(r()*200).toFixed(1),r:(0.5+r()).toFixed(2),fill:'#fff',opacity:(0.4+r()*0.6).toFixed(2)},ps);
-      var pc=$('#pk-portcity');
-      for(var c=0;c<40;c++){var cx=24+r()*202,cy=318-130*Math.sqrt(Math.max(0,1-Math.pow((cx-125)/230,2)))+3+r()*14;
-        svg('circle',{cx:cx.toFixed(1),cy:cy.toFixed(1),r:(0.7+r()*0.9).toFixed(2),fill:r()<0.25?'#5eead4':'#e8b33a',opacity:(0.5+r()*0.5).toFixed(2)},pc);}
-    })();
-
-    /* ---- captions ---- */
-    async function caption(h,p){
-      if(capH.innerHTML)await play(cap,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-6px)'}],{duration:reduced?120:220,easing:'ease-in'});
-      capH.innerHTML=h;capP.textContent=p||'';
-      return play(cap,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0px)'}],{duration:reduced?180:480,easing:'cubic-bezier(.2,.9,.3,1)'});
-    }
-
-    /* ---- stage 1, full motion: ship comes down, beam comes on, you go up ---- */
-    async function outsideFull(){
-      starGroups.forEach(function(g,i){loop(g,[{opacity:1},{opacity:0.45}],{duration:2200+i*900,direction:'alternate'});});
-      $$('.pk-rim').forEach(function(c,i){loop(c,[{opacity:1},{opacity:0.25},{opacity:1}],{duration:1300,delay:i*160});});
-      await play($('.pk-scene'),[{opacity:0},{opacity:1}],{duration:700,easing:'ease-out'});
-      caption('Look up.','Something is coming down for you.');
-      play($('.pk-shoot'),[{opacity:0,transform:'translate(0px,0px)'},{opacity:1,transform:'translate(90px,40px)',offset:0.3},{opacity:0,transform:'translate(280px,124px)'}],{duration:1000,delay:400,easing:'ease-out'});
-      await play(ship,[
-        {opacity:0,transform:'translateY(-440px) scale(0.42) rotate(-8deg)'},
-        {opacity:1,transform:'translateY(-210px) scale(0.7) rotate(6deg)',offset:0.42},
-        {opacity:1,transform:'translateY(16px) scale(1.03) rotate(-2deg)',offset:0.82},
-        {opacity:1,transform:'translateY(0px) scale(1) rotate(0deg)'}
-      ],{duration:2900,easing:'cubic-bezier(.3,.7,.3,1)'});
-      loop(hover,[{transform:'translateY(0px) rotate(-1deg)'},{transform:'translateY(-8px) rotate(1deg)'}],{duration:1900,direction:'alternate'});
-      await play(emit,[{opacity:0},{opacity:1}],{duration:500,easing:'ease-out'});
-      loop(core,[{opacity:0.5},{opacity:1}],{duration:700,direction:'alternate'});
-      caption('Hold still.','That light is for you.');
-      play(pool,[{opacity:0},{opacity:1}],{duration:700,delay:500});
-      await play(beam,[{opacity:0,transform:'scaleY(0)'},{opacity:1,transform:'scaleY(1)'}],{duration:1050,easing:'cubic-bezier(.2,.9,.3,1)'});
-      loop(beam,[{opacity:1},{opacity:0.78}],{duration:900,direction:'alternate'});
-      play(halo,[{opacity:0},{opacity:1}],{duration:600});
-      var bob=loop(fig,[{transform:'translateY(0px) scale(1) rotate(0deg)'},{transform:'translateY(-5px) scale(1) rotate(0deg)'}],{duration:900,direction:'alternate'});
-      var rings=$$('.pk-ring').map(function(g,i){return loop(g,[
-        {opacity:0,transform:'translateY(0px) scale(1,1)'},
-        {opacity:0.9,transform:'translateY(-70px) scale(0.86,0.9)',offset:0.15},
-        {opacity:0,transform:'translateY(-420px) scale(0.3,0.5)'}
-      ],{duration:2400,delay:i*800,easing:'ease-in'});});
-      $$('.pk-spark').forEach(function(s){loop(s,[
-        {opacity:0,transform:'translateY(0px)'},{opacity:1,transform:'translateY(-60px)',offset:0.2},{opacity:0,transform:'translateY(-430px)'}
-      ],{duration:1800+r()*1400,delay:r()*1800,easing:'ease-in'});});
-      beamBtn.hidden=false;
-      play(beamBtn,[{opacity:0,transform:'scale(0.85)'},{opacity:1,transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.9,.3,1.3)'});
-      await waitTap(beamBtn,5200);
-      beamBtn.hidden=true;
-      caption('You just got <span class="gold">picked&nbsp;up.</span>','');
-      if(bob)bob.cancel();
-      rings.forEach(function(a){if(a)a.playbackRate=2;});
-      await play(fig,[
-        {opacity:1,transform:'translateY(0px) scale(1) rotate(0deg)'},
-        {opacity:1,transform:'translateY(-90px) scale(0.92) rotate(-6deg)',offset:0.28},
-        {opacity:1,transform:'translateY(-260px) scale(0.62) rotate(7deg)',offset:0.66},
-        {opacity:0,transform:'translateY(-410px) scale(0.18) rotate(0deg)'}
-      ],{duration:2400,easing:'cubic-bezier(.45,0,.55,1)'});
-      play(ship,[{transform:'translateY(0px) scale(1,1)'},{transform:'translateY(6px) scale(1.07,0.93)',offset:0.4},{transform:'translateY(0px) scale(1,1)'}],{duration:450});
-      play(pool,[{opacity:1},{opacity:0}],{duration:500});
-      play(beam,[{opacity:1,transform:'scaleY(1)'},{opacity:0,transform:'scaleY(0)'}],{duration:600,easing:'ease-in'});
-      await sleep(700);
-      await play(flash,[{opacity:0},{opacity:1}],{duration:420,easing:'ease-in'});
-    }
-
-    /* ---- stage 1, reduced motion: one still frame, no movement ---- */
-    async function outsideStill(){
-      [ship,emit,beam,pool,halo].forEach(function(e){e.classList.remove('pk-pre');});
-      await caption('You just got <span class="gold">picked&nbsp;up.</span>','Come aboard. Your teacher is waiting.');
-      beamBtn.textContent='Come aboard';beamBtn.hidden=false;
-      await waitTap(beamBtn,2600);
-      await play(out,[{opacity:1},{opacity:0}],{duration:200});
-    }
-
-    function toInside(){
-      stage='in';stopLoops();
-      out.style.display='none';inside.classList.add('on');
-      skip.textContent='Go to the site ›';
-      skip.setAttribute('aria-label','Close the welcome and go to the site');
-    }
-
-    /* ---- stage 2: inside the ship, Nova talks, two doors ---- */
-    async function insideRun(){
-      ff=false;
-      await whenVisible();
-      loop($('#pk-portstars'),[{transform:'translateX(0px)'},{transform:'translateX(-26px)'}],{duration:30000,direction:'alternate',easing:'linear'});
-      $$('.pk-lights i').forEach(function(l,i){loop(l,[{opacity:1},{opacity:0.2},{opacity:1}],{duration:1400,delay:i*120});});
-      loop($('.pk-bob'),[{transform:'translateY(0px)'},{transform:'translateY(-6px)'}],{duration:2000,direction:'alternate'});
-      loop($('.pk-eyes'),[{transform:'scaleY(1)'},{transform:'scaleY(1)',offset:0.92},{transform:'scaleY(0.1)',offset:0.96},{transform:'scaleY(1)'}],{duration:4200,easing:'linear'});
-      if(!reduced)play(flash,[{opacity:1},{opacity:0}],{duration:850,easing:'ease-out'});
-      var q=reduced?0.4:1;
-      await play($('.pk-deck'),[{opacity:0},{opacity:1}],{duration:300*q});
-      loop($('.pk-arm'),[{transform:'rotate(10deg)'},{transform:'rotate(-16deg)'}],{duration:420,direction:'alternate',iterations:6});
-      await play($('.pk-nova'),[{opacity:0,transform:'translateY(24px) scale(0.94)'},{opacity:1,transform:'translateY(0px) scale(1)'}],{duration:600*q,easing:'cubic-bezier(.2,.9,.3,1.2)'});
-      var bubble=$('.pk-bubble'),note=$('.pk-tapnote');
-      bubble.addEventListener('click',function(){if(stage==='in')fastForward();});
-      await play(bubble,[{opacity:0,transform:'scale(0.9)'},{opacity:1,transform:'scale(1)'}],{duration:380*q,easing:'cubic-bezier(.2,.9,.3,1.2)'});
-      var lines=$$('.pk-line');
-      if(reduced){note.style.display='none';lines.forEach(function(l){play(l,[{opacity:0},{opacity:1}],{duration:160});});}
-      else{
-        for(var i=0;i<lines.length;i++){
-          await play(lines[i],[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0px)'}],{duration:450,easing:'ease-out'});
-          if(i<lines.length-1)await sleep(Math.min(2600,500+lines[i].textContent.length*19));
-        }
-        note.style.display='none';
-      }
-      var doors=$$('.pk-door'),look=$('.pk-look');
-      doors.forEach(function(d,i){play(d,[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0px)'}],{duration:500*q,delay:(reduced?0:220)+i*140*q,easing:'cubic-bezier(.2,.9,.3,1)'}).then(function(){d.classList.remove('pk-pre');});});
-      await play(look,[{opacity:0},{opacity:1}],{duration:400*q,delay:420*q});
-      look.classList.remove('pk-pre');
-      loop($('.pk-arm'),[{transform:'rotate(10deg)'},{transform:'rotate(-16deg)'}],{duration:420,direction:'alternate',iterations:4});
-      loop($('.pk-door-1 .pk-hatch'),[{transform:'scale(1)'},{transform:'scale(1.12)'}],{duration:700,direction:'alternate'});
-      try{
-        var b=look.getBoundingClientRect(),vh=W.innerHeight||D.documentElement.clientHeight;
-        if(b.bottom>vh){var top=inside.scrollTop+b.bottom-vh+20;
-          if(inside.scrollTo)inside.scrollTo({top:top,behavior:reduced?'auto':'smooth'});else inside.scrollTop=top;}
-      }catch(e){}
-    }
-
-    /* ---- leaving the ship ---- */
-    async function leave(sel,btn){
-      if(leaving)return;leaving=true;markSeen();ff=false;
-      if(btn&&!reduced){
-        play(btn,[{transform:'scale(1)'},{transform:'scale(1.03)'}],{duration:220});
-        await play(btn.querySelector('.pk-glow'),[{opacity:0,transform:'scale(0.3)'},{opacity:1,transform:'scale(1.6)'}],{duration:360,easing:'ease-out'});
-      }
-      var dest=sel?D.querySelector(sel):null;
-      H.classList.remove('ride-on');
-      try{
-        H.style.scrollBehavior='auto';
-        if(dest){var hd=D.querySelector('header'),off=hd?hd.offsetHeight:0;
-          W.scrollTo(0,Math.max(0,dest.getBoundingClientRect().top+(W.pageYOffset||0)-off));}
-        else W.scrollTo(0,0);
-        H.style.scrollBehavior='';
-      }catch(e){}
-      await play(ov,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.04)'}],{duration:reduced?220:600,easing:'ease-in'});
-      dead=true;stopLoops();
-      D.removeEventListener('keydown',onKey);D.removeEventListener('visibilitychange',onVis);
-      if(ov.parentNode)ov.parentNode.removeChild(ov);
-      active=false;
-      try{var f=dest?(dest.querySelector('h2')||dest):D.querySelector('.logo');
-        if(f){if(!f.hasAttribute('tabindex')&&f.tagName!=='A')f.setAttribute('tabindex','-1');f.focus({preventScroll:true});}}catch(e){}
-    }
-
-    /* ---- if anything breaks, put them on the doors (or the site) ---- */
-    function safeInside(){
-      if(leaving)return;
-      try{
-        fastForward();finite.forEach(function(a){try{a.cancel();}catch(e){}});finite=[];
-        stopLoops();stage='in';out.style.display='none';inside.classList.add('on');
-        $$('.pk-pre').forEach(function(e){e.classList.remove('pk-pre');});
-        var n=$('.pk-tapnote');if(n)n.style.display='none';
-        skip.textContent='Go to the site ›';
-      }catch(e){hardClose();}
-    }
-
-    function onKey(e){if(e.key==='Escape'||e.key==='Esc')leave('');}
-    function onVis(){if(D.hidden&&stage==='out')fastForward();}
-    D.addEventListener('keydown',onKey);
-    D.addEventListener('visibilitychange',onVis);
-    skip.addEventListener('click',function(){if(stage==='out')fastForward();else leave('');});
-    $$('[data-go]').forEach(function(b){b.addEventListener('click',function(){leave(b.getAttribute('data-go'),b.classList.contains('pk-door')?b:null);});});
-    setTimeout(function(){if(stage==='out'&&!leaving)safeInside();},30000);
-    try{ov.focus({preventScroll:true});}catch(e){}
-
-    (async function run(){
-      await whenVisible();
-      await fontsOrTimeout(700);
-      await painted();
-      if(reduced)await outsideStill();else await outsideFull();
-      toInside();
-      await insideRun();
-    })().catch(safeInside);
-  }
-})();
+/* Back from Stripe after backing the build: just say thanks. Nothing unlocks off a URL. */
+(function(){if(/[?&]paid=1\b/.test(location.search)&&typeof showToast==='function'){setTimeout(function(){showToast('Thank you for backing the build. For real.');},1200);
+  try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}})();
 </script>
+<script type="module" src="ship.js?v=1"></script>
 
 </body>
 </html>
