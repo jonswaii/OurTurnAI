@@ -40,7 +40,7 @@ let syncT = 0;
 function syncSoon() {
   if (!(P.xp > 0)) return; // nothing worth saving yet, so no code and nothing sent
   clearTimeout(syncT);
-  syncT = setTimeout(async () => { const c = await ensureCode(); if (c) rpc('otai_ship_put', { p_code: c, p_data: P }).catch(() => { }); }, 2500);
+  syncT = setTimeout(async () => { const c = await ensureCode(); if (c) rpc('otai_ship_put', { p_code: c, p_data: P }).catch(() => { }); if (P.crew) crewCard(); }, 2500);
 }
 async function restore(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -50,8 +50,9 @@ async function restore(code) {
   Object.keys(P).forEach(k => delete P[k]); Object.assign(P, { xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0, pet: null }, data);
   if (P.pet) { const p = P.pet; P.pet = { name: NAMES.includes(p.name) ? p.name : 'Byte', color: COLORS.includes(p.color) ? p.color : COLORS[0], energy: Math.max(0, Math.min(100, +p.energy || 50)), last: Date.now(), born: +p.born || Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(p.gear && p.gear[g])])) }; }
   P.xp = Math.max(0, Math.min(1e6, +P.xp || 0));
+  if (P.crew && !(typeof P.crew.code === 'string' && /^[A-Z]{5}$/.test(P.crew.code) && typeof P.crew.secret === 'string')) P.crew = null;
   shipCode = code; try { localStorage.setItem('otai-ship-code', code); localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
-  renderCard(); renderPet(); renderGames(); sfx('level'); toast('Welcome back aboard!', '#5eead4');
+  renderCard(); renderPet(); renderGames(); renderCrew(); if (P.crew) { crewLoad(); startPoll(); } sfx('level'); toast('Welcome back aboard!', '#5eead4');
   return '';
 }
 const LEVELS = [0, 60, 150, 270, 420, 600, 820, 1080, 1380, 1720];
@@ -420,6 +421,65 @@ function gameHunt(box) {
   show();
 }
 
+/* ================================================================ crews: friends by code
+   Start a crew, share the 5-letter code, friends join. You see each other's pet, level and badges,
+   and can send emotes. No typing, no names, no strangers. */
+const EMOTES = { wave: '👋', fire: '🔥', party: '🎉', hundred: '💯', robot: '🤖', alien: '👽' };
+let crewView = null, crewPoll = 0, crewMsg = '';
+function mySecret() { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
+function myCard() { return { pet: P.pet ? P.pet.name : null, color: P.pet ? P.pet.color : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length }; }
+async function crewCard() { if (!P.crew) return; try { await rpc('otai_crew_join', { p_code: P.crew.code, p_secret: P.crew.secret, p_card: myCard() }); } catch (e) { } }
+async function crewLoad() {
+  if (!P.crew) { crewView = null; return renderCrew(); }
+  try { crewView = await rpc('otai_crew_view', { p_code: P.crew.code, p_secret: P.crew.secret }); } catch (e) { crewMsg = 'Couldn’t reach the crew. Trying again soon.'; }
+  if (crewView === null && !crewMsg) { crewMsg = 'That crew is gone.'; P.crew = null; save(); }
+  renderCrew();
+}
+async function crewStart() {
+  crewMsg = 'Making your crew…'; renderCrew();
+  try { const code = await rpc('otai_crew_make', {}); if (!code) throw 0; P.crew = { code, secret: mySecret() }; save(); await crewCard(); crewMsg = ''; sfx('level'); toast('Crew made: ' + code, '#b892ff'); }
+  catch (e) { crewMsg = 'Couldn’t make a crew right now. Try again.'; }
+  crewLoad(); startPoll();
+}
+async function crewJoin(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 5) { crewMsg = 'Crew codes are 5 letters.'; return renderCrew(); }
+  const c = { code, secret: mySecret() };
+  try { const ok = await rpc('otai_crew_join', { p_code: code, p_secret: c.secret, p_card: myCard() }); if (!ok) { crewMsg = 'No crew with that code, or it’s full (12 max).'; return renderCrew(); } }
+  catch (e) { crewMsg = 'Couldn’t reach the crew. Try again.'; return renderCrew(); }
+  P.crew = c; save(); crewMsg = ''; sfx('level'); toast('You joined crew ' + code, '#b892ff'); addXP(10, 'crew'); crewLoad(); startPoll();
+}
+function startPoll() { clearInterval(crewPoll); if (P.crew) crewPoll = setInterval(() => { if (D.visibilityState === 'visible') crewLoad(); }, 15000); }
+function renderCrew() {
+  const ui = W.__pd; if (!ui || !ui.crew) return;
+  const box = ui.crew;
+  if (!P.crew) {
+    box.innerHTML = `<p class="pd-k">your crew · play with friends</p>
+      <h3 class="pd-crew-h">Learn with your friends</h3>
+      <p class="pd-pet-help">Start a crew and give your friends the code, or join theirs. You’ll see each other’s pets and levels and send emotes. No chat, no strangers.</p>
+      <div class="pd-row"><button type="button" class="pd-btn" data-c="start">Start a crew</button></div>
+      <div class="pd-code-in"><input class="pd-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KQZTR" aria-label="Crew code"><button type="button" class="pd-btn small ghost" data-c="join">Join a crew</button></div>
+      <p class="pd-note">${esc(crewMsg)}</p>`;
+    $('[data-c="start"]', box).onclick = crewStart;
+    $('[data-c="join"]', box).onclick = () => crewJoin($('input', box).value);
+    return;
+  }
+  const rows = Array.isArray(crewView) ? crewView : [];
+  box.innerHTML = `<p class="pd-k">your crew · ${rows.length} of 12</p>
+    <h3 class="pd-crew-h">Crew code <span class="pd-code-v">${esc(P.crew.code)}</span></h3>
+    <p class="pd-pet-help">Give this code to friends you know in real life so they can join.</p>
+    <ul class="pd-crew-list">${rows.map(r => {
+      const c = r.card || {}, name = NAMES.includes(c.pet) ? c.pet : 'No pet yet', col = COLORS.includes(c.color) ? c.color : '#6b6680';
+      return `<li class="${r.me ? 'me' : ''}"><i style="background:${col}"></i><b>${esc(name)}${r.me ? ' (you)' : ''}</b><span>Lvl ${Math.max(1, Math.min(10, +c.lvl || 1))} · ${Math.max(0, +c.badges || 0)} badges</span><em>${EMOTES[r.emote] || ''}</em></li>`;
+    }).join('') || '<li>Loading…</li>'}</ul>
+    <div class="pd-emotes" aria-label="Send an emote">${Object.entries(EMOTES).map(([k, e]) => `<button type="button" class="pd-g" data-e="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
+    <div class="pd-row"><button type="button" class="pd-btn small ghost" data-c="copy">Copy code</button><button type="button" class="pd-btn small ghost" data-c="leave">Leave crew</button></div>
+    <p class="pd-note">${esc(crewMsg)}</p>`;
+  box.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { sfx('pop'); try { await rpc('otai_crew_emote', { p_code: P.crew.code, p_secret: P.crew.secret, p_emote: b.dataset.e }); } catch (e) { } crewLoad(); });
+  $('[data-c="copy"]', box).onclick = () => { try { navigator.clipboard.writeText(P.crew.code); } catch (e) { } crewMsg = 'Code copied.'; renderCrew(); };
+  $('[data-c="leave"]', box).onclick = async () => { const c = P.crew; P.crew = null; save(); clearInterval(crewPoll); crewView = null; crewMsg = 'You left the crew.'; renderCrew(); try { await rpc('otai_crew_leave', { p_code: c.code, p_secret: c.secret }); } catch (e) { } };
+}
+
 /* ================================================================ the AI pet */
 const COLORS = ['#5eead4', '#e8b33a', '#b892ff', '#ff6b5e'];
 function petTick() {
@@ -545,10 +605,10 @@ function snack() {
 const sec = $('#play');
 if (sec) {
   const ui = {
-    card: $('#pd-card'), pet: $('#pd-pet'), games: $('#pd-games'), main: $('#pd-main'), stage: $('#pd-stage')
+    card: $('#pd-card'), pet: $('#pd-pet'), games: $('#pd-games'), main: $('#pd-main'), stage: $('#pd-stage'), crew: $('#pd-crew')
   };
   W.__pd = ui;
-  renderCard(); renderPet(); renderGames(); beatBanner();
+  renderCard(); renderPet(); renderGames(); beatBanner(); renderCrew(); if (P.crew) { crewCard(); crewLoad(); startPoll(); }
 }
 
 W.OTAI_PLAY = { addXP, open: openGame, level, progress: P };
