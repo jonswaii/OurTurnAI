@@ -968,7 +968,7 @@ function switchRoom(name, then) {
     setRoom(name);
     cam.pos.set(0, 1.55, 5.2); cam.yaw = 0; cam.pitch = -.08; cam.faceYaw = null; cam.rise = 1;
     G.amari.position.set(-1.3, 0, 3.6); G.aTarget.copy(G.amari.position);
-    markDock(); W.AMARI_VOICE && W.AMARI_VOICE.sfx && W.AMARI_VOICE.sfx('pop');
+    markDock(); if (W.OTAI_SOUND) { W.OTAI_SOUND.room(name); W.OTAI_SOUND.sfx('door'); }
     f.style.transition = 'opacity .45s ease'; f.style.opacity = 0; setTimeout(() => f.style.transition = '', 500);
     if (then) then(); else say(['room-' + name]);
   }, reduced ? 0 : 220);
@@ -989,8 +989,8 @@ function bindInput() {
   const end = e => {
     if (!drag) return; const d = drag; drag = null; if (d.moved || cam.mode !== 'in') return;
     const h = hit(e); if (!h) return; const k = h.object.userData.key;
-    if (k === 'amari') { G.wave = 1.6; if (!chatOpen) openChat(); return; }
-    if (k) { goStation(k); return; }
+    if (k === 'amari') { G.wave = 1.6; W.OTAI_SOUND && W.OTAI_SOUND.sfx(G.amood === 'sleepy' ? 'yawn' : G.amood === 'hungry' ? 'growl' : 'tap'); if (!chatOpen) openChat(); return; }
+    if (k) { W.OTAI_SOUND && W.OTAI_SOUND.sfx(k === 'critter' ? 'squeak' : 'tap'); goStation(k); return; }
     if (h.object.userData.floor) {
       const p = h.point.clone(); p.y = 0; bound(p); G.walkRing.position.set(p.x, .03, p.z); G.walkRing.scale.setScalar(1); G.walkRing.material.opacity = .9;
       walkTo(p, null);
@@ -1157,9 +1157,10 @@ async function enter(opts = {}) {
   catch (e) { console.warn('ship failed', e); fail(); return; }
   ui.load.hidden = true; buildDock(); ui.dock.hidden = true; ui.say.hidden = true;
   if (opts.intro && !reduced) beginIntro(); else { ui.flash.style.opacity = 1; landInside(false); }
-  start();
+  start(); if (W.OTAI_SOUND) { W.OTAI_SOUND.room('bridge'); W.OTAI_SOUND.ship(true); if (opts.intro && !reduced) W.OTAI_SOUND.sfx('beam'); }
 }
 function exit(byChoice) {
+  if (W.OTAI_SOUND) W.OTAI_SOUND.ship(false);
   closeChat(true); returnAll(); stopTalk(); stop(); active = false;
   H.classList.remove('ship-on', 'ship-boot'); ui.root.hidden = true; ui.root.classList.remove('intro', 'inside');
   if (byChoice) { try { localStorage.setItem('otai-view', 'simple'); } catch (e) { } W.scrollTo(0, 0); }

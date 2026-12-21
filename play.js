@@ -8,7 +8,7 @@ const V = () => W.AMARI_VOICE;
 const $ = (s, r = D) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const sfx = n => V() && V().sfx(n);
+const sfx = n => W.OTAI_SOUND ? W.OTAI_SOUND.sfx(n) : V() && V().sfx(n);
 
 /* ================================================================ progress */
 const KEY = 'otai-progress';
@@ -100,7 +100,7 @@ D.addEventListener('click', e => {
     const art = b.closest('#lesson-list article'); if (art) i = [...D.querySelectorAll('#lesson-list article')].indexOf(art);
     const t = (b.textContent || '') + ' ' + (b.getAttribute('aria-pressed') || '');
     if (i < 0) { const m = (D.querySelector('#teacher') || D.body).textContent.match(/Lesson (\d)/); i = m ? +m[1] - 1 : 0; }
-    if (/undo|✓|true/i.test(t) && !P.awarded['m' + i]) { P.awarded['m' + i] = 1; save(); addXP(50, 'mission'); badge('mission'); }
+    if (/undo|✓|true/i.test(t) && !P.awarded['m' + i]) { P.awarded['m' + i] = 1; save(); sfx('fanfare'); addXP(50, 'mission'); badge('mission'); amariChanged(); }
   }, 60);
 });
 
@@ -578,7 +578,7 @@ function renderPet() {
     <p class="pd-label">What he picked up from you</p>
     <p class="pd-pet-help">${got.length ? got.map(([, t]) => '<b>' + t + '</b>').join(' · ') : 'Nothing yet. Every mission you finish and every game you master, he learns it too.'}</p>`;
   $('.pd-pet-btn', box).onclick = () => {
-    sfx('happy'); setMood('happy');
+    const was = mood(); sfx(was === 'hungry' ? 'growl' : was === 'sleepy' ? 'yawn' : 'happy'); setMood('happy');
     if (!P.badges.hatch) { badge('hatch'); addXP(5, 'crib'); }
     const pool = got.length && Math.random() < .7 ? got.map(x => x[2]) : ['Ayy, that tickles!', 'You came back to the crib!', 'What are we getting into today?', 'Hehe. Again!', 'Teach me something new and watch what happens.'];
     petSay(pool[Math.floor(Math.random() * pool.length)]);
@@ -728,7 +728,7 @@ function renderCritter() {
       <div class="pd-row"><button type="button" class="pd-btn small" data-m="show">Show it snacks</button><button type="button" class="pd-btn small ghost" data-m="pick"${c.ex.length ? '' : ' disabled'}>Let it pick</button></div>`;
   }
   $('.pd-pet-name', box).textContent = c.name;
-  $('.pd-crit-btn', box).onclick = () => { sfx('happy'); critFace('happy'); critSay(['Bip!', 'Hehe!', c.name + ' likes you.', 'Snack?', 'Boop!'][Math.floor(Math.random() * 5)]); };
+  $('.pd-crit-btn', box).onclick = () => { sfx('squeak'); critFace('happy'); critSay(['Bip!', 'Hehe!', c.name + ' likes you.', 'Snack?', 'Boop!'][Math.floor(Math.random() * 5)]); };
   box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { critMode = b.dataset.m; sfx('pop'); renderCritter(); });
 }
 

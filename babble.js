@@ -100,6 +100,6 @@ const SFX = {
 function sfx(name) { try { SFX[name] && SFX[name](); } catch (e) { } }
 function setMuted(m) { muted = !!m; try { localStorage.setItem('otai-mute', muted ? '1' : '0'); } catch (e) { } if (muted) stop(); else audio(); D.dispatchEvent(new CustomEvent('otai:mute', { detail: muted })); }
 
-Object.assign(API, { babble, stop, sfx, muted: () => muted, setMuted });
+Object.assign(API, { babble, stop, sfx, muted: () => muted, setMuted, audio: () => (audio() ? ctx : null) });
 W.AMARI_VOICE = API;
 export default API;
