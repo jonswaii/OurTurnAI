@@ -1081,7 +1081,7 @@ const talk = { on: false, level: null, queue: [], done: null, timer: 0, audio: n
 function say(ids, done) {
   stopTalk(); talk.queue = ids.slice(); talk.done = done || null; ids.forEach(loadVoice); nextLine();
 }
-function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { const a = talk.audio; talk.audio = null; try { a.src && a.src.stop(); } catch (e) { } try { a.el && a.el.pause(); } catch (e) { } duck(false); } talk.typed = false; }
+function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { const a = talk.audio; talk.audio = null; clearTimeout(a.wait); try { a.src && a.src.stop(); } catch (e) { } duck(false); } talk.typed = false; }
 function nextLine() {
   stopTalk();
   const id = talk.queue.shift();
@@ -1098,7 +1098,11 @@ function nextLine() {
     i += 2; ui.sayText.textContent = text.slice(0, i);
     if (i >= text.length) { clearInterval(talk.timer); talk.typed = true; if (!talk.audio) { talk.on = false; lineDone(); } }
   }, 45);
-  if (VOICE.has(id)) playVoice(id);
+  if (VOICE.has(id)) playVoice(id, () => {
+    clearInterval(talk.timer); talk.typed = false;
+    if (W.AMARI_VOICE) talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
+    else { ui.sayText.textContent = text; talk.on = false; lineDone(); }
+  });
 }
 let autoT = 0;
 function lineDone() {
@@ -1106,15 +1110,7 @@ function lineDone() {
   if (talk.queue.length) autoT = setTimeout(() => { if (!talk.on) nextLine(); }, 2600);
   else { ui.sayNext.hidden = true; const d = talk.done; talk.done = null; d && d(); }
 }
-// Jon's lines play through one plain audio element. iPhones let it play after the first tap,
-// and unlike Web Audio it still plays when the phone's silent switch is on.
-const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
-const vEl = (() => { try { const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', ''); return a; } catch (e) { return null; } })();
-let vUnlocked = false;
-if (vEl) ['pointerdown', 'touchend', 'keydown', 'click'].forEach(ev => D.addEventListener(ev, () => {
-  if (vUnlocked || talk.audio) return;
-  try { vEl.src = SILENT; const p = vEl.play(); if (p && p.then) p.then(() => { vUnlocked = true; }).catch(() => { }); else vUnlocked = true; } catch (e) { }
-}, { passive: true, capture: true }));
+// Jon's lines play through the same audio as the music. If a line can't start, Amari babbles it instead.
 const vbuf = {};
 function loadVoice(id) { // fetch + decode ahead so the line starts right away
   const V = W.AMARI_VOICE, c = V && V.audio && V.audio();
@@ -1126,56 +1122,44 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[id];
 }
-const BUILD = 'ship-18';
+const BUILD = 'ship-19';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
   if (!VDBG) return;
   const V = W.AMARI_VOICE, c = V && V.audio ? V.audio() : null, S = W.OTAI_SOUND && W.OTAI_SOUND.state ? W.OTAI_SOUND.state() : {};
   VDBG.textContent = 'build: ' + BUILD + '  lines: ' + VOICE.lines.length + '\nvoice via: ' + vLog.mode + '\nlast line: ' + vLog.last + '\nlast error: ' + vLog.err +
-    '\nelement: unlocked=' + vUnlocked + ' ' + (vEl ? (vEl.paused ? 'paused' : 'playing') + ' ready=' + vEl.readyState : 'none') +
+    
     '\naudio: ' + (c ? c.state : 'none') + '  muted: ' + (V && V.muted ? V.muted() : '?') + '  sound: ' + S.mode + '\naudioSession: ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a');
 }
 if (VDBG) setInterval(vDebug, 500);
-function voiceGone(tok) { // the recording failed: let the line finish like a typed one
-  if (talk.audio !== tok) return; talk.audio = null; talk.level = null; duck(false);
+function voiceGone(tok) { // the recording failed: Amari babbles the line instead
+  if (talk.audio !== tok) return; clearTimeout(tok.wait); talk.audio = null; talk.level = null; duck(false);
+  if (tok.onFail) { tok.onFail(); return; }
   if (talk.typed) { talk.on = false; lineDone(); }
 }
 function duck(on) { if (W.OTAI_SOUND && W.OTAI_SOUND.duck) W.OTAI_SOUND.duck(on); }
-function playVoice(id) {
+function playVoice(id, onFail) {
   const V = W.AMARI_VOICE;
   vLog.last = id;
   if (V && V.muted && V.muted()) { vLog.err = 'muted'; return; }
   const c = V && V.audio && V.audio();
-  const tok = {}; talk.audio = tok;
-  // first choice: the same audio the music plays through (it already works on the phone)
+  const tok = { onFail }; talk.audio = tok;
   const p = c && loadVoice(id);
-  if (p) {
-    p.then(buf => {
-      if (talk.audio !== tok) return;
-      if (c.state !== 'running' && c.resume) c.resume().catch(() => { });
-      const src = c.createBufferSource(), an = c.createAnalyser(), g = c.createGain();
-      src.buffer = buf; an.fftSize = 512; g.gain.value = 1.2; src.connect(an); an.connect(g); g.connect(c.destination);
-      tok.src = src; vLog.mode = 'webaudio ' + c.state; duck(true);
-      const data = new Uint8Array(an.fftSize);
-      const read = () => { if (talk.audio !== tok) return; an.getByteTimeDomainData(data); let s2 = 0; for (let k = 0; k < data.length; k++) { const v = (data[k] - 128) / 128; s2 += v * v; } talk.level = clamp(Math.sqrt(s2 / data.length) * 5, 0, 1); requestAnimationFrame(read); };
-      src.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
-      src.start(); read();
-    }).catch(() => { if (talk.audio === tok) playEl(id, tok); });
-    return;
-  }
-  playEl(id, tok);
-}
-function playEl(id, tok) { // backup: a plain audio element
-  if (!vEl) { vLog.err = 'no audio at all'; voiceGone(tok); return; }
-  tok.el = vEl; vLog.mode = 'element';
-  vEl.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
-  vEl.onerror = () => { vLog.err = 'load error ' + (vEl.error ? vEl.error.code : ''); voiceGone(tok); };
-  try {
-    vEl.src = VOICE.dir + 'amari-' + id + VOICE.ext; vEl.currentTime = 0;
-    const p = vEl.play(); duck(true);
-    if (p && p.catch) p.catch(e => { vLog.err = 'play: ' + (e && e.name); voiceGone(tok); });
-  } catch (e) { vLog.err = 'throw: ' + (e && e.message); voiceGone(tok); }
+  if (!p) { vLog.err = 'no audio'; voiceGone(tok); return; }
+  tok.wait = setTimeout(() => { if (!tok.src) { vLog.err = 'slow start'; voiceGone(tok); } }, 1500); // never leave a kid in silence
+  p.then(buf => {
+    if (talk.audio !== tok) return;
+    clearTimeout(tok.wait);
+    if (c.state !== 'running' && c.resume) c.resume().catch(() => { });
+    const src = c.createBufferSource(), an = c.createAnalyser(), g = c.createGain();
+    src.buffer = buf; an.fftSize = 512; g.gain.value = 1.2; src.connect(an); an.connect(g); g.connect(c.destination);
+    tok.src = src; vLog.mode = 'webaudio ' + c.state; vLog.err = '-'; duck(true);
+    const data = new Uint8Array(an.fftSize);
+    const read = () => { if (talk.audio !== tok) return; an.getByteTimeDomainData(data); let s2 = 0; for (let k = 0; k < data.length; k++) { const v = (data[k] - 128) / 128; s2 += v * v; } talk.level = clamp(Math.sqrt(s2 / data.length) * 5, 0, 1); requestAnimationFrame(read); };
+    src.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
+    src.start(); read();
+  }).catch(e => { vLog.err = 'load: ' + (e && (e.message || e.name)); voiceGone(tok); });
 }
 /* ------------------------------------------------------------ panels */
 let panelOpen = null; const homes = {};

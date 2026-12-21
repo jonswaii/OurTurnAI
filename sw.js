@@ -1,7 +1,7 @@
 /* Our Turn AI: lets the ship open like an app and load without a connection.
    Always tries the network first so updates show up right away, and falls back to the saved copy when offline.
    Only this site's own files are saved. Talking to Amari, ship codes and crews always go to the network. */
-const CACHE = 'otai-v4';
+const CACHE = 'otai-v5';
 const SHELL = ['/', '/index.html', '/babble.js', '/amari-chat.js', '/play.js', '/sound.js', '/ship.js', '/vendor/three.module.min.js', '/fonts/fonts.css', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => { })); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
