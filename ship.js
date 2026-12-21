@@ -1081,7 +1081,7 @@ const talk = { on: false, level: null, queue: [], done: null, timer: 0, audio: n
 function say(ids, done) {
   stopTalk(); talk.queue = ids.slice(); talk.done = done || null; ids.forEach(loadVoice); nextLine();
 }
-function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { const a = talk.audio; talk.audio = null; try { a.src && a.src.stop(); } catch (e) { } duck(false); } talk.typed = false; }
+function stopTalk() { if (talk.cancel) { const c = talk.cancel; talk.cancel = null; c(false); } clearInterval(talk.timer); talk.on = false; talk.level = null; if (talk.audio) { const a = talk.audio; talk.audio = null; try { a.el && a.el.pause(); } catch (e) { } duck(false); } talk.typed = false; }
 function nextLine() {
   stopTalk();
   const id = talk.queue.shift();
@@ -1106,17 +1106,19 @@ function lineDone() {
   if (talk.queue.length) autoT = setTimeout(() => { if (!talk.on) nextLine(); }, 2600);
   else { ui.sayNext.hidden = true; const d = talk.done; talk.done = null; d && d(); }
 }
-// Jon's lines play through the same audio the babble uses, which a tap has already woken (iPhones need that)
-const vbuf = {};
-function loadVoice(id) {
-  const V = W.AMARI_VOICE, c = V && V.audio && V.audio();
-  if (!c || !VOICE.has(id)) return null;
-  if (!vbuf[id]) {
-    vbuf[id] = fetch(VOICE.dir + 'amari-' + id + VOICE.ext).then(r => { if (!r.ok) throw new Error('voice ' + r.status); return r.arrayBuffer(); })
-      .then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej)));
-    vbuf[id].catch(() => { delete vbuf[id]; });
-  }
-  return vbuf[id];
+// Jon's lines play through one plain audio element. iPhones let it play after the first tap,
+// and unlike Web Audio it still plays when the phone's silent switch is on.
+const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+const vEl = (() => { try { const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', ''); return a; } catch (e) { return null; } })();
+let vUnlocked = false;
+if (vEl) ['pointerdown', 'touchend', 'keydown', 'click'].forEach(ev => D.addEventListener(ev, () => {
+  if (vUnlocked || talk.audio) return;
+  try { vEl.src = SILENT; const p = vEl.play(); if (p && p.then) p.then(() => { vUnlocked = true; }).catch(() => { }); else vUnlocked = true; } catch (e) { }
+}, { passive: true, capture: true }));
+const vPre = {};
+function loadVoice(id) { // warm the browser cache so the line starts right away
+  if (!VOICE.has(id) || vPre[id]) return; vPre[id] = 1;
+  try { fetch(VOICE.dir + 'amari-' + id + VOICE.ext).catch(() => { delete vPre[id]; }); } catch (e) { }
 }
 function voiceGone(tok) { // the recording failed: let the line finish like a typed one
   if (talk.audio !== tok) return; talk.audio = null; talk.level = null; duck(false);
@@ -1124,20 +1126,16 @@ function voiceGone(tok) { // the recording failed: let the line finish like a ty
 }
 function duck(on) { if (W.OTAI_SOUND && W.OTAI_SOUND.duck) W.OTAI_SOUND.duck(on); }
 function playVoice(id) {
-  const V = W.AMARI_VOICE, c = V && V.audio && V.audio();
-  if (!c || (V.muted && V.muted())) return;
-  const tok = {}; talk.audio = tok;
-  const p = loadVoice(id); if (!p) { voiceGone(tok); return; }
-  p.then(buf => {
-    if (talk.audio !== tok) return;
-    const src = c.createBufferSource(), an = c.createAnalyser(), g = c.createGain();
-    src.buffer = buf; an.fftSize = 512; g.gain.value = 1.15; src.connect(an); an.connect(g); g.connect(c.destination);
-    tok.src = src; duck(true);
-    const data = new Uint8Array(an.fftSize);
-    const read = () => { if (talk.audio !== tok) return; an.getByteTimeDomainData(data); let s = 0; for (let j = 0; j < data.length; j++) { const v = (data[j] - 128) / 128; s += v * v; } talk.level = clamp(Math.sqrt(s / data.length) * 5, 0, 1); requestAnimationFrame(read); };
-    src.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
-    src.start(); read();
-  }).catch(() => voiceGone(tok));
+  const V = W.AMARI_VOICE;
+  if (!vEl || (V && V.muted && V.muted())) return;
+  const tok = { el: vEl }; talk.audio = tok;
+  vEl.onended = () => { if (talk.audio === tok) { talk.audio = null; talk.on = false; talk.level = null; duck(false); lineDone(); } };
+  vEl.onerror = () => voiceGone(tok);
+  try {
+    vEl.src = VOICE.dir + 'amari-' + id + VOICE.ext; vEl.currentTime = 0;
+    const p = vEl.play(); duck(true);
+    if (p && p.catch) p.catch(() => voiceGone(tok));
+  } catch (e) { voiceGone(tok); }
 }
 /* ------------------------------------------------------------ panels */
 let panelOpen = null; const homes = {};
