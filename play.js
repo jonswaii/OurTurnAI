@@ -431,7 +431,7 @@ function myCard() { return { pet: P.pet ? P.pet.name : null, color: P.pet ? P.pe
 async function crewCard() { if (!P.crew) return; try { await rpc('otai_crew_join', { p_code: P.crew.code, p_secret: P.crew.secret, p_card: myCard() }); } catch (e) { } }
 async function crewLoad() {
   if (!P.crew) { crewView = null; return renderCrew(); }
-  try { crewView = await rpc('otai_crew_view', { p_code: P.crew.code, p_secret: P.crew.secret }); } catch (e) { crewMsg = 'Couldn’t reach the crew. Trying again soon.'; }
+  try { crewView = await rpc('otai_crew_view', { p_code: P.crew.code, p_secret: P.crew.secret }); if (/reach/.test(crewMsg)) crewMsg = ''; } catch (e) { crewMsg = 'Couldn’t reach the crew. Trying again soon.'; }
   if (crewView === null && !crewMsg) { crewMsg = 'That crew is gone.'; P.crew = null; save(); }
   renderCrew();
 }
@@ -460,12 +460,13 @@ function renderCrew() {
       <div class="pd-row"><button type="button" class="pd-btn" data-c="start">Start a crew</button></div>
       <div class="pd-code-in"><input class="pd-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KQZTR" aria-label="Crew code"><button type="button" class="pd-btn small ghost" data-c="join">Join a crew</button></div>
       <p class="pd-note">${esc(crewMsg)}</p>`;
+    box.__h = '';
     $('[data-c="start"]', box).onclick = crewStart;
     $('[data-c="join"]', box).onclick = () => crewJoin($('input', box).value);
     return;
   }
   const rows = Array.isArray(crewView) ? crewView : [];
-  box.innerHTML = `<p class="pd-k">your crew · ${rows.length} of 12</p>
+  const html = `<p class="pd-k">your crew · ${rows.length} of 12</p>
     <h3 class="pd-crew-h">Crew code <span class="pd-code-v">${esc(P.crew.code)}</span></h3>
     <p class="pd-pet-help">Give this code to friends you know in real life so they can join.</p>
     <ul class="pd-crew-list">${rows.map(r => {
@@ -475,6 +476,8 @@ function renderCrew() {
     <div class="pd-emotes" aria-label="Send an emote">${Object.entries(EMOTES).map(([k, e]) => `<button type="button" class="pd-g" data-e="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
     <div class="pd-row"><button type="button" class="pd-btn small ghost" data-c="copy">Copy code</button><button type="button" class="pd-btn small ghost" data-c="leave">Leave crew</button></div>
     <p class="pd-note">${esc(crewMsg)}</p>`;
+  if (box.__h === html) return; /* nothing changed: keep the buttons in place so taps don't miss */
+  box.innerHTML = html; box.__h = html;
   box.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { sfx('pop'); try { await rpc('otai_crew_emote', { p_code: P.crew.code, p_secret: P.crew.secret, p_emote: b.dataset.e }); } catch (e) { } crewLoad(); });
   $('[data-c="copy"]', box).onclick = () => { try { navigator.clipboard.writeText(P.crew.code); } catch (e) { } crewMsg = 'Code copied.'; renderCrew(); };
   $('[data-c="leave"]', box).onclick = async () => { const c = P.crew; P.crew = null; save(); clearInterval(crewPoll); crewView = null; crewMsg = 'You left the crew.'; renderCrew(); try { await rpc('otai_crew_leave', { p_code: c.code, p_secret: c.secret }); } catch (e) { } };
