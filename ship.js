@@ -3,19 +3,21 @@
    Three.js is only fetched when somebody actually boards, so the simple view stays light.
 
    AMARI'S VOICE: when Jon's recordings are ready, drop them in /voice as
-   amari-<line id>.mp3 (ids are the keys of LINES below) and set VOICE.on = true.
+   amari-<line id>.mp3 (ids are the keys of LINES below) and add the id to VOICE.lines.
    Text keeps showing either way, and the mouth follows the audio when it plays. */
 
-const VOICE = { on: false, dir: 'voice/', ext: '.mp3' };
+// lines: the ids that have a recording. Lines without one keep the alien babble.
+const VOICE = { on: true, dir: 'voice/', ext: '.mp3', lines: [] };
+VOICE.has = id => !!(VOICE.on && id && VOICE.lines.indexOf(id) >= 0);
 window.OTAI_VOICE = VOICE;
 // The chat's lines (chat-hello, lesson-1 ... lesson-6 and the rest) live in amari-chat.js and use the same voice files.
 
 const LINES = {
   'intro-1': "Yo, you made it! I'm Amari. Welcome to the ship.",
   'intro-2': "Real talk, the ship got rocked on the way here. Six systems are down, and we fix them by figuring out AI together.",
-  'intro-3': "Tap anything that glows, or just tap me and start talking. I'm your tutor, and it's free to try.",
+  'intro-3': "Tap anything that glows, or just tap me and start talking. It's free to try.",
   'lessons': "Six missions, six busted systems. Every mission you finish brings one back online.",
-  'holo': "Play deck! Four games that show you how AI really works, plus your own AI pet. Every win levels you up.",
+  'holo': "Play deck! Four games that show you how AI really works. Every win levels you up.",
   'safety': "These rules don't bend. AI can sound sure and still be wrong, so we check everything.",
   'manifesto': "This is why we built the ship. Read it out loud.",
   'join': "Want to hear what's next? Put your name down here.",
@@ -1088,7 +1090,7 @@ function nextLine() {
   ui.sayNext.hidden = !talk.queue.length; ui.sayNext.textContent = talk.queue.length ? 'Next ›' : '';
   let i = 0; talk.on = true; ui.sayText.textContent = '';
   if (reduced) { ui.sayText.textContent = text; i = text.length; }
-  else if (!VOICE.on && W.AMARI_VOICE) { // no recording yet: Amari babbles in his alien voice while the line types out
+  else if (!VOICE.has(id) && W.AMARI_VOICE) { // no recording yet: Amari babbles in his alien voice while the line types out
     talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
     return;
   }
@@ -1096,7 +1098,7 @@ function nextLine() {
     i += 2; ui.sayText.textContent = text.slice(0, i);
     if (i >= text.length) { clearInterval(talk.timer); if (!talk.audio) { talk.on = false; lineDone(); } }
   }, 45);
-  if (VOICE.on) playVoice(id);
+  if (VOICE.has(id)) playVoice(id);
 }
 let autoT = 0;
 function lineDone() {
@@ -1176,7 +1178,7 @@ function closeChat(quiet) {
 function speakMouth(text, id) {
   if (!active || cam.mode !== 'in') return;
   stopTalk(); clearTimeout(speakT);
-  if (VOICE.on && id) { talk.on = true; playVoice(id); speakT = setTimeout(() => { if (!talk.audio) { talk.on = false; } }, 12000); return; }
+  if (VOICE.has(id)) { talk.on = true; playVoice(id); speakT = setTimeout(() => { if (!talk.audio) { talk.on = false; } }, 12000); return; }
   talk.on = true; G.wave = Math.random() < .25 ? 1.2 : G.wave;
   speakT = setTimeout(() => { talk.on = false; }, clamp(text.length * 42, 1200, 9000));
 }

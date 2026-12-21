@@ -82,7 +82,7 @@ function amariSays(id, keep) {
   const text = SAY[id]; if (!text) return;
   const b = keep ? bubble('assistant', text) : bubble('assistant', text, 'note');
   if (keep) { state.history.push({ role: 'assistant', content: text }); save(); }
-  if (!(W.OTAI_VOICE && W.OTAI_VOICE.on && W.OTAI_SHIP && W.OTAI_SHIP.isOn())) typeOut(b, text); // Jon's recording plays in the ship when it exists
+  if (!(W.OTAI_VOICE && W.OTAI_VOICE.has && W.OTAI_VOICE.has(id) && W.OTAI_SHIP && W.OTAI_SHIP.isOn())) typeOut(b, text); // Jon's recording plays in the ship when it exists
   speak(text, id);
 }
 
