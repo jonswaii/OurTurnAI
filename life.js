@@ -172,6 +172,7 @@ function shopTap(slot, id) {
    When it's on: free = Amari, missions 1 and 5, the basic shop; full = everything else. */
 const GATE = false;
 const STRIPE_LINK = 'https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09';
+const PORTAL = 'https://billing.stripe.com/p/login/9B6dRb3MN2fL3mH9SV3Ru00';
 const isFull = () => !!P().full;
 const locked = what => GATE && !isFull() && what;
 async function checkFull() {
@@ -182,7 +183,7 @@ function drawFull() {
   const st = D.getElementById('full-unlock'), gift = D.getElementById('full-gift'), help = D.getElementById('full-help'), buy = D.getElementById('full-buy');
   if (!st) return;
   const code = PL().code();
-  st.innerHTML = isFull() ? '<p class="fu-on">✓ This ship is unlocked. Thank you for backing it.</p>' : code ? `<p class="fu-off">This ship (<b>${esc(code)}</b>) is on the free plan.</p>` : '';
+  st.innerHTML = isFull() ? '<p class="fu-on">✓ This ship is unlocked. Thank you for backing it. Paid with Stripe? <a href="' + PORTAL + '" target="_blank" rel="noopener noreferrer">Manage or cancel</a>.</p>' : code ? `<p class="fu-off">This ship (<b>${esc(code)}</b>) is on the free plan.</p>` : '';
   if (buy) buy.hidden = isFull();
   if (gift && !gift.dataset.on) {
     gift.dataset.on = 1;
