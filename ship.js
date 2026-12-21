@@ -440,7 +440,7 @@ function buildInside() {
   const gold = basic({ color: '#e8b33a' }), frameMat = std({ color: '#241238', metalness: .6, roughness: .35 });
   const tap = (room, key, ...ms) => ms.forEach(m => m.traverse(o => { if (o.isMesh || o.isSprite) { o.userData.key = key; room.pick.push(o); } }));
   const floorRing = (grp, color) => { const ring = mesh(new THREE.TorusGeometry(.62, .025, 8, 60), basic({ color, transparent: true, opacity: .8 }), [0, .03, 1.85], grp); ring.rotation.x = Math.PI / 2; G.rings.push(ring); };
-  const standAt = (st, a, R) => { st.a = a; st.stand = polar(a, R - 2.25, 0); st.look = polar(a, R - 1.25, 1.3); };
+  const standAt = (st, a, R) => { st.a = a; st.stand = polar(a, R - 3.4, 0); st.look = polar(a, R - 1.25, 1.3); };
   const light = (grp, color, power, pos) => { if (phone && power < 10) return; const l = new THREE.PointLight(color, power, 14, 1.8); l.position.set(...pos); grp.add(l); };
   const emblem = (grp, a, R, y, s, color) => { const m = mesh(new THREE.PlaneGeometry(s, s), basic({ map: emblemTexture(color), transparent: true, depthWrite: false, toneMapped: false }), null, grp); m.position.copy(polar(a, R - .06, y)); m.lookAt(0, y, 0); return m; };
   const roomSign = (grp, pos, label, sub, color) => { const s = signSprite({ label, sub, color }, 3.0); s.position.copy(pos); grp.add(s); };
@@ -1013,12 +1013,13 @@ function goStation(key) {
   if (st.room && st.room !== room) { switchRoom(st.room, () => goStation(key)); return; }
   if (chatOpen) closeChat(true);
   if (panelOpen) closePanel(true);
-  const face = yawTo(st.stand, st.look);
+  const dest = st.stand.clone(); bound(dest); // never aim past the room's walls, or the walk never ends
+  const face = yawTo(dest, st.look);
   // Amari floats over to the station with you
   const side = st.side ? st.side.clone() : st.center ? new THREE.Vector3(1.4, 0, 1.6) : polar(st.a + 14, Math.max(2.4, st.stand.length() + .6), 0); bound(side);
   G.aTarget.copy(side);
   if (LINES[key]) say([key]);
-  walkTo(st.stand, face, () => { cam.pitch = st.center ? .02 : -.06; if (st.chat) { openChat(); return; } setTimeout(() => openPanel(key), reduced ? 0 : 350); });
+  walkTo(dest, face, () => { cam.pitch = st.center ? .02 : -.06; if (st.chat) { openChat(); return; } setTimeout(() => openPanel(key), reduced ? 0 : 350); });
   markDock(key);
 }
 // moving between rooms: a quick flash, then you're standing in the doorway of the next one
