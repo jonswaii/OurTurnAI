@@ -62,7 +62,7 @@ function dropSnack(k, quiet) {
 }
 function dropItem(crib) {
   const p = P(); p.owned = p.owned || {};
-  const pool = SHOP.filter(x => x[3] > 0 && !p.owned[x[0] + '-' + x[1]] && (crib == null || CRIB.includes(x[0]) === crib));
+  const pool = SHOP.filter(x => x[3] > 0 && !x[5] && !p.owned[x[0] + '-' + x[1]] && (crib == null || CRIB.includes(x[0]) === crib));
   if (!pool.length) { dust(40); return; }
   const it = rnd(pool); p.owned[it[0] + '-' + it[1]] = 1; p.newItems = (p.newItems || []).concat(it[0] + '-' + it[1]).slice(-30); PL().save();
   haul.push({ t: 'item', slot: it[0], id: it[1], name: it[2] });
@@ -156,7 +156,7 @@ function wireLessons() {
 /* ---------------------------------------------------------------- the shop */
 const SHOP = [
   // his fits: one per slot
-  ['hoodie', 'gold', 'Gold hoodie', 0], ['hoodie', 'teal', 'Teal hoodie', 40], ['hoodie', 'purple', 'Purple hoodie', 40], ['hoodie', 'red', 'Red hoodie', 40], ['hoodie', 'black', 'Black hoodie', 60, 1], ['hoodie', 'white', 'White hoodie', 60, 1],
+  ['hoodie', 'gold', 'Gold hoodie', 0], ['hoodie', 'teal', 'Teal hoodie', 40], ['hoodie', 'purple', 'Purple hoodie', 40], ['hoodie', 'red', 'Red hoodie', 40], ['hoodie', 'black', 'Black hoodie', 60, 1], ['hoodie', 'white', 'White hoodie', 60, 1], ['hoodie', 'coral', 'Reef hoodie', 0, 0, 'reef'],
   ['afro', 'classic', 'Classic fro', 0], ['afro', 'hightop', 'High-top', 60], ['afro', 'puffs', 'Puffs', 80, 1], ['afro', 'frohawk', 'Frohawk', 120, 1],
   ['eyes', 'none', 'No glasses', 0], ['eyes', 'shades', 'Shades', 30], ['eyes', 'specs', 'Gold specs', 40], ['eyes', 'stars', 'Star shades', 70, 1],
   ['neck', 'none', 'No chain', 0], ['neck', 'chain', 'Gold chain', 50], ['neck', 'ice', 'Iced chain', 150, 1],
@@ -183,8 +183,9 @@ function renderShop() {
     <div class="sh-top"><div class="sh-pre">${PL().amariSVG('happy', L)}</div><div><span class="pd-dust big">✦ ${p.dust || 0}</span><p class="pd-pet-help">Missions drop rare fits and crib pieces. Stardust buys the rest.</p></div></div>
     <div class="sh-tabs"><button type="button" class="pd-g${shopTab === 'fits' ? ' on' : ''}" data-t="fits">Fits</button><button type="button" class="pd-g${shopTab === 'crib' ? ' on' : ''}" data-t="crib">Crib</button></div>
     ${shopMsg ? `<p class="sh-msg">${esc(shopMsg)}</p>` : ''}
-    ${slots.map(slot => `<p class="pd-label">${SLOT_NAME[slot]}</p><div class="sh-grid">${SHOP.filter(x => x[0] === slot).map(([s, id, name, price, full]) => {
-      const own = owned(s, id) || price === 0, on = wearing(s, id);
+    ${slots.map(slot => `<p class="pd-label">${SLOT_NAME[slot]}</p><div class="sh-grid">${SHOP.filter(x => x[0] === slot).map(([s, id, name, price, full, only]) => {
+      const own = owned(s, id) || (price === 0 && !only), on = wearing(s, id);
+      if (only && !own) return `<button type="button" class="sh-item lockd" data-s="${s}" data-id="${id}">${swatch(s, id)}<b>${esc(name)}</b><small>🪸 Prompt Reef only</small></button>`;
       const isNew = (p.newItems || []).includes(s + '-' + id);
       return `<button type="button" class="sh-item${on ? ' on' : ''}${own ? ' own' : ''}${isNew ? ' new' : ''}" data-s="${s}" data-id="${id}">${isNew ? '<em class="sh-new">NEW</em>' : ''}${swatch(s, id)}<b>${esc(name)}</b><small>${on ? (s === 'posters' || s === 'furn' ? 'In the crib ✓' : 'Wearing ✓') : own ? (s === 'posters' || s === 'furn' ? 'Owned · tap to put out' : 'Owned · tap to wear') : '✦ ' + price}</small>${full ? '<em>★ full ship</em>' : ''}</button>`;
     }).join('')}</div>`).join('')}
@@ -194,6 +195,7 @@ function renderShop() {
 }
 function shopTap(slot, id) {
   const p = P(), L = PL().lookNow(), item = SHOP.find(x => x[0] === slot && x[1] === id); if (!item) return;
+  if (item[5] && !owned(slot, id)) { shopMsg = 'You can’t buy the ' + item[2].toLowerCase() + '. Restore Prompt Reef in the galaxy to earn it.'; sfx('wrong'); renderShop(); return; }
   const price = item[3], toggle = slot === 'posters' || slot === 'furn';
   if (!owned(slot, id) && price > 0) {
     if (locked(item[4])) { shopMsg = 'The ' + item[2].toLowerCase() + ' is part of the full ship. A grown-up can unlock it in “Back the build”.'; sfx('wrong'); renderShop(); return; }
@@ -494,4 +496,4 @@ function boot() {
 }
 boot();
 
-W.OTAI_LIFE = { gift: giftOpen, hatchInfo, showHaul, drawReplay, openDrop, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
+W.OTAI_LIFE = { loot: from => { dropSnack(); if (Math.random() < .35) dropItem(); setTimeout(() => showHaul(from), 1400); }, gift: giftOpen, hatchInfo, showHaul, drawReplay, openDrop, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };

@@ -53,6 +53,8 @@ async function restore(code) {
   P.dust = Math.max(0, Math.min(1e6, Math.round(+P.dust || 0)));
   if (P.pet) P.pet = (+P.pet.no > 0 && isFinite(+P.pet.dna)) ? { no: Math.round(+P.pet.no), dna: (+P.pet.dna >>> 0) } : null; if (!P.pet) delete P.pet;
   if (P.inv && typeof P.inv === 'object') P.inv = Object.fromEntries(Object.entries(P.inv).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && v > 0).slice(0, 20).map(([k, v]) => [k, Math.min(99, Math.round(+v) || 0)])); else delete P.inv;
+  if (P.reef && typeof P.reef === 'object') { const r = P.reef, ks = ['coral', 'shellby', 'pinch', 'luma']; P.reef = { done: Object.fromEntries(ks.filter(k => r.done && r.done[k]).map(k => [k, 1])), cleared: r.cleared ? Math.round(+r.cleared) || 1 : 0, paid: r.paid ? 1 : 0 }; } else delete P.reef;
+  if (P.abilities && typeof P.abilities === 'object') P.abilities = P.abilities.prompt ? { prompt: 1 } : {}; else delete P.abilities;
   if (P.eggs && typeof P.eggs === 'object') P.eggs = Object.fromEntries(Object.entries(P.eggs).filter(([k, v]) => /^egg-[a-z]{2,8}$/.test(k) && typeof v === 'string').slice(0, 8).map(([k, v]) => [k, v.slice(0, 20)])); else delete P.eggs;
   if (Array.isArray(P.newItems)) P.newItems = P.newItems.filter(k => /^[a-z]+-[a-z]+$/.test(k)).slice(0, 30); else delete P.newItems;
   if (P.look && typeof P.look === 'object') { const L = P.look, ok = (v, set, d) => set.includes(v) ? v : d; P.look = { hoodie: ok(L.hoodie, Object.keys(HOODIES), 'gold'), afro: ok(L.afro, ['classic', 'hightop', 'puffs', 'frohawk'], 'classic'), eyes: ok(L.eyes, ['none', 'shades', 'specs', 'stars'], 'none'), neck: ok(L.neck, ['none', 'chain', 'ice'], 'none'), head: ok(L.head, ['none', 'phones', 'crown'], 'none'), wall: ok(L.wall, Object.keys(WALLS), 'warm'), posters: Object.fromEntries(['planet', 'turn', 'boom', 'amari'].map(k => [k, !!(L.posters && L.posters[k])])), furn: Object.fromEntries(['bag', 'lamp', 'lights', 'arcade'].map(k => [k, !!(L.furn && L.furn[k])])) }; } else delete P.look;
@@ -70,7 +72,7 @@ const RANKS = ['Cadet', 'Cadet II', 'Navigator', 'Navigator II', 'Engineer', 'En
 const level = (xp = P.xp) => { let l = 1; LEVELS.forEach((t, i) => { if (xp >= t) l = i + 1; }); return l; };
 const BADGES = {
   first: ['First step', 'Earned your first XP', '#e8b33a'],
-  hatch: ['Crib mate', 'Hung out with Amari in his crib', '#ff6bd5'],
+  hatch: ['Crib mate', 'Hung out with Amari in the crib', '#ff6bd5'],
   fake: ['Scam sniffer', 'Caught 5 fakes in Real or Fake?', '#ff6b5e'],
   chef: ['Prompt chef', 'Cooked all 3 prompts to 4 out of 4', '#e8b33a'],
   robot: ['Robot trainer', 'Taught the robot and fixed its mistakes', '#5eead4'],
@@ -78,7 +80,8 @@ const BADGES = {
   mission: ['Mechanic', 'Fixed a ship system with a mission', '#5eead4'],
   captain: ['Captain material', 'Reached level 7', '#e8b33a'],
   tamer: ['Critter whisperer', 'Got the stowaway to pick 5 out of 5', '#2fd2b0'],
-  builder: ['Builder', 'Built something real in a Builder mission', '#ffd23f']
+  builder: ['Builder', 'Built something real in a Builder mission', '#ffd23f'],
+  reef: ['Reef saver', 'Restored Prompt Reef', '#ff7a6b']
 };
 const TRICKS = { fake: 'Scam sniff', chef: 'Recipe flip', robot: 'Sky sort', hunt: 'Lie detect' };
 const GEAR = [['shades', 'Shades', 2], ['phones', 'Headphones', 3], ['chain', 'Gold chain', 4], ['crown', 'Crown', 6]];
@@ -625,7 +628,7 @@ function amariNow() {
   return P.amari;
 }
 /* his look: bought with stardust in the shop (life.js). Old level-up drip carries over. */
-const HOODIES = { gold: '#e8b33a', teal: '#2fbfa9', purple: '#7a4fd0', red: '#d8453a', black: '#1c1622', white: '#f1ece2' };
+const HOODIES = { gold: '#e8b33a', teal: '#2fbfa9', purple: '#7a4fd0', red: '#d8453a', black: '#1c1622', white: '#f1ece2', coral: '#ff7a6b' };
 const WALLS = { warm: ['#3a1d2a', '#4a2432'], midnight: ['#0f1433', '#1b2350'], teal: ['#0f3b3a', '#16524f'], purple: ['#2a1450', '#3d1f6e'], gold: ['#5a3a10', '#7a5216'] };
 function lookNow() {
   if (!P.look) {
@@ -697,6 +700,25 @@ function setPet(no, dna) {
   save(); amariChanged(); renderPet(); if (P.crew) crewCard();
   if (!had) D.dispatchEvent(new CustomEvent('otai:hatched', { detail: { no: P.pet.no } }));
   return !had;
+}
+/* ---------------------------------------------------------------- the galaxy: planets you clear (Prompt Reef first) */
+function reefNow() { const r = P.reef = P.reef || {}; r.done = r.done || {}; return r; }
+function reefDone(k) {
+  const r = reefNow(), was = !!r.cleared; if (!['coral', 'shellby', 'pinch', 'luma'].includes(k)) return { clearedNow: false };
+  const first = !r.done[k]; r.done[k] = 1; const allNow = ['coral', 'shellby', 'pinch', 'luma'].every(x => r.done[x]);
+  if (first) { P.dust = (P.dust || 0) + 15; addXP(15, 'reef'); careAdd(15); const a = amariNow(); a.fun = Math.min(100, a.fun + 15); if (!allNow) W.OTAI_LIFE && W.OTAI_LIFE.loot && W.OTAI_LIFE.loot('From helping ' + { coral: 'Coral', shellby: 'Old Shellby', pinch: 'Pinch', luma: 'Luma' }[k]); }
+  const all = ['coral', 'shellby', 'pinch', 'luma'].every(x => r.done[x]); if (all && !was) r.cleared = Date.now();
+  save(); amariChanged(); W.OTAI_SHIP && W.OTAI_SHIP.refreshReef && W.OTAI_SHIP.refreshReef();
+  return { clearedNow: all && !was };
+}
+function reefReward() {
+  const r = reefNow(); if (r.paid) return; r.paid = 1;
+  P.owned['hoodie-coral'] = 1; P.newItems = (P.newItems || []).concat('hoodie-coral'); P.abilities = Object.assign({}, P.abilities, { prompt: 1 });
+  P.dust = (P.dust || 0) + 100; badge('reef'); addXP(80, 'reef'); addSnack('cake', 2);
+  const a = amariNow(), st = stageNow();
+  if (st < 3) { a.stage = st + 1; a.care = Math.max(a.care || 0, STAGES[st + 1].need); save(); amariChanged(); D.dispatchEvent(new CustomEvent('otai:evolve', { detail: { stage: st + 1, name: STAGES[st + 1].name } })); }
+  else { save(); amariChanged(); }
+  renderPet();
 }
 /* boy or girl: picked on this device only, never sent anywhere, changeable in the crib */
 const KIND_KEY = 'otai-amari-kind';
@@ -1060,6 +1082,6 @@ if (sec) {
 
 W.OTAI_PLAY = { crewReload: () => { if (P.crew) { crewLoad(); startPoll(); } else renderCrew(); }, addXP, open: openGame, level, progress: P, save, toast, sfx, ensureCode, code: () => shipCode, rpc, badge, runGame, games: GAMES, clean: cleanOne, amariSVG, lookNow, HOODIES, WALLS, brainLvl, BRAIN_STEP, mood, amariNow, renderPet, changed: () => amariChanged(),
   refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null,
-  pet: petNow, setPet, petNo, dnaOf, giveCritter, critterSVG: () => P.critter ? critterSVG('happy') : '', petDo, homeBadges, tickle, eggFound, FOOD, inv: invNow, addSnack, eatSnack, snackCount,
+  reef: reefNow, reefDone, reefReward, pet: petNow, setPet, petNo, dnaOf, giveCritter, critterSVG: () => P.critter ? critterSVG('happy') : '', petDo, homeBadges, tickle, eggFound, FOOD, inv: invNow, addSnack, eatSnack, snackCount,
   stage: stageNow, STAGES, careAdd, nextStage, kind: kindNow, setKind, pr, voiceTune,
   amari: () => { const a = amariNow(); petTick(); return { pet: petNow(), stage: stageNow(), kind: kindNow() || 'boy', level: level(), gear: Object.assign({}, a.gear), look: JSON.parse(JSON.stringify(lookNow())), mood: mood(), energy: a.energy, fun: a.fun, mess: a.mess, brain: brainLvl() }; } };

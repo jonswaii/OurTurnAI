@@ -78,7 +78,7 @@ ST.shop = { key: 'shop', title: 'Amari’s shop', el: '#pd-shop', room: 'crib' }
 // no walking around: every station opens straight up as a panel over Amari's crib
 ['tutor', 'lessons', 'safety', 'join', 'manifesto', 'full', 'pet', 'crew', 'critter', 'shop', 'holo', 'g-fake', 'g-chef', 'g-robot', 'g-hunt'].forEach(k => { if (ST[k] && k !== 'tutor') ST[k].panelOnly = true; });
 /* three tabs at the bottom: Home (Amari's crib), Missions, Crew. Everything else lives under More. */
-const TABS = [{ k: 'home', t: 'Home', i: '🏠' }, { k: 'missions', t: 'Missions', i: '🚀' }, { k: 'crew', t: 'Crew', i: '👾' }];
+const TABS = [{ k: 'home', t: 'Home', i: '🏠' }, { k: 'galaxy', t: 'Galaxy', i: '🌌' }, { k: 'missions', t: 'Missions', i: '🎯' }, { k: 'crew', t: 'Crew', i: '👾' }];
 let tab = 'home';
 /* old room list, kept for the room code */
 const ROOMS = [
@@ -608,6 +608,7 @@ function buildInside() {
   ['pet', 'crew'].forEach(k => { ST[k].stand = new THREE.Vector3(0, 0, 2.9); ST[k].look = new THREE.Vector3(0, 1.4, 0); });
   ST.holo.stand = new THREE.Vector3(-3.4, 0, 0); ST.holo.look = new THREE.Vector3(-6.9, 1.7, 0);
   G.walkRing = mesh(new THREE.RingGeometry(.25, .32, 40), basic({ color: '#5eead4', transparent: true, opacity: 0, depthWrite: false }), [0, .03, 0], inn); G.walkRing.rotation.x = -Math.PI / 2;
+  buildGalaxy(inn);
   setRoom('bridge');
 }
 /* clean surfaces: smooth gradients and thin gold lines, no busy patterns */
@@ -687,7 +688,7 @@ D.addEventListener('otai:evolve', () => {
   const f = ui.flash; if (f) { f.style.transition = 'none'; f.style.opacity = .85; requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s ease'; f.style.opacity = 0; setTimeout(() => f.style.transition = '', 1300); }); }
 });
 
-function setRoom(k) { room = k; Object.entries(G.rooms).forEach(([n, r]) => r.grp.visible = n === k); G.pick = G.rooms[k].pick; const R = G.rooms[k]; R.enter && R.enter(); }
+function setRoom(k) { room = k; Object.entries(G.rooms).forEach(([n, r]) => r.grp.visible = n === k); G.pick = G.rooms[k].pick; if (G.amari) G.amari.visible = k !== 'map'; /* on the star map the view is the planets; Amari talks from the bubble */ const R = G.rooms[k]; R.enter && R.enter(); }
 // the bridge hologram shows how much of the ship you've fixed (each mission fixes one system)
 function drawStatus() {
   const P = W.OTAI_PLAY && W.OTAI_PLAY.progress, n = P ? [0, 1, 2, 3, 4, 5].filter(i => P.awarded && P.awarded['m' + i]).length : 0;
@@ -823,6 +824,193 @@ function tickCrib(dt, t) {
 function signSprite(st, width) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(width, width / 4), basic({ map: signTexture(st), transparent: true, depthWrite: false, toneMapped: false }));
   m.userData.billboard = true; return m;
+}
+
+/* ------------------------------------------------------------ the galaxy: a star map you fly around, and planets you land on
+   Each planet is one AI skill. Prompt Reef is open first. The rest show on the map so the galaxy feels big. */
+const PLANETS = [
+  { k: 'reef', a: 3, r: 10.5, y: -.1, s: 1.35, label: 'PROMPT REEF', skill: 'Talking to AI so it gets you', c: ['#0e6f7a', '#2fd2c4', '#ff8a7a'], ring: false },
+  { k: 'swamp', a: -15, r: 14, y: 1.6, s: 1.3, label: 'DEEPFAKE SWAMP', skill: 'Spotting fakes', c: ['#173d1f', '#4fa35a', '#c6e86a'], ring: false },
+  { k: 'desert', a: 14, r: 17.5, y: 4.2, s: 1.6, label: 'HALLUCINATION DESERT', skill: 'Catching made-up facts', c: ['#7a3d12', '#e8913a', '#ffd9a0'], ring: false },
+  { k: 'nebula', a: -12, r: 21, y: 7.2, s: 1.3, label: 'SCAM NEBULA', skill: 'Staying safe', c: ['#3b1250', '#b84fd6', '#ff6bd5'], ring: false },
+  { k: 'moon', a: 11, r: 24.5, y: 10, s: 1.25, label: 'BUILDER MOON', skill: 'Building real things', c: ['#2a3550', '#7a8aa8', '#cfd8ea'], ring: false },
+  { k: 'rings', a: -3, r: 29, y: 13.2, s: 1.6, label: 'HUSTLE RINGS', skill: 'Real money skills', c: ['#5a3a08', '#e8b33a', '#fff0b0'], ring: true }
+];
+function planetTex(cols, seed) {
+  const w = 512, h = 256, c = cnv(w, h), x = c.getContext('2d'), img = x.createImageData(w, h), d = img.data, n = makeNoise(seed), n2 = makeNoise(seed + 11);
+  const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = hex(cols[0]), B = hex(cols[1]), C = hex(cols[2]);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = i / w * 6, v = j / h * 3, e = n(u, v) * .6 + n(u * 2.3, v * 2.3) * .4, band = .5 + .5 * Math.sin(j / h * 18 + n2(u, v) * 4);
+    const t = Math.min(1, Math.max(0, e * .8 + band * .3)), k = (j * w + i) * 4;
+    const mix = t < .6 ? [0, 1, 2].map(q => A[q] + (B[q] - A[q]) * t / .6) : [0, 1, 2].map(q => B[q] + (C[q] - B[q]) * (t - .6) / .4);
+    d[k] = mix[0]; d[k + 1] = mix[1]; d[k + 2] = mix[2]; d[k + 3] = 255;
+  }
+  x.putImageData(img, 0, 0); return tex(c);
+}
+function markTex(ch, bg, fg) {
+  const c = cnv(128, 128), x = c.getContext('2d'); x.fillStyle = bg; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 8; x.strokeStyle = '#160b26'; x.stroke(); x.fillStyle = fg; x.font = 'bold 76px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 70); return tex(c);
+}
+function buildGalaxy(inn) {
+  const light = (grp, color, power, pos) => { if (phone && power < 10) return; const l = new THREE.PointLight(color, power, 40, 1.4); l.position.set(...pos); grp.add(l); };
+  /* ---------- the map: you sit in the cockpit, planets hang all around you */
+  const grp = new THREE.Group(); grp.visible = false; inn.add(grp);
+  const map = G.rooms.map = { grp, pick: [], R: 2, entry: new THREE.Vector3(0, 0, .4), bound: p => { const r = Math.hypot(p.x, p.z); if (r > .6) { p.x *= .6 / r; p.z *= .6 / r; } } };
+  const deck = mesh(new THREE.CircleGeometry(1.6, 48), std({ color: '#160b26', metalness: .6, roughness: .4 }), [0, 0, 0], grp); deck.rotation.x = -Math.PI / 2;
+  mesh(new THREE.TorusGeometry(1.6, .04, 8, 80), basic({ color: '#e8b33a' }), [0, .02, 0], grp).rotation.x = Math.PI / 2;
+  // a thin glowing orbit line through every planet
+  // a dotted flight path from planet to planet, deeper into space
+  const route = PLANETS.map(p => polar(p.a, p.r, p.y + 1.5)), rPts = [];
+  for (let i = 0; i < route.length - 1; i++) for (let q = 0; q < 14; q++) rPts.push(route[i].clone().lerp(route[i + 1], q / 14));
+  const dots = new THREE.Points(new THREE.BufferGeometry().setFromPoints(rPts), new THREE.PointsMaterial({ color: '#5eead4', size: .12, transparent: true, opacity: .7, depthWrite: false })); grp.add(dots); G.mapDots = dots;
+  G.map = { planets: {} };
+  PLANETS.forEach((p, i) => {
+    const o = new THREE.Group(); o.position.copy(polar(p.a, p.r, p.y + 1.5)); grp.add(o);
+    const ball = mesh(new THREE.SphereGeometry(p.s, 40, 24), std({ map: planetTex(p.c, 30 + i * 7), roughness: .9, metalness: 0, emissive: p.c[1], emissiveIntensity: .12 }), null, o);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,255,255,0)', p.c[1] + '66'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(p.s * 3.4); o.add(glow);
+    if (p.ring) { const rg = mesh(new THREE.TorusGeometry(p.s * 1.6, p.s * .12, 4, 80), basic({ color: '#ffd76a', transparent: true, opacity: .55 }), null, o); rg.rotation.x = 1.2; }
+    if (p.k === 'reef') [0, 1, 2].forEach(q => { const isl = mesh(new THREE.SphereGeometry(p.s * .22, 12, 8), std({ color: '#ff8a7a' }), null, ball); isl.position.setFromSphericalCoords(p.s * .97, 1 + q * .5, q * 2); isl.scale.set(1, .4, 1); });
+    const sign = signSprite({ label: p.label, sub: '', color: p.k === 'reef' ? '#5eead4' : '#b8a7d8' }, 3.2 * Math.max(1, p.r / 12)); sign.position.set(0, p.s + .9 * Math.max(1, p.r / 12), 0); o.add(sign);
+    const lock = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(p.k === 'reef' ? '▶' : '🔒', p.k === 'reef' ? '#5eead4' : '#3a2a56', '#160b26'), transparent: true, depthWrite: false })); lock.scale.setScalar(.75 * Math.max(1, p.r / 12)); lock.position.set(p.s * .9, -p.s * .7, p.s * .5); o.add(lock);
+    [ball, sign, lock].forEach(m => { m.userData.key = 'planet-' + p.k; map.pick.push(m); });
+    G.map.planets[p.k] = { o, ball, sign, lock, p };
+  });
+  map.enter = () => { refreshMap(); };
+  map.tick = (dt, t) => {
+    Object.values(G.map.planets).forEach(({ o, ball, lock }, i) => { ball.rotation.y += dt * (.08 + i * .01); o.position.y += Math.sin(t * .6 + i) * .0015; lock.position.y = -o.userData.s * .7 + Math.sin(t * 2 + i) * .06; });
+  };
+  Object.values(G.map.planets).forEach(({ o, p }) => o.userData.s = p.s);
+
+  /* ---------- Prompt Reef: a coral island in a glowing sea, four locals who need help */
+  const rg = new THREE.Group(); rg.visible = false; inn.add(rg);
+  const RR = 15, reef = G.rooms.reef = { grp: rg, pick: [], R: RR, entry: new THREE.Vector3(0, 0, 9.5), bound: p => { const r = Math.hypot(p.x, p.z), lim = RR - 1.6; if (r > lim) { p.x *= lim / r; p.z *= lim / r; } } };
+  const sc = cnv(1024, 1024), sx = sc.getContext('2d'), sg = sx.createRadialGradient(512, 512, 60, 512, 512, 512);
+  sg.addColorStop(0, '#f6d9a8'); sg.addColorStop(.7, '#e8b98a'); sg.addColorStop(.93, '#d79a74'); sg.addColorStop(1, '#3fb8b0'); sx.fillStyle = sg; sx.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, r = Math.random() * 470; sx.fillStyle = ['rgba(255,138,122,.35)', 'rgba(255,255,255,.25)', 'rgba(180,120,90,.25)', 'rgba(94,234,212,.25)'][i % 4]; sx.beginPath(); sx.arc(512 + Math.cos(a) * r, 512 + Math.sin(a) * r, 2 + Math.random() * 5, 0, 6.283); sx.fill(); }
+  const ground = mesh(new THREE.CircleGeometry(RR, 96), std({ map: tex(sc), roughness: 1 }), null, rg); ground.rotation.x = -Math.PI / 2; ground.userData.floor = true; reef.pick.push(ground);
+  const sea = mesh(new THREE.RingGeometry(RR - .3, 90, 96, 1), std({ color: '#11a6a8', roughness: .15, metalness: .3, emissive: '#0a5d66', emissiveIntensity: .5, transparent: true, opacity: .92 }), [0, -.05, 0], rg); sea.rotation.x = -Math.PI / 2;
+  light(rg, '#9ff5ea', 30, [0, 9, 0]); light(rg, '#ff9a7a', 14, [-8, 4, -6]); light(rg, '#7ab8ff', 14, [8, 4, 4]);
+  // a big ringed moon in the sky over the reef
+  const moon = mesh(new THREE.SphereGeometry(18, 40, 24), std({ map: planetTex(['#3b1250', '#7a4fd0', '#ffb3e6'], 99), roughness: 1, emissive: '#5a2a8a', emissiveIntensity: .35 }), [-40, 34, -70], rg);
+  mesh(new THREE.TorusGeometry(28, 2.2, 4, 90), basic({ color: '#ffd76a', transparent: true, opacity: .4 }), null, moon).rotation.x = 1.25;
+  // coral, kelp and glowing jellyfish
+  const coralCols = ['#ff6b5e', '#ff8a7a', '#ffb36b', '#b892ff', '#ff6bd5', '#5eead4'];
+  reef.kelp = []; reef.jelly = [];
+  for (let i = 0; i < (phone ? 34 : 54); i++) {
+    const a = Math.random() * 360, r = 4 + Math.random() * (RR - 5.5), p = polar(a, r);
+    if (Math.hypot(p.x, p.z - 9.5) < 3 || Math.abs(p.x) < 1.2 && p.z > -12) continue; // keep the landing pad and the main path clear
+    const g = new THREE.Group(); g.position.copy(p); rg.add(g); const col = coralCols[i % coralCols.length], m = std({ color: col, roughness: .7, emissive: col, emissiveIntensity: .12 });
+    if (i % 3 === 0) { for (let b = 0; b < 4; b++) { const br = mesh(new THREE.CapsuleGeometry(.07, .6 + Math.random() * .6, 4, 8), m, [Math.cos(b * 1.6) * .18, .5, Math.sin(b * 1.6) * .18], g); br.rotation.set(Math.cos(b * 1.6) * .5, 0, Math.sin(b * 1.6) * .5); } }
+    else if (i % 3 === 1) { mesh(new THREE.SphereGeometry(.35 + Math.random() * .3, 16, 12), m, [0, .25, 0], g).scale.set(1, .7, 1); }
+    else { const k = mesh(new THREE.CapsuleGeometry(.05, 1.6 + Math.random() * 1.4, 4, 8), std({ color: '#2fd27a', roughness: .8 }), [0, 1.1, 0], g); reef.kelp.push(g); g.userData.ph = Math.random() * 6; }
+  }
+  for (let i = 0; i < 10; i++) { const j = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,240,255,1)', 'rgba(255,107,213,.45)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); j.scale.setScalar(.7); j.position.copy(polar(i * 36 + 10, 5 + (i % 3) * 3, 2.4 + (i % 4) * .5)); rg.add(j); reef.jelly.push(j); }
+  // our ship, parked on the sand
+  const saucer = new THREE.Group(); saucer.position.set(0, 0, 12.2); rg.add(saucer);
+  mesh(new THREE.SphereGeometry(2.2, 40, 16), std({ color: '#2a1a46', metalness: .7, roughness: .3 }), [0, .7, 0], saucer).scale.set(1, .22, 1);
+  mesh(new THREE.TorusGeometry(2.1, .08, 8, 60), basic({ color: '#e8b33a' }), [0, .72, 0], saucer).rotation.x = Math.PI / 2;
+  mesh(new THREE.SphereGeometry(.9, 30, 16, 0, 6.283, 0, 1.57), std({ color: '#9ff5ea', transparent: true, opacity: .5, metalness: .2, roughness: .1 }), [0, .9, 0], saucer);
+  const back = signSprite({ label: 'FLY BACK', sub: 'TAP THE SHIP', color: '#e8b33a' }, 2.4); back.position.set(0, 2.5, 0); saucer.add(back);
+  saucer.traverse(o => { if (o.isMesh) { o.userData.key = 'reef-ship'; reef.pick.push(o); } });
+  // the welcome sign keeps score
+  G.reefSign = signSprite({ label: 'PROMPT REEF', sub: 'HELP THE LOCALS · 0/4', color: '#5eead4' }, 3.4); G.reefSign.position.set(0, 3.1, 5.5); rg.add(G.reefSign);
+  // the lighthouse (its beacon comes on when you fix it)
+  const lh = new THREE.Group(); lh.position.copy(polar(28, 12.2)); rg.add(lh);
+  mesh(new THREE.CylinderGeometry(.55, .85, 4.2, 20), std({ color: '#f6efdf', roughness: .6 }), [0, 2.1, 0], lh);
+  [1.2, 2.6].forEach(y => mesh(new THREE.CylinderGeometry(.62, .7, .35, 20), std({ color: '#ff6b5e', roughness: .6 }), [0, y, 0], lh));
+  mesh(new THREE.CylinderGeometry(.5, .5, .6, 16), std({ color: '#160b26', transparent: true, opacity: .6 }), [0, 4.5, 0], lh);
+  G.beacon = mesh(new THREE.SphereGeometry(.28, 16, 12), basic({ color: '#3a3050' }), [0, 4.5, 0], lh);
+  G.beaconGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,250,210,1)', 'rgba(255,215,106,.5)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); G.beaconGlow.scale.setScalar(4); G.beaconGlow.position.set(0, 4.5, 0); G.beaconGlow.visible = false; lh.add(G.beaconGlow);
+  mesh(new THREE.ConeGeometry(.6, .7, 16), std({ color: '#ff6b5e' }), [0, 5.15, 0], lh);
+  // the four locals
+  G.locals = {};
+  const LOCALS = [
+    { k: 'coral', a: -38, r: 6.5, col: '#ff8a7a', hat: 'chef' },
+    { k: 'shellby', a: 62, r: 7.2, col: '#7ec46a', hat: 'shell' },
+    { k: 'pinch', a: -100, r: 8.5, col: '#ff6b5e', hat: 'claws' },
+    { k: 'luma', a: 22, r: 10.4, col: '#b892ff', hat: 'cap' }
+  ];
+  LOCALS.forEach(L => {
+    const o = new THREE.Group(); o.position.copy(polar(L.a, L.r)); o.lookAt(0, 0, 9); rg.add(o);
+    const bm = std({ color: L.col, roughness: .55, emissive: L.col, emissiveIntensity: .1 });
+    mesh(new THREE.SphereGeometry(.45, 28, 18), bm, [0, .55, 0], o).scale.set(1, 1.1, .95);
+    if (L.hat === 'shell') { const sh = mesh(new THREE.SphereGeometry(.55, 24, 12, 0, 6.283, 0, 1.4), std({ color: '#5a3a1a', roughness: .8 }), [0, .62, -.08], o); sh.scale.set(1.05, .85, 1.05); }
+    if (L.hat === 'claws') [-1, 1].forEach(sx => { const cl = mesh(new THREE.SphereGeometry(.18, 14, 10), bm, [sx * .55, .75, .15], o); cl.scale.set(1, .6, .8); });
+    if (L.hat === 'chef') { mesh(new THREE.CylinderGeometry(.22, .26, .32, 16), std({ color: '#ffffff' }), [0, 1.15, 0], o); mesh(new THREE.SphereGeometry(.3, 16, 10), std({ color: '#ffffff' }), [0, 1.35, 0], o); }
+    if (L.hat === 'cap') mesh(new THREE.CylinderGeometry(.28, .3, .14, 16), std({ color: '#160b26' }), [0, 1.08, 0], o);
+    [-1, 1].forEach(sx => { mesh(new THREE.SphereGeometry(.11, 14, 10), basic({ color: '#fbf6ec' }), [sx * .16, .72, .38], o); mesh(new THREE.SphereGeometry(.055, 10, 8), basic({ color: '#0b0705' }), [sx * .16, .72, .48], o); });
+    const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex('!', '#ffd76a', '#160b26'), transparent: true, depthWrite: false })); mk.scale.setScalar(.6); mk.position.set(0, 1.85, 0); o.add(mk);
+    o.traverse(m => { if (m.isMesh || m.isSprite) { m.userData.key = 'npc-' + L.k; reef.pick.push(m); } });
+    G.locals[L.k] = { o, mk, L, done: false };
+  });
+  reef.enter = () => refreshReef();
+  reef.tick = (dt, t) => {
+    reef.kelp.forEach(g => g.rotation.z = Math.sin(t * 1.3 + g.userData.ph) * .12);
+    reef.jelly.forEach((j, i) => j.position.y = 2.6 + Math.sin(t * .9 + i) * .5);
+    Object.values(G.locals).forEach(({ o, mk }, i) => { mk.position.y = 1.85 + Math.sin(t * 3 + i) * .1; o.position.y = Math.abs(Math.sin(t * 2 + i)) * .04; });
+    sea.material.emissiveIntensity = .45 + Math.sin(t * .8) * .1;
+    if (G.beaconGlow.visible) G.beaconGlow.material.rotation += dt;
+    followAmari(.9, 1.2);
+  };
+}
+// Amari floats beside you out in the world
+function followAmari(side, back, ahead = 2.2, up = 0) {
+  const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  const want = new THREE.Vector3(cam.pos.x + fx * ahead + rx * side, up, cam.pos.z + fz * ahead + rz * side);
+  if (G.aTarget.distanceTo(want) > back) G.aTarget.copy(want);
+}
+function reefState() { return W.OTAI_PLAY && W.OTAI_PLAY.reef ? W.OTAI_PLAY.reef() : { done: {}, cleared: false }; }
+function refreshReef() {
+  const s = reefState(), n = Object.keys(G.locals).filter(k => s.done[k]).length;
+  Object.entries(G.locals).forEach(([k, l]) => { l.done = !!s.done[k]; l.mk.material.map = markTex(l.done ? '✓' : '!', l.done ? '#5eead4' : '#ffd76a', '#160b26'); l.mk.material.needsUpdate = true; });
+  G.reefSign.material.map = signTexture({ label: s.cleared ? 'PROMPT REEF ✓' : 'PROMPT REEF', sub: s.cleared ? 'RESTORED · NEXT PLANET SOON' : 'HELP THE LOCALS · ' + n + '/4', color: '#5eead4' }); G.reefSign.material.needsUpdate = true;
+  const lit = !!s.done.luma; G.beacon.material.color.set(lit ? '#fff6c8' : '#3a3050'); G.beaconGlow.visible = lit;
+  drawTrip();
+}
+function refreshMap() {
+  const s = reefState();
+  Object.values(G.map.planets).forEach(({ sign, lock, p }) => {
+    const open = p.k === 'reef', next = p.k === 'swamp' && s.cleared;
+    sign.material.map = signTexture({ label: p.label, sub: open ? (s.cleared ? 'RESTORED ✓ · REPLAY' : 'OPEN · TAP TO FLY') : next ? 'NEXT STOP · COMING SOON' : 'LOCKED', color: open ? '#5eead4' : next ? '#ffd76a' : '#b8a7d8' }); sign.material.needsUpdate = true;
+    lock.material.map = markTex(open ? (s.cleared ? '✓' : '▶') : '🔒', open ? '#5eead4' : next ? '#ffd76a' : '#3a2a56', '#160b26'); lock.material.needsUpdate = true;
+  });
+  drawTrip();
+}
+// a chip at the top while you're out in the galaxy
+function drawTrip() {
+  let el = D.getElementById('ship-trip');
+  if (!el) { el = D.createElement('div'); el.id = 'ship-trip'; ui.root.appendChild(el); }
+  if (room === 'reef') { const s = reefState(), n = Object.keys(G.locals || {}).filter(k => s.done[k]).length; el.innerHTML = `<b>🪸 Prompt Reef</b><span>${s.cleared ? 'Restored ✓' : n + ' of 4 locals helped'}</span><button type="button" data-fly="map">🚀 Fly back</button>`; el.hidden = false; }
+  else if (room === 'map') { el.innerHTML = `<b>🌌 The galaxy</b><span>Drag to look around. Tap a planet to fly.</span><button type="button" data-fly="home">🏠 Go home</button>`; el.hidden = false; }
+  else el.hidden = true;
+  el.querySelectorAll('[data-fly]').forEach(b => b.onclick = () => { if (W.OTAI_SOUND) W.OTAI_SOUND.sfx('tap'); b.dataset.fly === 'map' ? flyTo('map') : goTab('home'); });
+}
+// flying: a white flash, a whoosh, and you're there
+function flyTo(where, then) {
+  if (cam.mode !== 'in') return; if (chatOpen) closeChat(true); if (panelOpen) closePanel(true);
+  cam.path = []; keys.clear(); stopTalk();
+  const f = ui.flash; f.style.transition = 'opacity .35s ease'; f.style.opacity = 1; if (W.OTAI_SOUND) W.OTAI_SOUND.sfx('beam');
+  setTimeout(() => {
+    setRoom(where); const e = G.rooms[where].entry;
+    if (where === 'map') { try { localStorage.setItem('otai-galaxy-seen', '1'); } catch (er) { } }
+    cam.pos.set(e.x, 1.55, e.z); cam.yaw = 0; cam.pitch = where === 'map' ? .22 : -.08; cam.faceYaw = null;
+    G.amari.position.set(e.x + 1.2, 0, e.z - 2); G.aTarget.copy(G.amari.position);
+    tab = where === 'crib' ? 'home' : 'galaxy'; markDock(); drawTrip();
+    requestAnimationFrame(() => { f.style.transition = 'opacity .9s ease'; f.style.opacity = 0; setTimeout(() => f.style.transition = '', 1000); });
+    if (then) then();
+    else if (where === 'map') quip(reefState().cleared ? 'Prompt Reef is saved! The next planet opens soon. Wanna visit the reef again?' : 'This is the galaxy. Every planet is a skill. Prompt Reef first: the locals need us!');
+    else if (where === 'reef') quip(reefState().cleared ? 'The reef looks so good now. The locals still love seeing us.' : 'Prompt Reef! Everybody here talks to AI, but it keeps getting them wrong. Let’s help. Tap anyone with a !');
+  }, reduced ? 0 : 380);
+}
+function tapPlanet(k) {
+  if (k === 'reef') { flyTo('reef'); return; }
+  const p = PLANETS.find(x => x.k === k); quip(k === 'swamp' && reefState().cleared ? p.label.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ' is next. It opens soon, and my Prompt Power will help there.' : 'That’s ' + p.label.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ': ' + p.skill.toLowerCase() + '. Locked for now. Prompt Reef first!');
+  if (W.OTAI_SOUND) W.OTAI_SOUND.sfx('wrong');
+}
+function tapLocal(k) {
+  const l = G.locals[k]; if (!l) return;
+  const p = l.o.position, d = new THREE.Vector3(cam.pos.x - p.x, 0, cam.pos.z - p.z); d.setLength(2.2); const dest = p.clone().add(d); bound(dest);
+  walkTo(dest, yawTo(dest, new THREE.Vector3(p.x, 1.2, p.z)), () => { cam.pitch = -.12; if (W.OTAI_REEF) W.OTAI_REEF.talk(k, () => refreshReef()); });
 }
 
 /* ------------------------------------------------------------ Amari */
@@ -1222,6 +1410,9 @@ function bindInput() {
     const h = hit(e); if (!h) return; const k = h.object.userData.key;
     if (k === 'amari') { tickle(); return; }
     if (k && k.startsWith('egg-')) { egg(k, h.object); return; }
+    if (k && k.startsWith('planet-')) { tapPlanet(k.slice(7)); return; }
+    if (k && k.startsWith('npc-')) { W.OTAI_SOUND && W.OTAI_SOUND.sfx('tap'); tapLocal(k.slice(4)); return; }
+    if (k === 'reef-ship') { flyTo('map'); return; }
     if (k === 'mess') { if (W.OTAI_PLAY && W.OTAI_PLAY.clean()) { G.wave = 1.2; applyAmari(); } return; }
     if (k) { W.OTAI_SOUND && W.OTAI_SOUND.sfx(k === 'critter' ? 'squeak' : 'tap'); goStation(k); return; }
     if (h.object.userData.floor) {
@@ -1291,7 +1482,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[key];
 }
-const BUILD = 'ship-31';
+const BUILD = 'ship-32';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
@@ -1334,7 +1525,7 @@ function playVoice(id, onFail) {
 let panelOpen = null; const homes = {};
 function panelEl(key) { return D.querySelector(ST[key].el); }
 function openPanel(key) {
-  tab = key === 'lessons' || key === 'builder' ? 'missions' : key === 'crew' ? 'crew' : 'home'; if (ui.dock) markDock();
+  tab = key === 'lessons' || key === 'builder' ? 'missions' : key === 'crew' ? 'crew' : room === 'crib' ? 'home' : 'galaxy'; if (ui.dock) markDock();
   const el = panelEl(key); if (!el) return;
   const hk = ST[key].el;
   if (!homes[hk]) { const ph = D.createComment('home:' + hk); el.parentNode.insertBefore(ph, el); homes[hk] = ph; }
@@ -1355,7 +1546,7 @@ function closePanel(quiet) {
   if (el && homes[hk]) homes[hk].parentNode.insertBefore(el, homes[hk].nextSibling);
   if (room === 'crib') applyAmari(); if (room === 'arcade') drawScore();
   ui.panel.classList.remove('open'); ui.panel.hidden = true; ui.pBody.innerHTML = '';
-  start(); tab = 'home'; markDock(); goHome();
+  start(); tab = room === 'crib' ? 'home' : 'galaxy'; markDock(); goHome();
   if (!quiet) say(['back']);
 }
 function returnAll() { if (panelOpen) closePanel(true); }
@@ -1422,20 +1613,22 @@ function homeDo(k) {
 function goTab(k) {
   if (cam.mode !== 'in') return; tab = k;
   if (chatOpen) closeChat(true);
-  if (k === 'home') { if (panelOpen) closePanel(true); goHome(); }
+  if (k === 'home') { if (panelOpen) closePanel(true); if (room !== 'crib') { const back = room; flyTo('crib', () => { tab = 'home'; markDock(); goHome(); setTimeout(() => quip(back === 'reef' || back === 'map' ? (reefState().cleared ? ['Home sweet crib. Saving a whole reef makes me hungry.', 'Back home! Did you see the beacon? We did that.'][Math.floor(Math.random() * 2)] : 'Home sweet crib. The reef still needs us when you’re ready.') : 'Home sweet crib.'), 500); }); return; } goHome(); }
+  else if (k === 'galaxy') { if (panelOpen) closePanel(true); if (room !== 'map' && room !== 'reef') flyTo('map'); tab = 'galaxy'; }
   else if (k === 'missions') openPanel('lessons');
   else if (k === 'crew') openPanel('crew');
   markDock();
 }
 function goHome() {
-  if (room !== 'crib') setRoom('crib');
+  if (room !== 'crib') return;
   cam.path = []; cam.faceYaw = 0; walkTo(new THREE.Vector3(0, 0, HOME.z), 0, () => { cam.pitch = -.1; });
   G.aTarget.copy(HOME.amari);
 }
 // the bottom bar shows which tab you're on; the row above it is Amari's care buttons on Home
 function markDock() {
   ui.dock.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
-  if (ui.sub) ui.sub.classList.toggle('off', tab !== 'home');
+  let seen = false; try { seen = !!localStorage.getItem('otai-galaxy-seen'); } catch (e) { } const gb = ui.dock.querySelector('[data-k="galaxy"]'); if (gb) gb.classList.toggle('pulse', !seen && tab !== 'galaxy');
+  if (ui.sub) ui.sub.classList.toggle('off', tab !== 'home' || room !== 'crib');
   if (W.OTAI_PLAY && W.OTAI_PLAY.homeBadges && ui.sub) W.OTAI_PLAY.homeBadges(ui.sub);
 }
 // Amari's little quips on Home (no recording: babble)
@@ -1481,7 +1674,7 @@ function fail() {
   active = false; H.classList.remove('ship-on', 'ship-boot'); H.classList.add('ship-failed'); ui.root.hidden = true;
   D.querySelectorAll('[data-board]').forEach(b => b.hidden = true);
 }
-W.OTAI_SHIP = { quip, tab: goTab, enter, exit, go: k => goStation(k), room: k => switchRoom(k), isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation }) };
+W.OTAI_SHIP = { quip, flyTo, refreshReef: () => { if (built && G.locals) { refreshReef(); refreshMap(); } }, where: () => room, tab: goTab, enter, exit, go: k => goStation(k), room: k => switchRoom(k), isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation, tapLocal, tapPlanet, hitAt: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), camera); const h = r.intersectObjects(G.pick.concat(G.amariPick || []), false)[0]; return h ? (h.object.userData.key || (h.object.userData.floor ? 'floor' : 'thing')) : null; } }) };
 
 // boarding buttons on the simple page
 D.querySelectorAll('[data-board]').forEach(b => { b.hidden = H.classList.contains('no-webgl'); b.addEventListener('click', () => enter({ intro: !b.classList.contains('to-ship') })); });

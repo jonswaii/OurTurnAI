@@ -769,6 +769,27 @@ html.ship-nap #ship-gl{filter:brightness(.4) saturate(.6);transition:filter .8s}
 .rp-stage{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid rgba(94,234,212,.35)}
 .er-crit svg{width:44px;height:44px}
 #pd-critter,#ship-panel-body .pd-critter{display:none!important}
+#ship-trip{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 166px);z-index:6;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:min(360px,calc(100% - 24px));padding:9px 12px;border-radius:16px;background:rgba(10,6,24,.86);border:1.5px solid #5eead4;color:#f6efdf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#ship-trip[hidden]{display:none}#ship-trip b{font-size:.95rem}#ship-trip span{grid-column:1;font-size:.78rem;color:#c8bfdc}
+#ship-trip button{grid-column:2;grid-row:1/3;padding:9px 12px;border-radius:12px;border:0;background:#5eead4;color:#160b26;font:800 .8rem system-ui,sans-serif;cursor:pointer}
+#ship.chatting #ship-trip{display:none}
+#ship-dock.tabs{grid-template-columns:repeat(4,1fr)!important}
+#ship-dock.tabs button.pulse{border-color:#5eead4;animation:paNeed 1.3s ease-in-out infinite}
+.rf-card{border-color:var(--c)!important;max-height:86vh;overflow:auto;text-align:left!important}
+.rf-who{display:flex;align-items:center;gap:10px}.rf-who i{font-style:normal;font-size:2.2rem}.rf-who span{display:grid}.rf-who b{font-size:1.15rem;color:#ffd76a}.rf-who small{color:#c8bfdc}
+.rf-body{display:grid;gap:10px}
+.rf-say{margin:0;color:#f6efdf!important;font-size:.95rem!important}.rf-say b{color:var(--c)}
+.rf-amari{padding:8px 10px;border-radius:12px;background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.35)}.rf-amari b{color:#5eead4}
+.rf-ai{padding:10px 12px;border-radius:12px;background:#0b0618;border:1.5px dashed rgba(255,255,255,.25);font-family:ui-monospace,Menlo,monospace}
+.rf-ai.good{border:1.5px solid #7ee08a;background:rgba(126,224,138,.08)}
+.rf-ai small,.rf-prompt small{display:block;font-family:system-ui,sans-serif;color:#b892ff;font-size:.72rem;margin-bottom:4px}.rf-ai p,.rf-prompt p{margin:0!important;color:#f6efdf!important;font-size:.9rem!important}
+.rf-prompt{padding:10px 12px;border-radius:12px;background:rgba(255,215,106,.08);border:1.5px solid rgba(255,215,106,.4)}
+.rf-prompt em{color:#8a7aa8}
+.rf-tt{margin:4px 0 0!important;font-weight:800;color:#ffd76a!important;font-size:.88rem!important}
+.rf-chips,.rf-ab{display:flex;flex-wrap:wrap;gap:6px}.rf-ab{display:grid}
+.rf-chip{padding:9px 12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#f6efdf;font:600 .85rem/1.3 system-ui,sans-serif;cursor:pointer;text-align:left}
+.rf-chip.on{border-color:#7ee08a;background:rgba(126,224,138,.14)}
+.sh-item.lockd{opacity:.6;border-style:dashed}
 .otai-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .otai-modal .gf-card{position:relative;width:min(380px,100%);padding:22px 18px 18px;border-radius:20px;border:2px solid #e8b33a;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
 .otai-modal .gf-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#b892ff;font-size:1.1rem;cursor:pointer;padding:6px;width:auto}
@@ -1826,13 +1847,14 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=5"></script>
 <script type="module" src="amari-chat.js?v=8"></script>
-<script type="module" src="play.js?v=21"></script>
-<script type="module" src="life.js?v=12"></script>
+<script type="module" src="play.js?v=22"></script>
+<script type="module" src="life.js?v=13"></script>
+<script type="module" src="reef.js?v=1"></script>
 <script type="module" src="sound.js?v=5"></script>
 <script>
 /* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
    and a new service worker takes over and reloads the page by itself. */
-window.OTAI_BUILD = 'ship-31';
+window.OTAI_BUILD = 'ship-32';
 (function () {
   const KEY = 'otai-reloaded-for';
   function check() {
@@ -1854,7 +1876,7 @@ window.OTAI_BUILD = 'ship-31';
   }
 })();
 </script>
-<script type="module" src="ship.js?v=31"></script>
+<script type="module" src="ship.js?v=32"></script>
 
 </body>
 </html>
