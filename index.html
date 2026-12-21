@@ -412,7 +412,7 @@ html.ship-on body{overflow:hidden}
 @keyframes shipNew{50%{box-shadow:0 0 0 6px rgba(232,179,58,.25)}}
 @media(max-width:440px){.ship-logo{display:none}}
 #ship-hint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:5;margin:0;padding:8px 14px;border-radius:12px;background:rgba(2,2,8,.6);font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;color:#cfe;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-#amari-say{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);z-index:5;max-width:560px;margin:0 auto;padding:14px 16px 14px;border-radius:18px;background:rgba(8,12,32,.86);border:2px solid #5eead4;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
+#amari-say{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);z-index:5;max-width:560px;margin:0 auto;padding:14px 16px 14px;border-radius:18px;background:rgba(8,12,32,.86);border:2px solid #5eead4;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
 #amari-say .amari-who{display:block;font-family:var(--mono);font-weight:700;font-size:.7rem;letter-spacing:.16em;color:#5eead4;margin-bottom:4px}
 #amari-text{margin:0;font-size:1.08rem;line-height:1.45;min-height:1.45em;color:#fff}
 #amari-next{position:absolute;right:10px;bottom:-16px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--gold);color:#100d09;font-weight:800;font-size:.9rem!important}
@@ -484,7 +484,17 @@ html.ship-on .toast{z-index:1200}
 #ship-chat .at-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 #ship-chat .at-chips button{flex:0 0 auto}
 @media(min-width:900px){#ship-chat{left:auto;right:16px;bottom:16px;width:440px;max-height:78%}#ship-chat .at-log{max-height:48vh}}
-#ship.chatting #ship-dock,#ship.chatting #amari-say,#ship.chatting #ship-hint{display:none!important}
+#ship.chatting #ship-dock,#ship.chatting #amari-say,#ship.chatting #ship-hint,#ship.chatting #ship-sub,#ship.intro #ship-sub{display:none!important}
+#ship-sub{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:4px 12px;scrollbar-width:none;justify-content:safe center}
+#ship-sub::-webkit-scrollbar{display:none}
+#ship-sub[hidden]{display:none}
+#ship-sub button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(232,179,58,.55);background:rgba(22,11,38,.82);color:#ffe0a3;font-weight:700;font-size:.8rem!important;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ship-sub button.on,#ship-sub button:hover{background:#e8b33a;color:#160b26}
+#ship-dock button.on{border-color:#e8b33a;background:rgba(60,30,90,.92)}
+#ship-panel-body>.pd-pet,#ship-panel-body>.pd-crew{margin:18px auto 40px;max-width:520px;width:calc(100% - 28px)}
+#ship-panel-body #play .pd-pet,#ship-panel-body #play .pd-crew{display:none}
+#ship-panel-body #play .pd-main{grid-template-columns:1fr}
+#ship-panel[data-key^="g-"] #play .at-head,#ship-panel[data-key^="g-"] #pd-card{display:none}
 /* Afrofuturist pattern: gold Adinkra-style shapes wired like a circuit board */
 .amari-talk,.play{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23e8b33a' stroke-opacity='.10' stroke-width='1.5'%3E%3Cpath d='M10 60h30v-30h40v30h30M60 10v20M60 90v20'/%3E%3Ccircle cx='60' cy='60' r='12'/%3E%3Ccircle cx='60' cy='60' r='5'/%3E%3Cpath d='M20 20l8 8-8 8-8-8zM100 100l8 8-8 8-8-8z'/%3E%3Ccircle cx='40' cy='30' r='2.5' fill='%23e8b33a' fill-opacity='.15'/%3E%3Ccircle cx='80' cy='60' r='2.5' fill='%23e8b33a' fill-opacity='.15'/%3E%3C/svg%3E"),var(--sec-bg,none)}
 .amari-talk{--sec-bg:linear-gradient(180deg,#1e0d3a,#160b26)}
@@ -699,11 +709,11 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
   <div id="ship-load"><span class="dot"></span><p>Ship incoming…</p></div>
   <div class="ship-top">
     <span class="ship-logo">Our Turn <b>AI.</b></span>
-    <button id="ship-new" type="button" hidden>✦ NEW: Games + Pets</button>
+    <button id="ship-new" type="button" hidden>✦ NEW: Arcade + Amari’s crib</button>
     <button id="ship-skip" type="button" hidden>Skip ›</button>
     <button id="ship-simple" type="button">Simple view</button>
   </div>
-  <p id="ship-hint" hidden>Drag to look · tap the floor to walk · tap what glows</p>
+  <p id="ship-hint" hidden>Drag to look · tap what glows · switch rooms at the bottom</p>
   <div id="amari-say" hidden aria-live="polite"><span class="amari-who">AMARI</span><p id="amari-text"></p><button id="amari-next" type="button" hidden>Next ›</button></div>
   <nav id="ship-dock" hidden aria-label="Ship stations"></nav>
   <div id="ship-chat" hidden><div class="at-top"><b>Talking with Amari</b><button type="button" id="ship-chat-close">‹ Back to the ship</button></div><div id="ship-chat-slot"></div></div>
@@ -727,7 +737,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <a class="join" href="#join">Join</a>
     </nav>
   </div>
-  <a class="new-bar" href="#play">✦ NEW: Games + Pets · tap to play ›</a>
+  <a class="new-bar" href="#play">✦ NEW: Arcade + Amari levels up · tap ›</a>
 </header>
 <button class="to-ship" type="button" data-board hidden>🛸 Back to the ship</button>
 
@@ -892,10 +902,10 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
     <div class="wrap">
       <div class="at-head">
         <div>
-          <p class="kicker">play deck · games · your AI pet ↓</p>
+          <p class="kicker">play deck · games · your Amari ↓</p>
           <h2 id="play-title">Play<br>deck<span class="gold">.</span></h2>
         </div>
-        <p>Four games that show you how AI really works, a little AI pet you raise by learning, and XP that levels you up. Saved on this device. No account.</p>
+        <p>Four games that show you how AI really works, and an Amari who levels up with you: new drip, a nicer crib, and he picks up everything you learn. No account.</p>
       </div>
       <div class="pd-card" id="pd-card"></div>
       <div class="pd-main" id="pd-main">
@@ -1027,7 +1037,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       <div class="full-card">
         <p class="kicker">the full ship · early access</p>
         <h2>Back the build<span class="gold">.</span></h2>
-        <p>Everything on the ship right now is free: talking with Amari (15 answers a day), the six lessons, the 3-question plan, and the Play deck with its games and AI pet. The full version is still being built. That's where the longer tutor and the tracks for artists, trades, youth and business will live.</p>
+        <p>Everything on the ship right now is free: talking with Amari (15 answers a day), the six lessons, the 3-question plan, and the Play deck with its games. The full version is still being built. That's where the longer tutor and the tracks for artists, trades, youth and business will live.</p>
         <p class="full-price">$5.99 <small>a month · early access</small></p>
         <p><strong>Straight up:</strong> right now your $5.99 backs the build. Nothing extra unlocks on this site yet. When the full version is ready, early backers get it first.</p>
         <a class="btn btn-solid" id="full-buy" href="https://buy.stripe.com/cNiaEZgzz9Id0av3ux3Ru09" rel="noopener">Back the build · $5.99/mo</a>
@@ -1063,7 +1073,7 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
       </div>
       <div class="privacy-note" id="privacy">
         <b>What we keep about you: basically nothing.</b>
-        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your XP, badges and pet are saved under your secret ship code, and that’s all. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
+        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your XP, badges, Amari’s drip and a crew name you pick from a list are saved under your secret ship code, and that’s all. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
       </div>
     </div>
   </section>
@@ -1609,8 +1619,8 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=2"></script>
 <script type="module" src="amari-chat.js?v=4"></script>
-<script type="module" src="play.js?v=5"></script>
-<script type="module" src="ship.js?v=6"></script>
+<script type="module" src="play.js?v=6"></script>
+<script type="module" src="ship.js?v=7"></script>
 
 </body>
 </html>

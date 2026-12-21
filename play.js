@@ -12,7 +12,7 @@ const sfx = n => V() && V().sfx(n);
 
 /* ================================================================ progress */
 const KEY = 'otai-progress';
-const P = Object.assign({ xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0, pet: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
+const P = Object.assign({ xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } syncSoon(); };
 
 /* ================================================================ ship code: log in with no email
@@ -47,8 +47,10 @@ async function restore(code) {
   if (!CODE_RE.test(code)) return 'That doesn’t look like a ship code. It’s two words and three numbers, like COMET-TIGER-427.';
   let data = null; try { data = await rpc('otai_ship_get', { p_code: code }); } catch (e) { return 'Couldn’t reach the ship. Try again in a minute.'; }
   if (!data || typeof data !== 'object') return 'No ship found with that code. Check the spelling.';
-  Object.keys(P).forEach(k => delete P[k]); Object.assign(P, { xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0, pet: null }, data);
-  if (P.pet) { const p = P.pet; P.pet = { name: NAMES.includes(p.name) ? p.name : 'Byte', color: COLORS.includes(p.color) ? p.color : COLORS[0], energy: Math.max(0, Math.min(100, +p.energy || 50)), last: Date.now(), born: +p.born || Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(p.gear && p.gear[g])])) }; }
+  Object.keys(P).forEach(k => delete P[k]); Object.assign(P, { xp: 0, badges: {}, tricks: {}, awarded: {}, best: {}, chatDay: '', chatXp: 0 }, data);
+  if (P.pet && !P.amari) amariNow(); delete P.pet;
+  if (P.amari) { const a = P.amari; P.amari = { energy: Math.max(12, Math.min(100, +a.energy || 60)), last: Date.now(), seen: Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(a.gear && a.gear[g])])) }; }
+  if (P.nick && !NAMES.includes(P.nick)) delete P.nick;
   P.xp = Math.max(0, Math.min(1e6, +P.xp || 0));
   if (P.crew && !(typeof P.crew.code === 'string' && /^[A-Z]{5}$/.test(P.crew.code) && typeof P.crew.secret === 'string')) P.crew = null;
   shipCode = code; try { localStorage.setItem('otai-ship-code', code); localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
@@ -60,7 +62,7 @@ const RANKS = ['Cadet', 'Cadet II', 'Navigator', 'Navigator II', 'Engineer', 'En
 const level = (xp = P.xp) => { let l = 1; LEVELS.forEach((t, i) => { if (xp >= t) l = i + 1; }); return l; };
 const BADGES = {
   first: ['First step', 'Earned your first XP', '#e8b33a'],
-  hatch: ['Pet parent', 'Hatched your AI pet', '#b892ff'],
+  hatch: ['Crib mate', 'Hung out with Amari in his crib', '#ff6bd5'],
   fake: ['Scam sniffer', 'Caught 5 fakes in Real or Fake?', '#ff6b5e'],
   chef: ['Prompt chef', 'Cooked all 3 prompts to 4 out of 4', '#e8b33a'],
   robot: ['Robot trainer', 'Taught the robot and fixed its mistakes', '#5eead4'],
@@ -69,19 +71,19 @@ const BADGES = {
   captain: ['Captain material', 'Reached level 7', '#e8b33a']
 };
 const TRICKS = { fake: 'Scam sniff', chef: 'Recipe flip', robot: 'Sky sort', hunt: 'Lie detect' };
-const GEAR = [['shades', 'Shades', 2], ['afro', 'Afro', 3], ['phones', 'Headphones', 4], ['crown', 'Crown', 6]];
+const GEAR = [['shades', 'Shades', 2], ['phones', 'Headphones', 3], ['chain', 'Gold chain', 4], ['crown', 'Crown', 6]];
 
 function badge(k) { if (P.badges[k]) return; P.badges[k] = Date.now(); save(); toast('Badge: ' + BADGES[k][0], BADGES[k][2]); renderCard(); }
 function addXP(amount, why, cap) {
   amount = Math.round(amount); if (!(amount > 0)) return;
   if (cap === 'chat') { const d = new Date().toDateString(); if (P.chatDay !== d) { P.chatDay = d; P.chatXp = 0; } amount = Math.min(amount, 30 - P.chatXp); if (amount <= 0) return; P.chatXp += amount; }
   const before = level(); P.xp += amount;
-  if (P.pet) { petTick(); P.pet.energy = Math.min(100, P.pet.energy + amount); }
+  petTick(); amariNow().energy = Math.min(100, amariNow().energy + amount);
   save(); sfx('xp'); floatXP('+' + amount + ' XP');
   if (!P.badges.first) badge('first');
   const after = level();
   if (after > before) {
-    setTimeout(() => { sfx('level'); toast('Level ' + after + ' · ' + RANKS[after - 1], '#5eead4'); petSay(after === 3 || after === 5 || after === 8 ? 'Whoa, I grew!' : 'Level up! Let’s keep going.'); }, 350);
+    setTimeout(() => { sfx('level'); toast('Level ' + after + ' · ' + RANKS[after - 1], '#5eead4'); petSay(after === 2 || after === 3 || after === 4 || after === 6 ? 'Level up! New drip just dropped. Come see.' : 'Level up! My crib’s getting nicer.'); amariChanged(); }, 350);
     if (after >= 7) badge('captain');
   }
   renderCard(); renderPet();
@@ -127,7 +129,7 @@ function renderCard() {
       : `<span>Earn your first XP and you get a ship code. It’s your login. No email needed.</span>`}
       <button type="button" class="pd-g" data-c="use">Have a code?</button></div>
     <div class="pd-code-in" hidden><input class="pd-input" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="COMET-TIGER-427" aria-label="Ship code"><button type="button" class="pd-btn small" data-c="go">Load my ship</button><p class="pd-note"></p></div>
-    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your XP, badges and pet. Keep it secret like a password.</p>`;
+    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your XP, badges and Amari’s drip. Keep it secret like a password.</p>`;
   const cp = $('[data-c="copy"]', ui.card); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(shipCode); } catch (e) { } cp.textContent = 'Copied'; sfx('pop'); };
   const box = $('.pd-code-in', ui.card);
   $('[data-c="use"]', ui.card).onclick = () => { box.hidden = !box.hidden; if (!box.hidden) $('input', box).focus(); };
@@ -427,7 +429,7 @@ function gameHunt(box) {
 const EMOTES = { wave: '👋', fire: '🔥', party: '🎉', hundred: '💯', robot: '🤖', alien: '👽' };
 let crewView = null, crewPoll = 0, crewMsg = '';
 function mySecret() { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
-function myCard() { return { pet: P.pet ? P.pet.name : null, color: P.pet ? P.pet.color : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length }; }
+function myCard() { const a = P.amari || { gear: {} }; return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g) }; }
 async function crewCard() { if (!P.crew) return; try { await rpc('otai_crew_join', { p_code: P.crew.code, p_secret: P.crew.secret, p_card: myCard() }); } catch (e) { } }
 async function crewLoad() {
   if (!P.crew) { crewView = null; return renderCrew(); }
@@ -435,7 +437,9 @@ async function crewLoad() {
   if (crewView === null && !crewMsg) { crewMsg = 'That crew is gone.'; P.crew = null; save(); }
   renderCrew();
 }
+const DOTS = ['#5eead4', '#e8b33a', '#b892ff', '#ff6b5e', '#ff6bd5', '#2f9e5b'];
 async function crewStart() {
+  if (!NAMES.includes(P.nick)) return nickPicker(W.__pd.crew, crewStart);
   crewMsg = 'Making your crew…'; renderCrew();
   try { const code = await rpc('otai_crew_make', {}); if (!code) throw 0; P.crew = { code, secret: mySecret() }; save(); await crewCard(); crewMsg = ''; sfx('level'); toast('Crew made: ' + code, '#b892ff'); }
   catch (e) { crewMsg = 'Couldn’t make a crew right now. Try again.'; }
@@ -444,6 +448,7 @@ async function crewStart() {
 async function crewJoin(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
   if (code.length !== 5) { crewMsg = 'Crew codes are 5 letters.'; return renderCrew(); }
+  if (!NAMES.includes(P.nick)) return nickPicker(W.__pd.crew, () => crewJoin(code));
   const c = { code, secret: mySecret() };
   try { const ok = await rpc('otai_crew_join', { p_code: code, p_secret: c.secret, p_card: myCard() }); if (!ok) { crewMsg = 'No crew with that code, or it’s full (12 max).'; return renderCrew(); } }
   catch (e) { crewMsg = 'Couldn’t reach the crew. Try again.'; return renderCrew(); }
@@ -456,7 +461,7 @@ function renderCrew() {
   if (!P.crew) {
     box.innerHTML = `<p class="pd-k">your crew · play with friends</p>
       <h3 class="pd-crew-h">Learn with your friends</h3>
-      <p class="pd-pet-help">Start a crew and give your friends the code, or join theirs. You’ll see each other’s pets and levels and send emotes. No chat, no strangers.</p>
+      <p class="pd-pet-help">Start a crew and give your friends the code, or join theirs. You’ll see each other’s Amari, levels and drip, and send emotes. No chat, no strangers.</p>
       <div class="pd-row"><button type="button" class="pd-btn" data-c="start">Start a crew</button></div>
       <div class="pd-code-in"><input class="pd-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KQZTR" aria-label="Crew code"><button type="button" class="pd-btn small ghost" data-c="join">Join a crew</button></div>
       <p class="pd-note">${esc(crewMsg)}</p>`;
@@ -470,8 +475,9 @@ function renderCrew() {
     <h3 class="pd-crew-h">Crew code <span class="pd-code-v">${esc(P.crew.code)}</span></h3>
     <p class="pd-pet-help">Give this code to friends you know in real life so they can join.</p>
     <ul class="pd-crew-list">${rows.map(r => {
-      const c = r.card || {}, name = NAMES.includes(c.pet) ? c.pet : 'No pet yet', col = COLORS.includes(c.color) ? c.color : '#6b6680';
-      return `<li class="${r.me ? 'me' : ''}"><i style="background:${col}"></i><b>${esc(name)}${r.me ? ' (you)' : ''}</b><span>Lvl ${Math.max(1, Math.min(10, +c.lvl || 1))} · ${Math.max(0, +c.badges || 0)} badges</span><em>${EMOTES[r.emote] || ''}</em></li>`;
+      const c = r.card || {}, nm = NAMES.includes(c.nick) ? c.nick : NAMES.includes(c.pet) ? c.pet : 'Crewmate', col = DOTS[NAMES.indexOf(nm) % DOTS.length] || '#6b6680';
+      const drip = (Array.isArray(c.gear) ? c.gear : []).map(g => ({ shades: '🕶', phones: '🎧', chain: '⛓', crown: '👑' }[g] || '')).join('');
+      return `<li class="${r.me ? 'me' : ''}"><i style="background:${col}"></i><b>${esc(nm)}’s Amari${r.me ? ' (you)' : ''} ${drip}</b><span>Lvl ${Math.max(1, Math.min(10, +c.lvl || 1))} · ${Math.max(0, +c.badges || 0)} badges</span><em>${EMOTES[r.emote] || ''}</em></li>`;
     }).join('') || '<li>Loading…</li>'}</ul>
     <div class="pd-emotes" aria-label="Send an emote">${Object.entries(EMOTES).map(([k, e]) => `<button type="button" class="pd-g" data-e="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
     <div class="pd-row"><button type="button" class="pd-btn small ghost" data-c="copy">Copy code</button><button type="button" class="pd-btn small ghost" data-c="leave">Leave crew</button></div>
@@ -483,107 +489,124 @@ function renderCrew() {
   $('[data-c="leave"]', box).onclick = async () => { const c = P.crew; P.crew = null; save(); clearInterval(crewPoll); crewView = null; crewMsg = 'You left the crew.'; renderCrew(); try { await rpc('otai_crew_leave', { p_code: c.code, p_secret: c.secret }); } catch (e) { } };
 }
 
-/* ================================================================ the AI pet */
-const COLORS = ['#5eead4', '#e8b33a', '#b892ff', '#ff6b5e'];
+/* ================================================================ Amari is alive
+   No separate pet: every kid's Amari is alive. He gets sleepy and hungry while you're away, he's glad when you come back,
+   he picks up what you learn, and he and his crib level up with you. He never dies and never guilt-trips anybody.
+   Nothing personal is kept: names for the crew list come from a preset list, nobody types one. */
+const NAMES = ['Byte', 'Sparky', 'Pixel', 'Comet', 'Zuri', 'Bolt', 'Nebula', 'Juju', 'Mango', 'Glitch', 'Echo', 'Kiko', 'Orbit', 'Blip', 'Nova', 'Tango', 'Bloop', 'Ziggy', 'Waffles', 'Jet', 'Kwasi', 'Asha', 'Moxie', 'Biscuit'];
+const CRIB = [['Couch + plants', 1], ['Record player', 2], ['Fish tank', 3], ['Neon sign', 4], ['Lava lamp', 5]];
+// what Amari picks up from you: every mission you finish and every game you master shows up in how he talks
+const LEARNED = [
+  ['m0', 'Pattern sense', 'AI guesses patterns. Sounding sure isn’t the same as being right. You taught me that.'],
+  ['m1', 'Asking right', 'Who it’s for, what you want back, the details. I ask way better now.'],
+  ['m2', 'Practice, not cheating', 'I use AI to practice, not to do it for me. Respect.'],
+  ['m3', 'Real hustle', 'Real work, real offers. Anybody promising easy money is selling something.'],
+  ['m4', 'Scam radar', 'Rush plus money means stop and check. My radar’s on.'],
+  ['m5', 'Helper builder', 'One helper, one job. I built one in my head already.'],
+  ['fake', 'Fake spotter', 'Sniff sniff. That link smells like a scam.'],
+  ['chef', 'Prompt cooking', 'Who, what, details, limits. Now that’s a recipe.'],
+  ['robot', 'Teaching by example', 'Bad examples, bad robot. Good examples, good robot.'],
+  ['hunt', 'Lie detector', 'One of those facts was made up and you caught it. I’m checking everything now.']
+];
+const learned = () => LEARNED.filter(([k]) => P.awarded[k] || P.badges[k]);
+function amariNow() {
+  if (!P.amari) {
+    const old = P.pet; // kids who raised the old pet keep its energy, drip and name
+    P.amari = { energy: old ? Math.max(12, Math.min(100, +old.energy || 60)) : 70, last: Date.now(), seen: Date.now(), gear: {} };
+    if (old && old.gear) GEAR.forEach(([g]) => { if (old.gear[g]) P.amari.gear[g] = true; });
+    if (old && NAMES.includes(old.name) && !P.nick) P.nick = old.name;
+    delete P.pet;
+  }
+  return P.amari;
+}
 function petTick() {
-  const p = P.pet; if (!p) return;
-  const now = Date.now(), mins = (now - (p.last || now)) / 60000;
-  if (mins > 0) p.energy = Math.max(12, p.energy - mins / 20); // gets sleepy slowly, never sick, never gone
-  p.last = now;
+  const a = amariNow(), now = Date.now(), mins = (now - (a.last || now)) / 60000;
+  if (mins > 0) a.energy = Math.max(12, a.energy - mins / 20); // slowly gets hungry, then sleepy. Never sick, never gone.
+  a.last = now;
 }
-function stage(l = level()) { return l >= 8 ? 3 : l >= 5 ? 2 : l >= 3 ? 1 : 0; }
-const STAGES = ['Baby', 'Kid', 'Teen', 'Legend'];
-function petSVG(p, mood) {
-  const s = stage(), sc = [.78, .9, 1, 1.08][s], c = p.color, sleepy = mood === 'sleepy', happy = mood === 'happy';
-  const gear = p.gear || {};
-  const eyes = (s === 3 ? [[-14, 0], [0, -6], [14, 0]] : [[-10, 0], [10, 0]]).map(([x, y]) => sleepy
-    ? `<path d="M${x - 5} ${y + 2} q5 4 10 0" stroke="#100d09" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
-    : `<circle cx="${x}" cy="${y}" r="6" fill="#fff"/><circle cx="${x + 1}" cy="${y + 1}" r="3.2" fill="#100d09"/><circle cx="${x + 2}" cy="${y - 1}" r="1.1" fill="#fff"/>`).join('');
-  const ants = (s >= 1 ? [-12, 12] : [0]).map(x => `<path d="M${x} -38 Q${x * 1.4} -52 ${x * 1.6} -60" stroke="${c}" stroke-width="3" fill="none"/><circle class="pd-glow" cx="${x * 1.6}" cy="-62" r="5" fill="#fff3c4"/>`).join('');
-  return `<svg viewBox="-60 -80 120 130" class="pd-petsvg${happy ? ' happy' : ''}${sleepy ? ' sleepy' : ''}" aria-hidden="true">
-    <ellipse cx="0" cy="44" rx="34" ry="6" fill="rgba(0,0,0,.35)"/>
-    <g class="pd-body" transform="scale(${sc})">
-      ${gear.afro ? `<g fill="#1a1410">${[-30, -18, -4, 10, 24, 34].map((x, k) => `<circle cx="${x}" cy="${-30 - (k % 2) * 6}" r="14"/>`).join('')}</g>` : ants}
-      <path d="M-36 10 C-38 -30 38 -30 36 10 C36 34 20 42 0 42 C-20 42 -36 34 -36 10Z" fill="${c}"/>
-      <path d="M-26 -8 C-22 -22 -6 -24 4 -22" stroke="rgba(255,255,255,.5)" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <g transform="translate(0,4)">${eyes}</g>
-      ${gear.shades && !sleepy ? `<g transform="translate(0,4)"><rect x="-22" y="-6" width="18" height="11" rx="4" fill="#100d09"/><rect x="4" y="-6" width="18" height="11" rx="4" fill="#100d09"/><path d="M-4 -2 h8" stroke="#100d09" stroke-width="3"/></g>` : ''}
-      <path d="${happy ? 'M-9 18 Q0 28 9 18' : sleepy ? 'M-4 20 h8' : 'M-7 19 Q0 24 7 19'}" stroke="#100d09" stroke-width="3" fill="${happy ? '#8a2f2f' : 'none'}" stroke-linecap="round"/>
-      <circle cx="-22" cy="14" r="4" fill="rgba(255,107,94,.45)"/><circle cx="22" cy="14" r="4" fill="rgba(255,107,94,.45)"/>
-      ${gear.phones ? `<path d="M-34 0 Q-34 -40 0 -40 Q34 -40 34 0" stroke="#100d09" stroke-width="5" fill="none"/><rect x="-42" y="-6" width="12" height="18" rx="5" fill="#ff6b5e"/><rect x="30" y="-6" width="12" height="18" rx="5" fill="#ff6b5e"/>` : ''}
-      ${gear.crown ? `<path d="M-16 -34 l6 -14 l10 10 l10 -10 l6 14z" fill="#e8b33a" stroke="#100d09" stroke-width="2"/>` : ''}
-    </g>${sleepy ? '<text x="30" y="-40" class="pd-zzz">z z</text>' : ''}</svg>`;
+function mood() { const a = amariNow(); return petMood || (a.energy < 25 ? 'sleepy' : a.energy < 50 ? 'hungry' : 'ok'); }
+const MOOD_WORD = { ok: 'feeling good', happy: 'hyped', hungry: 'hungry', sleepy: 'sleepy' };
+// he missed you: coming back after a while gets a happy welcome, never a guilt trip
+const missed = (() => { const a = P.amari; if (!a || !a.seen) return false; return Date.now() - a.seen > 18 * 3600e3; })();
+function amariSVG(m, gear) {
+  const sleepy = m === 'sleepy', happy = m === 'happy', hungry = m === 'hungry';
+  const eye = (x, y, r) => sleepy ? `<path d="M${x - r} ${y} q${r} ${r * .8} ${r * 2} 0" stroke="#100d09" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fbf6ec"/><circle cx="${x}" cy="${y + 1}" r="${r * .62}" fill="#d99a3a"/><circle cx="${x}" cy="${y + 1}" r="${r * .42}" fill="#0b0705"/><circle cx="${x + r * .3}" cy="${y - r * .3}" r="${r * .18}" fill="#fff"/>`;
+  const curls = []; for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2; const rr = 46 + (i % 3) * 3; curls.push(`<circle cx="${(Math.cos(t) * rr).toFixed(1)}" cy="${(-18 + Math.sin(t) * rr * .82).toFixed(1)}" r="${12 + (i % 4) * 2}"/>`); }
+  return `<svg viewBox="-70 -84 140 150" class="pd-petsvg${happy ? ' happy' : ''}${sleepy ? ' sleepy' : ''}" aria-hidden="true">
+    <ellipse cx="0" cy="62" rx="40" ry="6" fill="rgba(0,0,0,.35)"/>
+    <g class="pd-body">
+      <path d="M-34 62 C-36 36 -22 26 0 26 C22 26 36 36 34 62Z" fill="#e8b33a"/>
+      <rect x="-12" y="40" width="24" height="12" rx="3" fill="#160b26"/>
+      ${gear.chain ? '<path d="M-16 30 Q0 50 16 30" stroke="#ffd76a" stroke-width="3.5" fill="none"/><circle cx="0" cy="44" r="5" fill="#ffd76a"/>' : ''}
+      <g fill="#140d09">${curls.join('')}<ellipse cx="0" cy="-22" rx="48" ry="40"/></g>
+      ${gear.phones ? '<path d="M-44 -6 Q-44 -64 0 -64 Q44 -64 44 -6" stroke="#ff6b5e" stroke-width="6" fill="none"/><rect x="-52" y="-12" width="14" height="22" rx="6" fill="#ff6b5e"/><rect x="38" y="-12" width="14" height="22" rx="6" fill="#ff6b5e"/>' : ''}
+      ${gear.crown ? '<path d="M-20 -60 l7 -16 l13 12 l13 -12 l7 16z" fill="#ffd76a" stroke="#8a5a10" stroke-width="2"/>' : ''}
+      <ellipse cx="0" cy="-2" rx="31" ry="30" fill="#6b412b"/>
+      ${eye(-12, -2, 7)}${eye(12, -2, 7)}${eye(0, -17, 7.5)}
+      ${gear.shades && !sleepy ? '<rect x="-23" y="-9" width="20" height="12" rx="4" fill="#0b0705"/><rect x="3" y="-9" width="20" height="12" rx="4" fill="#0b0705"/><path d="M-3 -5 h6" stroke="#0b0705" stroke-width="3"/>' : ''}
+      <ellipse cx="0" cy="7" rx="5" ry="3.5" fill="#4a2b1c"/>
+      <path d="${happy ? 'M-11 14 Q0 27 11 14Z' : sleepy ? 'M-5 17 h10' : hungry ? 'M-4 16 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M-9 15 Q0 22 9 15'}" stroke="#3d1f17" stroke-width="3" fill="${happy ? '#2a0907' : 'none'}" stroke-linecap="round"/>
+      <circle cx="-20" cy="10" r="4" fill="rgba(255,138,102,.35)"/><circle cx="20" cy="10" r="4" fill="rgba(255,138,102,.35)"/>
+    </g>${sleepy ? '<text x="34" y="-46" class="pd-zzz">z z</text>' : hungry ? '<text x="30" y="-44" class="pd-zzz">grrr</text>' : ''}</svg>`;
 }
-let petMood = null, petMoodT = 0;
+let petMood = missed ? 'happy' : null, petMoodT = 0;
 function petSay(text) {
-  const b = $('#pd-pet .pd-pet-say'); if (!b || !P.pet) return;
+  const b = $('#pd-pet .pd-pet-say'); if (!b) return;
   b.hidden = false; const v = V();
-  if (v) v.babble(text, { speed: 40, pitch: 430, vol: .16, onChar: i => b.textContent = text.slice(0, i) }); else b.textContent = text;
+  if (v) v.babble(text, { speed: 46, pitch: 205, vol: .16, onChar: i => b.textContent = text.slice(0, i) }); else b.textContent = text;
 }
+const amariChanged = () => D.dispatchEvent(new CustomEvent('otai:amari'));
 function renderPet() {
   const ui = W.__pd; if (!ui) return;
-  const box = ui.pet, p = P.pet;
-  if (!p) {
-    box.innerHTML = `<p class="pd-k">your AI pet</p>
-      <button type="button" class="pd-egg" aria-label="Tap the egg to hatch your pet"><svg viewBox="-50 -60 100 110" aria-hidden="true"><ellipse cx="0" cy="42" rx="30" ry="5" fill="rgba(0,0,0,.35)"/><path d="M0 -50 C30 -50 38 0 34 14 C30 36 -30 36 -34 14 C-38 0 -30 -50 0 -50Z" fill="#f6efdf"/><g fill="#5eead4"><circle cx="-12" cy="-18" r="6"/><circle cx="14" cy="-4" r="8"/><circle cx="-8" cy="16" r="5"/></g><path class="pd-crack" d="M-20 -6 l8 6 l6 -8 l8 8 l6 -6 l8 4" stroke="#100d09" stroke-width="2.5" fill="none" opacity="0"/></svg></button>
-      <p class="pd-pet-help">Tap the egg 3 times to hatch it. Your pet grows when you learn.</p>`;
-    let taps = 0; const egg = $('.pd-egg', box);
-    egg.onclick = () => {
-      taps++; sfx('pop'); egg.classList.remove('wob'); void egg.offsetWidth; egg.classList.add('wob');
-      $('.pd-crack', egg).setAttribute('opacity', Math.min(1, taps / 2));
-      if (taps >= 3) { sfx('hatch'); setTimeout(nameScreen, 350); }
-    };
-    return;
-  }
-  petTick(); save();
-  const mood = petMood || (p.energy < 30 ? 'sleepy' : 'ok'), l = level(), s = stage(l);
-  const tricks = Object.keys(TRICKS).filter(k => P.tricks[k]);
-  box.innerHTML = `<p class="pd-k">your AI pet · ${STAGES[s]}</p>
-    <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Pet ${esc(p.name)}">${petSVG(p, mood)}</button></div>
-    <h3 class="pd-pet-name"></h3>
-    <div class="pd-meter-row"><span>Energy</span><div class="pd-bar small"><i style="width:${Math.round(p.energy)}%;background:${p.energy < 30 ? '#ff6b5e' : '#5eead4'}"></i></div></div>
-    <p class="pd-pet-help">${p.energy < 30 ? 'Sleepy. Learning anything wakes it up: games, lessons, talking to Amari.' : 'Every game, lesson and answer from Amari feeds it.'}</p>
-    <div class="pd-row"><button type="button" class="pd-btn small" data-p="snack">Brain snack</button><button type="button" class="pd-btn small ghost" data-p="trick"${tricks.length ? '' : ' disabled'}>Do a trick</button></div>
-    <div class="pd-gear">${GEAR.map(([k, n, need]) => `<button type="button" class="pd-g${p.gear && p.gear[k] ? ' on' : ''}" data-g="${k}"${l < need ? ' disabled' : ''}>${l < need ? '🔒 ' + n + ' · lvl ' + need : n}</button>`).join('')}</div>
-    <p class="pd-pet-help">Tricks: ${tricks.length ? tricks.map(k => TRICKS[k]).join(', ') : 'none yet. Win games to teach it some.'}</p>`;
-  $('.pd-pet-name', box).textContent = p.name;
-  $('.pd-pet-btn', box).onclick = () => { sfx('happy'); setMood('happy'); petSay(['Hehe!', 'Again!', 'I like learning with you.', 'Bzzt. Happy.', 'What are we learning next?'][Math.floor(Math.random() * 5)]); };
-  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { p.gear = p.gear || {}; p.gear[b.dataset.g] = !p.gear[b.dataset.g]; save(); sfx('pop'); renderPet(); });
+  const box = ui.pet, a = amariNow(); petTick(); a.seen = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
+  const m = mood(), l = level(), got = learned(), tricks = Object.keys(TRICKS).filter(k => P.tricks[k]);
+  const help = { sleepy: 'He’s sleepy. Anything you learn wakes him up: a mission, a game, a question.', hungry: 'He’s hungry for something new. Feed him or play a round in the arcade.', ok: 'Every mission, game and answer feeds him.', happy: 'He’s hyped you’re here.' }[m];
+  box.innerHTML = `<p class="pd-k">your Amari · level ${l} · ${MOOD_WORD[m]}</p>
+    <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Tap Amari">${amariSVG(m, a.gear)}</button></div>
+    <h3 class="pd-pet-name">Amari</h3>
+    <div class="pd-meter-row"><span>Energy</span><div class="pd-bar small"><i style="width:${Math.round(a.energy)}%;background:${a.energy < 25 ? '#ff6b5e' : a.energy < 50 ? '#e8b33a' : '#5eead4'}"></i></div></div>
+    <p class="pd-pet-help">${help}</p>
+    <div class="pd-row"><button type="button" class="pd-btn small" data-p="snack">Feed him</button><button type="button" class="pd-btn small ghost" data-p="trick"${tricks.length ? '' : ' disabled'}>Do a move</button></div>
+    <p class="pd-label">His drip</p>
+    <div class="pd-gear">${GEAR.map(([k, n, need]) => `<button type="button" class="pd-g${a.gear[k] ? ' on' : ''}" data-g="${k}"${l < need ? ' disabled' : ''}>${l < need ? '🔒 ' + n + ' · lvl ' + need : n}</button>`).join('')}</div>
+    <p class="pd-label">His crib</p>
+    <div class="pd-gear">${CRIB.map(([n, need]) => `<span class="pd-g${l >= need ? ' on' : ''}">${l >= need ? '✓ ' + n : '🔒 ' + n + ' · lvl ' + need}</span>`).join('')}</div>
+    <p class="pd-label">What he picked up from you</p>
+    <p class="pd-pet-help">${got.length ? got.map(([, t]) => '<b>' + t + '</b>').join(' · ') : 'Nothing yet. Every mission you finish and every game you master, he learns it too.'}</p>`;
+  $('.pd-pet-btn', box).onclick = () => {
+    sfx('happy'); setMood('happy');
+    if (!P.badges.hatch) { badge('hatch'); addXP(5, 'crib'); }
+    const pool = got.length && Math.random() < .7 ? got.map(x => x[2]) : ['Ayy, that tickles!', 'You came back to the crib!', 'What are we getting into today?', 'Hehe. Again!', 'Teach me something new and watch what happens.'];
+    petSay(pool[Math.floor(Math.random() * pool.length)]);
+  };
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { a.gear[b.dataset.g] = !a.gear[b.dataset.g]; save(); sfx('pop'); renderPet(); amariChanged(); });
   $('[data-p="snack"]', box).onclick = snack;
   $('[data-p="trick"]', box).onclick = () => {
     const k = tricks[Math.floor(Math.random() * tricks.length)];
-    const lines = { fake: 'Sniff sniff… that link smells like a scam!', chef: 'Who, what, details, limits. Yum.', robot: 'Bird flies! Penguin… nope!', hunt: 'Beep! That fact is made up!' };
+    const lines = { fake: 'Sniff sniff… that link smells like a scam!', chef: 'Who, what, details, limits. Chef’s kiss.', robot: 'Bird flies! Penguin… nope!', hunt: 'Beep! That fact is made up!' };
     sfx('happy'); setMood('happy'); petSay(lines[k]);
   };
+  if (missed && !renderPet.greeted) { renderPet.greeted = true; setTimeout(() => petSay('You’re back! I missed you. What are we getting into?'), 400); }
+  amariChanged();
 }
 function setMood(m) {
   petMood = m; clearTimeout(petMoodT);
-  const btn = $('#pd-pet .pd-pet-btn'); if (btn && P.pet) btn.innerHTML = petSVG(P.pet, m);
-  petMoodT = setTimeout(() => { petMood = null; const b = $('#pd-pet .pd-pet-btn'); if (b && P.pet) b.innerHTML = petSVG(P.pet, P.pet.energy < 30 ? 'sleepy' : 'ok'); }, 2400);
+  const btn = $('#pd-pet .pd-pet-btn'); if (btn) btn.innerHTML = amariSVG(m, amariNow().gear);
+  petMoodT = setTimeout(() => { petMood = null; const b = $('#pd-pet .pd-pet-btn'); if (b) b.innerHTML = amariSVG(mood(), amariNow().gear); }, 2400);
 }
-// pet names come from a preset list, so kids never type anything personal
-const NAMES = ['Byte', 'Sparky', 'Pixel', 'Comet', 'Zuri', 'Bolt', 'Nebula', 'Juju', 'Mango', 'Glitch', 'Echo', 'Kiko', 'Orbit', 'Blip', 'Nova', 'Tango', 'Bloop', 'Ziggy', 'Waffles', 'Jet', 'Kwasi', 'Asha', 'Moxie', 'Biscuit'];
-function nameScreen() {
-  const box = W.__pd.pet;
-  let color = COLORS[0], name = null, picks = shuffle(NAMES).slice(0, 6);
+// the crew list shows a name picked from a preset list, never one somebody typed
+function nickPicker(box, then) {
+  let picks = shuffle(NAMES).slice(0, 6);
   const draw = () => {
-    box.innerHTML = `<p class="pd-k">it hatched!</p>
-      <div class="pd-pet-wrap">${petSVG({ color, gear: {} }, 'happy')}</div>
-      <p class="pd-label">Pick a name</p>
-      <div class="pd-names">${picks.map(n => `<button type="button" class="pd-g${n === name ? ' on' : ''}" data-n="${n}">${n}</button>`).join('')}<button type="button" class="pd-g" data-a="more">More names ↻</button></div>
-      <p class="pd-label">Pick a color</p>
-      <div class="pd-colors">${COLORS.map((c, j) => `<button type="button" class="pd-col${c === color ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${j + 1}"></button>`).join('')}</div>
-      <button type="button" class="pd-btn" data-a="go"${name ? '' : ' disabled'}>${name ? 'Meet ' + name : 'Pick a name first'}</button>`;
-    box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { name = b.dataset.n; sfx('pop'); draw(); });
+    box.innerHTML = `<p class="pd-k">your crew</p><h3 class="pd-crew-h">Pick your crew name</h3>
+      <p class="pd-pet-help">This is what your friends see next to your Amari. Pick one, no real names.</p>
+      <div class="pd-names">${picks.map(n => `<button type="button" class="pd-g" data-n="${n}">${n}</button>`).join('')}<button type="button" class="pd-g" data-a="more">More ↻</button></div>`;
+    box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { P.nick = b.dataset.n; save(); sfx('pop'); then(); });
     $('[data-a="more"]', box).onclick = () => { picks = shuffle(NAMES.filter(n => !picks.includes(n))).slice(0, 6); sfx('pop'); draw(); };
-    box.querySelectorAll('.pd-col').forEach(b => b.onclick = () => { color = b.dataset.c; sfx('pop'); draw(); });
-    $('[data-a="go"]', box).onclick = () => {
-      if (!name) return;
-      P.pet = { name, color, energy: 70, last: Date.now(), born: Date.now(), gear: {} }; save();
-      badge('hatch'); addXP(10, 'hatch'); renderPet(); setTimeout(() => petSay('Hi! I’m ' + name + '. Teach me stuff!'), 300);
-    };
   };
-  draw();
+  box.__h = ''; draw();
 }
 const SNACKS = [
   ['AI is a person who thinks like you.', false, 'AI predicts patterns. It isn’t a person.'],
@@ -597,11 +620,11 @@ const SNACKS = [
 function snack() {
   const box = W.__pd.pet, [q, ans, why] = SNACKS[Math.floor(Math.random() * SNACKS.length)];
   const b = $('.pd-pet-help', box); if (!b) return;
-  b.innerHTML = `<b>Brain snack:</b> “${esc(q)}” <span class="pd-row"><button type="button" class="pd-btn small" data-s="1">True</button><button type="button" class="pd-btn small ghost" data-s="0">False</button></span>`;
+  b.innerHTML = `<b>Amari only eats the truth.</b> “${esc(q)}” <span class="pd-row"><button type="button" class="pd-btn small" data-s="1">Feed it to him</button><button type="button" class="pd-btn small ghost" data-s="0">That’s cap</button></span>`;
   b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
     const right = (x.dataset.s === '1') === ans;
-    if (right) { sfx('right'); P.pet.energy = Math.min(100, P.pet.energy + 20); save(); addXP(5, 'snack'); setMood('happy'); petSay('Yum! ' + why); }
-    else { sfx('wrong'); renderPet(); petSay('Hmm, not quite. ' + why); }
+    if (right) { sfx('right'); amariNow().energy = Math.min(100, amariNow().energy + 20); save(); addXP(5, 'snack'); setMood('happy'); petSay('Yum! ' + why); }
+    else { sfx('wrong'); renderPet(); petSay(ans ? 'Nah, that one was true! ' + why : 'Bleh, that was cap. ' + why); }
   });
 }
 
@@ -614,4 +637,4 @@ if (sec) {
   renderCard(); renderPet(); renderGames(); beatBanner(); renderCrew(); if (P.crew) { crewCard(); crewLoad(); startPoll(); }
 }
 
-W.OTAI_PLAY = { addXP, open: openGame, level, progress: P };
+W.OTAI_PLAY = { addXP, open: openGame, level, progress: P, refresh: () => { renderCard(); renderPet(); }, amari: () => { const a = amariNow(); return { level: level(), gear: Object.assign({}, a.gear), mood: mood(), energy: a.energy }; } };
