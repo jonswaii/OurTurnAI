@@ -256,7 +256,7 @@ function showTip() {
 let shipSeen = 0;
 setInterval(() => {
   if (!PL()) return;
-  if (D.documentElement.classList.contains('ship-on')) { drawHud(); const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); hud.hidden = !!((pan && !pan.hidden) || (chat && !chat.hidden)); if (!shipSeen) shipSeen = Date.now(); if (Date.now() - shipSeen > 9000 && !P().tutHud) showTip(); }
+  if (D.documentElement.classList.contains('ship-on')) { drawHud(); const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); hud.hidden = !!((pan && !pan.hidden) || (chat && !chat.hidden)); if (!shipSeen) shipSeen = Date.now(); if (hud.hidden) hideTip(); else if (Date.now() - shipSeen > 9000 && !P().tutHud) showTip(); }
 }, 1000);
 
 /* ---------------------------------------------------------------- start */
@@ -274,4 +274,4 @@ function boot() {
 }
 boot();
 
-W.OTAI_LIFE = { banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE };
+W.OTAI_LIFE = { banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };

@@ -1250,6 +1250,8 @@ function openPanel(key) {
   if (!homes[hk]) { const ph = D.createComment('home:' + hk); el.parentNode.insertBefore(ph, el); homes[hk] = ph; }
   ui.pBody.innerHTML = ''; ui.pBody.appendChild(el); ui.pTitle.textContent = ST[key].title;
   if ((key === 'pet' || key === 'critter') && W.OTAI_PLAY && W.OTAI_PLAY.refresh) W.OTAI_PLAY.refresh();
+  if (key === 'crew' && W.OTAI_PLAY && W.OTAI_PLAY.crewReload) W.OTAI_PLAY.crewReload();
+  if (key === 'shop' && W.OTAI_LIFE && W.OTAI_LIFE.renderShop) W.OTAI_LIFE.renderShop();
   ui.panel.hidden = false; ui.panel.dataset.key = key; panelOpen = key; ui.pBody.scrollTop = 0;
   if (ST[key].game && W.OTAI_PLAY) W.OTAI_PLAY.open(ST[key].game); // a cabinet drops you straight into its game
   requestAnimationFrame(() => ui.panel.classList.add('open'));

@@ -478,11 +478,56 @@ function gameHunt(box) {
 const EMOTES = { wave: '👋', fire: '🔥', party: '🎉', hundred: '💯', robot: '🤖', alien: '👽' };
 let crewView = null, crewPoll = 0, crewMsg = '';
 function mySecret() { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
-function myCard() { const a = P.amari || { gear: {} }; return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g) }; }
+function myCard() { const a = amariNow(); return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g), look: lookNow(), brain: brainLvl(), mess: a.mess || 0 }; }
+// visiting a crewmate's crib: see their Amari and his crib, leave a sticker, send a gift. Preset things only, no words.
+const STICKERS = { star: '⭐', heart: '💜', fire: '🔥', rocket: '🚀', crown: '👑', alien: '👽', hundred: '💯', music: '🎵' };
+let crewVisit = null;
+async function crewClaim() {
+  if (!P.crew) return;
+  let got = []; try { got = await rpc('otai_crew_claim', { p_code: P.crew.code, p_secret: P.crew.secret }); } catch (e) { return; }
+  if (!Array.isArray(got) || !got.length) return;
+  const shop = (W.OTAI_LIFE && W.OTAI_LIFE.shop) || [];
+  got.forEach(g => {
+    const it = shop.find(x => x[0] + '-' + x[1] === g.item); if (!it) return;
+    lookNow(); P.owned[g.item] = 1;
+    toast((NAMES.includes(g.from) ? g.from : 'A crewmate') + ' sent Amari the ' + it[2].toLowerCase() + '! 🎁', '#ff6bd5');
+  });
+  save(); sfx('fanfare'); W.OTAI_LIFE && W.OTAI_LIFE.renderShop && W.OTAI_LIFE.renderShop();
+}
+function visitView(box, r) {
+  const c = r.card || {}, nm = NAMES.includes(c.nick) ? c.nick : 'Crewmate', L = c.look || {}, W2 = WALLS[L.wall] || WALLS.warm;
+  const shop = (W.OTAI_LIFE && W.OTAI_LIFE.shop) || [];
+  const stuff = [...Object.keys(L.posters || {}).map(k => 'posters-' + k), ...Object.keys(L.furn || {}).map(k => 'furn-' + k)].map(k => (shop.find(x => x[0] + '-' + x[1] === k) || [])[2]).filter(Boolean);
+  const giftable = shop.filter(x => x[3] > 0);
+  const html = `<p class="pd-k">visiting ${esc(nm)}’s crib</p>
+    <div class="vs-room" style="background:linear-gradient(${W2[0]},${W2[1]})">${amariSVG((c.mess || 0) >= 3 ? 'messy' : 'happy', Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, L))}
+      <div class="vs-stick">${(r.stickers || []).slice(0, 12).map(s2 => `<span title="from ${esc(NAMES.includes(s2.from) ? s2.from : 'a crewmate')}">${STICKERS[s2.s] || ''}</span>`).join('')}</div></div>
+    <h3 class="pd-pet-name">${esc(nm)}’s Amari <small>· level ${Math.max(1, Math.min(10, +c.lvl || 1))} · brain ${Math.max(1, +c.brain || 1)}</small></h3>
+    <p class="pd-pet-help">${stuff.length ? 'In his crib: ' + stuff.map(esc).join(', ') + '.' : 'His crib is still pretty empty.'}${(c.mess || 0) ? ' Kinda messy in here though.' : ''}</p>
+    <p class="pd-label">Leave a sticker on his wall</p>
+    <div class="pd-emotes">${Object.entries(STICKERS).map(([k, e]) => `<button type="button" class="pd-g" data-st="${k}" aria-label="${k} sticker">${e}</button>`).join('')}</div>
+    <p class="pd-label">Send a gift <small>(it comes out of your ✦ ${P.dust || 0})</small></p>
+    <div class="vs-gifts">${giftable.map(x => `<button type="button" class="pd-g" data-gift="${x[0]}-${x[1]}"${(P.dust || 0) < x[3] ? ' disabled' : ''}>${esc(x[2])} · ✦ ${x[3]}</button>`).join('')}</div>
+    <p class="pd-note vs-msg">${esc(crewMsg)}</p>
+    <div class="pd-row"><button type="button" class="pd-btn small ghost" data-c="back">‹ Back to the crew</button></div>`;
+  box.innerHTML = html; box.__h = '';
+  $('[data-c="back"]', box).onclick = () => { crewVisit = null; crewMsg = ''; sfx('pop'); renderCrew(); };
+  const drop = async (kind, item) => { try { return await rpc('otai_crew_drop', { p_code: P.crew.code, p_secret: P.crew.secret, p_to: r.id, p_kind: kind, p_item: item }); } catch (e) { return false; } };
+  box.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { sfx('pop'); const ok = await drop('sticker', b.dataset.st); crewMsg = ok ? 'Sticker left on ' + nm + '’s wall.' : 'Couldn’t leave it. Try again.'; if (ok) { addXP(2, 'crew'); await crewLoad(); } else visitView(box, r); });
+  box.querySelectorAll('[data-gift]').forEach(b => b.onclick = async () => {
+    const it = shop.find(x => x[0] + '-' + x[1] === b.dataset.gift); if (!it || (P.dust || 0) < it[3]) return;
+    b.disabled = true; const ok = await drop('gift', b.dataset.gift);
+    if (ok) { P.dust -= it[3]; save(); sfx('fanfare'); crewMsg = 'Sent the ' + it[2].toLowerCase() + ' to ' + nm + '’s Amari!'; addXP(5, 'crew'); }
+    else crewMsg = 'Couldn’t send it right now. Their gift box might be full.';
+    visitView(box, r);
+  });
+}
 async function crewCard() { if (!P.crew) return; try { await rpc('otai_crew_join', { p_code: P.crew.code, p_secret: P.crew.secret, p_card: myCard() }); } catch (e) { } }
 async function crewLoad() {
   if (!P.crew) { crewView = null; return renderCrew(); }
   try { crewView = await rpc('otai_crew_view', { p_code: P.crew.code, p_secret: P.crew.secret }); if (/reach/.test(crewMsg)) crewMsg = ''; } catch (e) { crewMsg = 'Couldn’t reach the crew. Trying again soon.'; }
+  if (Array.isArray(crewView) && crewView.some(r => r.me && r.gifts > 0)) crewClaim();
+  if (crewVisit && Array.isArray(crewView)) { const r = crewView.find(x => x.id === crewVisit); if (r && W.__pd) return visitView(W.__pd.crew, r); crewVisit = null; }
   if (crewView === null && !crewMsg) { crewMsg = 'That crew is gone.'; P.crew = null; save(); }
   renderCrew();
 }
@@ -507,10 +552,11 @@ function startPoll() { clearInterval(crewPoll); if (P.crew) crewPoll = setInterv
 function renderCrew() {
   const ui = W.__pd; if (!ui || !ui.crew) return;
   const box = ui.crew;
+  if (P.crew && crewVisit && Array.isArray(crewView)) { const r = crewView.find(x => x.id === crewVisit); if (r) return visitView(box, r); crewVisit = null; }
   if (!P.crew) {
     box.innerHTML = `<p class="pd-k">your crew · play with friends</p>
       <h3 class="pd-crew-h">Learn with your friends</h3>
-      <p class="pd-pet-help">Start a crew and give your friends the code, or join theirs. You’ll see each other’s Amari, levels and drip, and send emotes. No chat, no strangers.</p>
+      <p class="pd-pet-help">Start a crew and give your friends the code, or join theirs. Visit each other’s cribs, leave stickers, send gifts and emotes. No chat, no strangers.</p>
       <div class="pd-row"><button type="button" class="pd-btn" data-c="start">Start a crew</button></div>
       <div class="pd-code-in"><input class="pd-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KQZTR" aria-label="Crew code"><button type="button" class="pd-btn small ghost" data-c="join">Join a crew</button></div>
       <p class="pd-note">${esc(crewMsg)}</p>`;
@@ -526,13 +572,15 @@ function renderCrew() {
     <ul class="pd-crew-list">${rows.map(r => {
       const c = r.card || {}, nm = NAMES.includes(c.nick) ? c.nick : NAMES.includes(c.pet) ? c.pet : 'Crewmate', col = DOTS[NAMES.indexOf(nm) % DOTS.length] || '#6b6680';
       const drip = (Array.isArray(c.gear) ? c.gear : []).map(g => ({ shades: '🕶', phones: '🎧', chain: '⛓', crown: '👑' }[g] || '')).join('');
-      return `<li class="${r.me ? 'me' : ''}"><i style="background:${col}"></i><b>${esc(nm)}’s Amari${r.me ? ' (you)' : ''} ${drip}</b><span>Lvl ${Math.max(1, Math.min(10, +c.lvl || 1))} · ${Math.max(0, +c.badges || 0)} badges</span><em>${EMOTES[r.emote] || ''}</em></li>`;
+      const stk = (r.stickers || []).slice(0, 5).map(s2 => STICKERS[s2.s] || '').join('');
+      return `<li class="${r.me ? 'me' : ''}"><i style="background:${col}"></i><b>${esc(nm)}’s Amari${r.me ? ' (you)' : ''} ${drip}</b><span>Lvl ${Math.max(1, Math.min(10, +c.lvl || 1))} · ${Math.max(0, +c.badges || 0)} badges${stk ? ' · ' + stk : ''}</span><em>${EMOTES[r.emote] || ''}</em>${r.me || !/^[0-9a-f]{10}$/.test(r.id || '') ? '' : `<button type="button" class="pd-g pd-visit" data-v="${r.id}">Visit ›</button>`}</li>`;
     }).join('') || '<li>Loading…</li>'}</ul>
     <div class="pd-emotes" aria-label="Send an emote">${Object.entries(EMOTES).map(([k, e]) => `<button type="button" class="pd-g" data-e="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
     <div class="pd-row"><button type="button" class="pd-btn small ghost" data-c="copy">Copy code</button><button type="button" class="pd-btn small ghost" data-c="leave">Leave crew</button></div>
     <p class="pd-note">${esc(crewMsg)}</p>`;
   if (box.__h === html) return; /* nothing changed: keep the buttons in place so taps don't miss */
   box.innerHTML = html; box.__h = html;
+  box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const r = rows.find(x => x.id === b.dataset.v); if (!r) return; crewVisit = r.id; crewMsg = ''; sfx('door'); visitView(box, r); });
   box.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { sfx('pop'); try { await rpc('otai_crew_emote', { p_code: P.crew.code, p_secret: P.crew.secret, p_emote: b.dataset.e }); } catch (e) { } crewLoad(); });
   $('[data-c="copy"]', box).onclick = () => { try { navigator.clipboard.writeText(P.crew.code); } catch (e) { } crewMsg = 'Code copied.'; renderCrew(); };
   $('[data-c="leave"]', box).onclick = async () => { const c = P.crew; P.crew = null; save(); clearInterval(crewPoll); crewView = null; crewMsg = 'You left the crew.'; renderCrew(); try { await rpc('otai_crew_leave', { p_code: c.code, p_secret: c.secret }); } catch (e) { } };
@@ -843,6 +891,6 @@ if (sec) {
   renderCard(); renderPet(); renderCritter(); renderGames(); beatBanner(); renderCrew(); if (P.crew) { crewCard(); crewLoad(); startPoll(); }
 }
 
-W.OTAI_PLAY = { addXP, open: openGame, level, progress: P, save, toast, sfx, ensureCode, code: () => shipCode, rpc, badge, runGame, games: GAMES, clean: cleanOne, amariSVG, lookNow, HOODIES, WALLS, brainLvl, BRAIN_STEP, mood, amariNow, renderPet, changed: () => amariChanged(),
+W.OTAI_PLAY = { crewReload: () => { if (P.crew) { crewLoad(); startPoll(); } else renderCrew(); }, addXP, open: openGame, level, progress: P, save, toast, sfx, ensureCode, code: () => shipCode, rpc, badge, runGame, games: GAMES, clean: cleanOne, amariSVG, lookNow, HOODIES, WALLS, brainLvl, BRAIN_STEP, mood, amariNow, renderPet, changed: () => amariChanged(),
   refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null,
   amari: () => { const a = amariNow(); petTick(); return { level: level(), gear: Object.assign({}, a.gear), look: JSON.parse(JSON.stringify(lookNow())), mood: mood(), energy: a.energy, fun: a.fun, mess: a.mess, brain: brainLvl() }; } };

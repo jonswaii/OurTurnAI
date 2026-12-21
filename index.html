@@ -748,6 +748,12 @@ html.ship-on #otai-hud[hidden]{display:none}
 .fu-box textarea.pd-input{resize:vertical;min-height:90px;font:inherit}
 .fu-box input.pd-input{background:#070a1c!important;color:#fff!important;border:2px solid rgba(246,239,223,.3)!important}
 .fu-on{font-weight:800;color:#2fd27a}.fu-off{opacity:.85}
+
+.vs-room{position:relative;border-radius:18px;padding:14px 10px 6px;margin:8px 0;border:2px solid rgba(232,179,58,.45)}
+.vs-room svg{width:150px;display:block;margin:0 auto}
+.vs-stick{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;font-size:1.3rem;pointer-events:none}
+.vs-gifts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:180px;overflow:auto}
+.pd-crew-list .pd-visit{grid-column:3;grid-row:2;min-height:32px;font-size:.75rem;justify-self:end}
 </style>
 <script>
 /* Decide before first paint whether the 3D ship takes over the screen.
@@ -1695,11 +1701,11 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=4"></script>
 <script type="module" src="amari-chat.js?v=6"></script>
-<script type="module" src="play.js?v=11"></script>
-<script type="module" src="life.js?v=2"></script>
+<script type="module" src="play.js?v=12"></script>
+<script type="module" src="life.js?v=4"></script>
 <script type="module" src="sound.js?v=4"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));</script>
-<script type="module" src="ship.js?v=20"></script>
+<script type="module" src="ship.js?v=21"></script>
 
 </body>
 </html>
