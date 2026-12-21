@@ -55,7 +55,7 @@ function typeOut(b, text) {
   const v = V(), reduced = W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finish = () => { b.classList.remove('talking'); typing = null; };
   if (!v || reduced) { p.textContent = text; finish(); el.log.scrollTop = el.log.scrollHeight; return; }
-  const cancel = v.babble(text, { speed: 52, pitch: 205, onChar: i => { const stick = near(); p.textContent = text.slice(0, i); if (stick) el.log.scrollTop = el.log.scrollHeight; }, onDone: finish });
+  const cancel = v.babble(text, { speed: 52, pitch: W.OTAI_PLAY && W.OTAI_PLAY.voiceTune ? W.OTAI_PLAY.voiceTune().pitch : 205, onChar: i => { const stick = near(); p.textContent = text.slice(0, i); if (stick) el.log.scrollTop = el.log.scrollHeight; }, onDone: finish });
   typing = cancel; b.addEventListener('click', () => { if (typing === cancel) cancel(true); }, { once: true });
 }
 function followChips() {

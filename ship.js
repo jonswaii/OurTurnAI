@@ -521,7 +521,7 @@ function buildInside() {
   G.crib.lamp = new THREE.Group(); ct.add(G.crib.lamp);
   mesh(new THREE.CylinderGeometry(.12, .15, .48, 24), basic({ color: '#ffb36b', transparent: true, opacity: .6 }), [0, .74, 0], G.crib.lamp);
   G.blobs = [0, 1, 2].map(i => mesh(new THREE.SphereGeometry(.05 + i * .01, 14, 10), basic({ color: '#ffe0a3' }), [0, .65, 0], G.crib.lamp));
-  const hang = signSprite({ label: 'HANG WITH AMARI', sub: 'HIS DRIP · HIS CRIB · HIS MOOD', color: '#e8b33a' }, 2.0); hang.position.set(0, 2.15, 0); ct.add(hang);
+  const hang = signSprite({ label: 'HANG WITH AMARI', sub: 'THE DRIP · THE CRIB · THE MOOD', color: '#e8b33a' }, 2.0); hang.position.set(0, 2.15, 0); ct.add(hang);
   tap(crib, 'pet', ct);
   G.critCv = cnv(256, 256); G.critTex = tex(G.critCv);
   G.critter = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.critTex, transparent: true, depthWrite: false })); G.critter.scale.setScalar(.7);
@@ -654,6 +654,7 @@ function applyAmari() {
   if (G.gear) { const on = { shades: L.eyes === 'shades', specs: L.eyes === 'specs', stars: L.eyes === 'stars', chain: L.neck === 'chain', ice: L.neck === 'ice', phones: L.head === 'phones', crown: L.head === 'crown' }; Object.entries(G.gear).forEach(([k, g]) => g.visible = !!on[k]); }
   if (G.gear && G.gear.crown) G.gear.crown.position.y = L.afro === 'hightop' ? .9 : .78;
   if (G.hair) Object.entries(G.hair).forEach(([k, g]) => g.visible = k === (L.afro || 'classic'));
+  setStage(a.stage || 0, a.kind === 'girl');
   const HC = (W.OTAI_PLAY && W.OTAI_PLAY.HOODIES) || {}; if (G.hoodMat && HC[L.hoodie]) { G.hoodMat.color.set(HC[L.hoodie]); G.collarMat.color.set(HC[L.hoodie]).multiplyScalar(.82); }
   const WC = (W.OTAI_PLAY && W.OTAI_PLAY.WALLS) || {}, wm = G.rooms && G.rooms.crib && G.rooms.crib.wallMat;
   if (wm && WC[L.wall] && G.cribWallNow !== L.wall) { G.cribWallNow = L.wall; const old = wm.map; wm.map = wallTex(WC[L.wall][0], WC[L.wall][1]); wm.needsUpdate = true; old && old.dispose && old.dispose(); }
@@ -671,6 +672,12 @@ function applyAmari() {
   if (art) { const img = new Image(), x = G.critCv.getContext('2d'); img.onload = () => { x.clearRect(0, 0, 256, 256); x.drawImage(img, 0, 0, 256, 256); G.critTex.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ')); }
 }
 D.addEventListener('otai:amari', () => { if (built) applyAmari(); });
+// the growing-up moment in 3D: a white flash, then Amari pops up to his new size
+D.addEventListener('otai:evolve', () => {
+  if (!built) return; G.popT = 1.2; G.amari.scale.setScalar(.25);
+  const f = ui.flash; if (f) { f.style.transition = 'none'; f.style.opacity = .85; requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s ease'; f.style.opacity = 0; setTimeout(() => f.style.transition = '', 1300); }); }
+});
+
 function setRoom(k) { room = k; Object.entries(G.rooms).forEach(([n, r]) => r.grp.visible = n === k); G.pick = G.rooms[k].pick; const R = G.rooms[k]; R.enter && R.enter(); }
 // the bridge hologram shows how much of the ship you've fixed (each mission fixes one system)
 function drawStatus() {
@@ -821,11 +828,11 @@ function buildAmari() {
   const hv = mesh(new THREE.CircleGeometry(.6, 32), basic({ map: glowTex('rgba(200,255,248,.9)', 'rgba(94,234,212,.35)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), [0, .03, 0], A); hv.rotation.x = -Math.PI / 2; G.aGlow = hv;
   // body: a gold hoodie, OUR TURN patch
   // baby proportions: little round body, big head, big eyes
-  const body = mesh(new THREE.SphereGeometry(.3, 32, 20), gold, [0, .52, 0], rig); body.scale.set(1, .92, .9);
+  const body = G.aBody = mesh(new THREE.SphereGeometry(.3, 32, 20), gold, [0, .52, 0], rig); body.scale.set(1, .92, .9);
   const patch = mesh(new THREE.PlaneGeometry(.26, .13), basic({ map: patchTexture(), toneMapped: true }), [0, .54, .275], rig); patch.scale.setScalar(.8);
   patch.material.color.set('#ffffff');
   G.collarMat = std({ color: '#c99520', roughness: .6 }); G.patch = patch;
-  mesh(new THREE.TorusGeometry(.17, .045, 10, 30), G.collarMat, [0, .77, 0], rig).rotation.x = Math.PI / 2; // hood collar
+  G.aCollar = mesh(new THREE.TorusGeometry(.17, .045, 10, 30), G.collarMat, [0, .77, 0], rig); G.aCollar.rotation.x = Math.PI / 2; // hood collar
   // arms
   const armG = new THREE.CapsuleGeometry(.07, .14, 6, 12);
   G.armL = new THREE.Group(); G.armL.position.set(-.27, .64, 0); rig.add(G.armL); mesh(armG, gold, [0, -.1, 0], G.armL); mesh(new THREE.SphereGeometry(.08, 14, 10), skin, [0, -.24, 0], G.armL); G.armL.rotation.z = -.35;
@@ -904,12 +911,37 @@ function buildAmari() {
   G.inner = mesh(new THREE.CircleGeometry(.085, 24, Math.PI, Math.PI), basic({ color: '#2a0907' }), [0, .028, .012], mouth); G.inner.scale.set(1, .15, 1);
   G.lipL = mesh(new THREE.TorusGeometry(.09, .034, 10, 24, Math.PI), lip, [0, .03, .004], mouth); G.lipL.rotation.z = Math.PI; G.lipL.scale.set(1, .7, .6);
   [-1, 1].forEach(s => mesh(new THREE.CircleGeometry(.06, 20), basic({ color: '#ff8a66', transparent: true, opacity: .22, depthWrite: false }), [s * .25, -.1, .29], head).rotation.y = s * .55);
+  // her look: lashes and gold hoops (same Amari, same three eyes)
+  const gl = G.girl = new THREE.Group(); head.add(gl); const lashM = std({ color: '#100d09', roughness: .6 }), hoopM = std({ color: '#ffd76a', roughness: .25, metalness: .9 });
+  [-1, 1].forEach(sx => {
+    for (let i = 0; i < 3; i++) { const l = mesh(new THREE.CylinderGeometry(.006, .011, .07, 6), lashM, [sx * (.21 + i * .028), .11 - i * .022, .35 - i * .02], gl); l.rotation.z = -sx * (.5 + i * .35); l.rotation.x = -.3; }
+    mesh(new THREE.TorusGeometry(.055, .012, 8, 24), hoopM, [sx * .395, -.14, .02], gl).rotation.y = Math.PI / 2;
+  });
+  gl.visible = false;
   // shadow
   mesh(new THREE.CircleGeometry(.4, 24), basic({ color: '#000', transparent: true, opacity: .35, depthWrite: false }), [0, .015, 0], A).rotation.x = -Math.PI / 2;
   G.amariPick = []; A.traverse(m => { if (m.isMesh) { m.userData.key = 'amari'; G.amariPick.push(m); } });
+  G.stageScale = .75;
   G.aTarget = A.position.clone(); G.blinkAt = 2; G.mouthOpen = 0; G.wave = 0; G.aLift = 0;
 }
 
+/* growing up: the same Amari, stretched from baby to grown. The fits ride along, so everything you bought still fits. */
+const STAGE_FIT = [
+  { s: .75, bodyY: .52, bodySY: .92, headY: 1.12, headS: 1.18, armY: .64, armS: 1, collarY: .77, neck: 0, eye: 1 },
+  { s: .8, bodyY: .56, bodySY: 1.05, headY: 1.22, headS: 1.1, armY: .7, armS: 1.15, collarY: .85, neck: .08, eye: .95 },
+  { s: .86, bodyY: .6, bodySY: 1.2, headY: 1.32, headS: 1.02, armY: .78, armS: 1.3, collarY: .93, neck: .16, eye: .88 },
+  { s: .9, bodyY: .64, bodySY: 1.35, headY: 1.42, headS: .98, armY: .84, armS: 1.45, collarY: 1, neck: .23, eye: .82 }
+];
+function setStage(i, girl) {
+  if (!G.aBody) return; const f = STAGE_FIT[Math.max(0, Math.min(3, i | 0))]; G.stageNow = i; G.stageScale = f.s;
+  if (!(G.popT > 0)) G.amari.scale.setScalar(f.s);
+  G.aBody.position.y = f.bodyY; G.aBody.scale.y = f.bodySY; G.patch.position.y = f.bodyY + .02; G.patch.position.z = .275 + (f.bodySY - .92) * .01;
+  G.aCollar.position.y = f.collarY; G.aHead.position.y = f.headY; G.aHead.scale.setScalar(f.headS);
+  [G.armL, G.armR].forEach(a => { a.position.y = f.armY; a.scale.y = f.armS; });
+  ['chain', 'ice'].forEach(k => { if (G.gear[k]) G.gear[k].position.y = f.neck; });
+  G.eyes.forEach(e => e.scale.setScalar(f.eye));
+  if (G.girl) G.girl.visible = !!girl;
+}
 /* ------------------------------------------------------------ state + loop */
 const cam = { pos: null, yaw: 0, pitch: -.06, path: [], faceYaw: null, onArrive: null, mode: 'out' };
 let t0 = 0, intro = null;
@@ -1054,6 +1086,7 @@ function tickInside(dt, t) {
   const A = G.amari; A.position.lerp(G.aTarget, 1 - Math.pow(.15, dt));
   G.aLift += ((chatOpen ? .55 : 0) - G.aLift) * Math.min(1, dt * 3);
   G.aRig.position.y = .12 + G.aLift + Math.sin(t * 2.1) * .06;
+  if (G.popT > 0) { G.popT = Math.max(0, G.popT - dt); const k = 1 - G.popT / 1.2, c = 1.9, e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); G.amari.scale.setScalar((G.stageScale || .75) * Math.max(.25, e)); }
   G.aGlow.material.opacity = .7 + .2 * Math.sin(t * 2.1);
   const look = camera.position.clone(); const lp = A.worldToLocal(look.clone());
   const wantY = Math.atan2(lp.x, lp.z); A.rotation.y = lerpAngle(A.rotation.y, A.rotation.y + wantY, 1 - Math.pow(.05, dt));
@@ -1173,7 +1206,7 @@ function nextLine() {
   let i = 0; talk.on = true; ui.sayText.textContent = '';
   if (reduced) { ui.sayText.textContent = text; i = text.length; }
   else if (!VOICE.has(id) && W.AMARI_VOICE) { // no recording yet: Amari babbles in his alien voice while the line types out
-    talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
+    talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: W.OTAI_PLAY && W.OTAI_PLAY.voiceTune ? W.OTAI_PLAY.voiceTune().pitch : 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
     return;
   }
   talk.timer = setInterval(() => {
@@ -1182,7 +1215,7 @@ function nextLine() {
   }, 45);
   if (VOICE.has(id)) playVoice(id, () => {
     clearInterval(talk.timer); talk.typed = false;
-    if (W.AMARI_VOICE) talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
+    if (W.AMARI_VOICE) talk.cancel = W.AMARI_VOICE.babble(text, { speed: 46, pitch: W.OTAI_PLAY && W.OTAI_PLAY.voiceTune ? W.OTAI_PLAY.voiceTune().pitch : 205, onChar: n => ui.sayText.textContent = text.slice(0, n), onDone: () => { talk.cancel = null; talk.on = false; lineDone(); } });
     else { ui.sayText.textContent = text; talk.on = false; lineDone(); }
   });
 }
@@ -1204,7 +1237,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[id];
 }
-const BUILD = 'ship-23';
+const BUILD = 'ship-24';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
@@ -1235,7 +1268,7 @@ function playVoice(id, onFail) {
     clearTimeout(tok.wait);
     if (c.state !== 'running' && c.resume) c.resume().catch(() => { });
     const src = c.createBufferSource(), an = c.createAnalyser(), g = c.createGain();
-    src.buffer = buf; an.fftSize = 512; g.gain.value = 1.2; src.connect(an); an.connect(g); g.connect(c.destination);
+    src.buffer = buf; try { src.playbackRate.value = W.OTAI_PLAY && W.OTAI_PLAY.voiceTune ? W.OTAI_PLAY.voiceTune().rate : 1; } catch (e) { } an.fftSize = 512; g.gain.value = 1.2; src.connect(an); an.connect(g); g.connect(c.destination);
     tok.src = src; vLog.mode = 'webaudio ' + c.state; vLog.err = '-'; duck(true);
     const data = new Uint8Array(an.fftSize);
     const read = () => { if (talk.audio !== tok) return; an.getByteTimeDomainData(data); let s2 = 0; for (let k = 0; k < data.length; k++) { const v = (data[k] - 128) / 128; s2 += v * v; } talk.level = clamp(Math.sqrt(s2 / data.length) * 5, 0, 1); requestAnimationFrame(read); };
@@ -1336,7 +1369,7 @@ function markDock(k) {
 ui.sayNext.addEventListener('click', () => { clearTimeout(autoT); nextLine(); });
 ui.pClose.addEventListener('click', () => closePanel());
 ui.skip.addEventListener('click', skipIntro);
-if (ui.nw) ui.nw.addEventListener('click', () => { if (chatOpen) closeChat(true); goStation('shop'); });
+if (ui.nw) ui.nw.addEventListener('click', () => { if (chatOpen) closeChat(true); goStation('pet'); });
 ui.simple.addEventListener('click', () => exit(true));
 ui.pBody.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href');

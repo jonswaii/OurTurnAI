@@ -46,7 +46,7 @@ function dust(n, why) {
 function grow(brain, fun, energy) {
   const a = PL().amariNow(), before = PL().brainLvl();
   a.brain = (a.brain || 0) + (brain || 0); a.fun = Math.min(100, (a.fun || 0) + (fun || 0)); a.energy = Math.min(100, a.energy + (energy || 0));
-  PL().save();
+  PL().save(); PL().careAdd && PL().careAdd((brain || 0) + ((fun || 0) + (energy || 0)) / 2);
   const after = PL().brainLvl();
   if (after > before) setTimeout(() => { sfx('level'); PL().toast('Amari’s brain hit level ' + after + '!', '#b892ff'); }, 500);
   drawHud();
@@ -55,7 +55,7 @@ function grow(brain, fun, energy) {
 D.addEventListener('otai:game', e => {
   const { k, type, score } = e.detail || {};
   if (type === 'right') {
-    if (k === 'clean') { dust(3); return; }
+    if (k === 'clean') { dust(3); PL().careAdd && PL().careAdd(4); return; }
     if (k === 'snack') { dust(3); grow(2, 4, 0); return; }
     dust(2); grow(3, 3, 2); return;
   }
@@ -126,7 +126,7 @@ const SHOP = [
   ['posters', 'planet', 'Planet poster', 30], ['posters', 'turn', 'OUR TURN poster', 30], ['posters', 'boom', 'Boombox poster', 40], ['posters', 'amari', 'Amari portrait', 60, 1],
   ['furn', 'bag', 'Bean bag', 60], ['furn', 'lamp', 'Floor lamp', 40], ['furn', 'lights', 'String lights', 50, 1], ['furn', 'arcade', 'Mini arcade', 150, 1]
 ];
-const SLOT_NAME = { hoodie: 'Hoodie', afro: 'Hair', eyes: 'Glasses', neck: 'Chain', head: 'On his head', wall: 'Walls', posters: 'Posters', furn: 'Furniture' };
+const SLOT_NAME = { hoodie: 'Hoodie', afro: 'Hair', eyes: 'Glasses', neck: 'Chain', head: 'On top', wall: 'Walls', posters: 'Posters', furn: 'Furniture' };
 const FITS = ['hoodie', 'afro', 'eyes', 'neck', 'head'], CRIB = ['wall', 'posters', 'furn'];
 let shopTab = 'fits', shopMsg = '';
 const owned = (slot, id) => !!(P().owned || {})[slot + '-' + id];
@@ -319,12 +319,42 @@ function giftFromLink() {
 }
 D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gift]'); if (b) { e.preventDefault(); giftOpen(); } });
 
+/* ---------------------------------------------------------------- boy or girl, picked the first time you board (kept on this device only) */
+function kindPick() {
+  if (D.getElementById('otai-kind')) return;
+  const g = D.createElement('div'); g.id = 'otai-kind'; g.className = 'otai-modal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Pick your Amari');
+  const look = Object.assign({}, PL().lookNow(), { afro: 'classic' }), lookG = Object.assign({}, look, { afro: 'puffs' });
+  g.innerHTML = `<div class="gf-card"><div class="gf-ico">🥚</div><h3>Your Amari is hatching!</h3><p>Who’s your Amari? You can switch any time in the crib.</p>
+    <div class="kd-row"><button type="button" class="kd-pick" data-k="boy">${PL().amariSVG('happy', look, { stage: 0, kind: 'boy' })}<b>Boy</b></button><button type="button" class="kd-pick" data-k="girl">${PL().amariSVG('happy', lookG, { stage: 0, kind: 'girl' })}<b>Girl</b></button></div>
+    <p class="pd-note">Raise them from a baby to all grown up. Keep the bars up, play missions, come back each day.</p></div>`;
+  D.body.appendChild(g); sfx('pop');
+  g.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { PL().setKind(b.dataset.k); sfx('fanfare'); g.remove(); PL().toast(b.dataset.k === 'girl' ? 'Say hi to baby Amari! 💜' : 'Say hi to baby Amari! 💛', '#5eead4'); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('pet'); });
+}
+let kindSeen = 0;
+function kindCheck() {
+  if (PL().kind()) return;
+  if (!(W.OTAI_SHIP && W.OTAI_SHIP.isOn())) { kindSeen = 0; return; }
+  const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); if ((pan && !pan.hidden) || (chat && !chat.hidden) || D.getElementById('otai-gift')) return;
+  if (!kindSeen) kindSeen = Date.now(); else if (Date.now() - kindSeen > 2500) kindPick();
+}
+/* ---------------------------------------------------------------- growing up: the big moment */
+D.addEventListener('otai:evolve', e => {
+  const st = (e.detail && e.detail.stage) || 0, names = ['Baby', 'Kid', 'Teen', 'Grown'];
+  let g = D.getElementById('otai-evolve'); if (g) g.remove();
+  g = D.createElement('div'); g.id = 'otai-evolve'; g.className = 'otai-modal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Amari grew up');
+  const q = PL().pr();
+  g.innerHTML = `<div class="gf-card ev-card"><div class="ev-burst"></div><div class="ev-pets"><span class="ev-old">${PL().amariSVG('ok', null, { stage: st - 1, kind: PL().kind() || 'boy' })}</span><span class="ev-arrow">›</span><span class="ev-new">${PL().amariSVG('happy', null, { stage: st, kind: PL().kind() || 'boy' })}</span></div>
+    <h3>Amari grew up!</h3><p>${names[st - 1]} → <b>${names[st]}</b>. You raised ${q.him} right. ${st < 3 ? 'Keep it up and ' + q.he + ' keeps growing.' : q.Hes + ' all grown up now.'}</p><button type="button" class="pd-btn">Let’s go!</button></div>`;
+  D.body.appendChild(g); sfx('fanfare'); setTimeout(() => sfx('level'), 700); dust(25 * st);
+  $('button', g).onclick = () => { sfx('pop'); g.remove(); };
+});
+
 /* ---------------------------------------------------------------- the meters on screen while you're on the ship */
 let hud = null;
 function drawHud() {
   if (!PL()) return;
   if (!hud) {
-    hud = D.createElement('button'); hud.type = 'button'; hud.id = 'otai-hud'; hud.setAttribute('aria-label', 'Amari’s meters. Tap to go to his crib.');
+    hud = D.createElement('button'); hud.type = 'button'; hud.id = 'otai-hud'; hud.setAttribute('aria-label', 'Amari’s meters. Tap to go to the crib.');
     hud.onclick = () => { sfx('pop'); hideTip(); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('pet'); };
     D.body.appendChild(hud);
   }
@@ -335,14 +365,14 @@ function drawHud() {
     <span class="hr"><em>⚡</em>${bar(a.energy, a.energy < 25 ? '#ff6b5e' : '#5eead4')}</span>
     <span class="hr"><em>☺</em>${bar(a.fun, a.fun < 30 ? '#ff6b5e' : '#ff6bd5')}</span>
     <span class="hr"><em>🧠</em>${bar(brainPct, '#b892ff')}<b>${a.brain}</b></span></span>
-    <span class="hd">✦ ${P().dust || 0}${a.mess ? `<small>🗑 ${a.mess}</small>` : ''}</span>`;
+    <span class="hd">✦ ${P().dust || 0}<small class="hstage">${PL().STAGES[PL().stage()].name}</small>${a.mess ? `<small>🗑 ${a.mess}</small>` : ''}</span>`;
 }
 let tipEl = null;
 function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
 function showTip() {
   const p = P(); if (p.tutHud) return; p.tutHud = 1; PL().save();
   tipEl = D.createElement('div'); tipEl.className = 'otai-tip';
-  tipEl.innerHTML = '<b>This is Amari. He’s alive.</b> Keep his bars up: missions grow his 🧠 brain, games keep him hyped, and he gets bored and messy if you leave. Earn ✦ stardust to dress him and fix up his crib. <button type="button">Got it</button>';
+  const q = PL().pr(); tipEl.innerHTML = `<b>This is Amari. ${q.Hes} alive.</b> Keep ${q.his} bars up and ${q.he} grows up: baby, kid, teen, grown. Missions grow ${q.his} 🧠 brain, games keep ${q.him} hyped, and ${q.he} gets bored and messy if you leave. Earn ✦ stardust to dress ${q.him} and fix up the crib. <button type="button">Got it</button>`;
   $('button', tipEl).onclick = () => { sfx('pop'); hideTip(); };
   D.body.appendChild(tipEl); setTimeout(hideTip, 16000);
 }
@@ -350,7 +380,7 @@ let shipSeen = 0;
 setInterval(() => {
   if (!PL()) return;
   if (D.documentElement.classList.contains('ship-on')) { drawHud(); const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); hud.hidden = !!((pan && !pan.hidden) || (chat && !chat.hidden)); if (!shipSeen) shipSeen = Date.now(); if (hud.hidden) hideTip(); else if (Date.now() - shipSeen > 9000 && !P().tutHud) showTip(); }
-  drawGiftBtn();
+  drawGiftBtn(); kindCheck();
 }, 1000);
 
 /* ---------------------------------------------------------------- start */
