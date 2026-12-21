@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Our Turn AI teaches AI to Black and underserved people who got left out — plain language, phone-first, real skills. Learn the machine before it learns you.">
+<link rel="icon" href="data:,">
+<title>Our Turn AI — Learn the machine before it learns you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Caveat:wght@600;700&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#100d09; --paper:#f6efdf; --paper2:#fffaf0; --gold:#e8b33a; --red:#8c2b1b;
+  --ink-soft:#38312a; --paper-dim:#cfc4ab; --line-dark:#3a332a; --line-light:#d8cdb8;
+  --display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --hand:"Caveat","Segoe Script",cursive;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--black);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+/* photocopy grain over everything, like a flyer that has been handled */
+body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection{background:var(--gold);color:var(--black)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{width:min(1140px,100% - 40px);margin-inline:auto}
+@media(min-width:760px){.wrap{width:min(1140px,100% - 64px)}}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.96;letter-spacing:.01em;margin:0}
+.hand{font-family:var(--hand);font-weight:700;line-height:1.1}
+.gold{color:var(--gold)} .red{color:var(--red)}
+/* a strip of tape, because this was put up by a person */
+.tape{position:relative}
+.tape::before{content:"";position:absolute;top:-14px;left:50%;width:118px;height:28px;transform:translateX(-50%) rotate(-2.5deg);background:rgba(232,179,58,.5);border-left:2px dashed rgba(16,13,9,.25);border-right:2px dashed rgba(16,13,9,.25);z-index:2}
+.stamp{display:inline-block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.74rem;border:3px solid currentColor;padding:6px 10px;transform:rotate(-2deg)}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:50;background:rgba(16,13,9,.97);border-bottom:2px dashed var(--line-dark)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}
+.logo{text-decoration:none;line-height:.85;font-family:var(--display);text-transform:uppercase;font-size:1.2rem;letter-spacing:.02em;display:inline-block;padding:6px 0;transform:rotate(-.6deg)}
+.logo .ai{color:var(--gold)}
+.logo small{display:block;font-family:var(--hand);font-weight:700;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--paper-dim);margin-top:2px}
+nav{display:flex;align-items:center;gap:2px}
+nav a{text-decoration:none;font-family:var(--mono);font-weight:500;text-transform:lowercase;font-size:.88rem;padding:10px 12px;min-height:40px;display:inline-flex;align-items:center}
+nav a:hover{color:var(--gold);text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}
+nav a.join{background:var(--gold);color:var(--black);font-weight:700;padding:9px 18px;transform:rotate(-1.2deg);box-shadow:3px 3px 0 var(--red)}
+nav a.join:hover{background:var(--paper);text-decoration:none}
+@media(max-width:640px){nav a:not(.join){display:none}}
+
+/* ---------- hero: a flyer on a plywood wall ---------- */
+.hero{position:relative;overflow:hidden;border-bottom:6px solid var(--gold);
+  background:
+    radial-gradient(900px 480px at 18% -10%,rgba(232,179,58,.14),transparent 60%),
+    repeating-linear-gradient(90deg,transparent 0 178px,rgba(232,179,58,.07) 178px 180px),
+    repeating-linear-gradient(0deg,transparent 0 7px,rgba(245,239,230,.018) 7px 8px),
+    linear-gradient(180deg,#171208,#100d09 70%)}
+.hero-grid{position:relative;display:grid;gap:48px;padding:52px 0 64px}
+@media(min-width:960px){.hero-grid{grid-template-columns:1.12fr .88fr;gap:60px;padding:72px 0 88px;align-items:start}}
+.hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+.hero-top .stamp{color:var(--gold)}
+.hero-top .hand{font-size:1.55rem;color:var(--paper);transform:rotate(-1.5deg)}
+.hero h1{font-size:clamp(3.2rem,11.5vw,6.5rem);margin:26px 0 0}
+.hero h1 .hl{background:var(--gold);color:var(--black);padding:0 .12em;display:inline-block;transform:rotate(-1deg)}
+.hero h1 .outline{color:transparent;-webkit-text-stroke:2px var(--paper);text-decoration:underline wavy var(--red) 4px;text-underline-offset:10px}
+.lede{font-size:clamp(1.08rem,2.4vw,1.28rem);line-height:1.55;color:#ece2cd;max-width:33em;margin:28px 0 0}
+.lede strong{color:var(--paper)}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:13px 26px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92rem;text-decoration:none;border:2px solid var(--paper);cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .12s,background .15s,color .15s}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(0,0,0,.55)}
+.btn-solid{background:var(--gold);border-color:var(--gold);color:var(--black);transform:rotate(-.6deg)}
+.btn-solid:hover{background:var(--paper);border-color:var(--paper)}
+.btn-ghost{background:transparent;color:var(--paper);transform:rotate(.5deg)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-dark{background:var(--black);border-color:var(--black);color:var(--paper)}
+.btn-dark:hover{background:var(--red);border-color:var(--red)}
+.principles{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:40px}
+.principles span{font-family:var(--hand);font-weight:700;font-size:1.5rem;color:var(--paper)}
+.principles span:nth-child(1){transform:rotate(-1.6deg)}
+.principles span:nth-child(2){transform:rotate(1deg)}
+.principles span:nth-child(3){transform:rotate(-.8deg)}
+.principles b{color:var(--gold);font-weight:700;margin-right:6px}
+
+/* waitlist: a sign-up sheet on lined paper */
+.waitlist{color:var(--black);padding:34px 24px 26px;transform:rotate(-.7deg);box-shadow:12px 14px 0 rgba(0,0,0,.5);
+  background-color:var(--paper);
+  background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(140,43,27,.13) 31px 32px)}
+@media(min-width:960px){.waitlist{padding:38px 32px 30px;margin-top:14px}}
+.waitlist h2{font-size:2.1rem}
+.waitlist .sub{margin:10px 0 0;color:var(--ink-soft);font-size:1rem}
+.waitlist .proto{color:var(--red);margin-top:16px}
+form{margin-top:22px;display:grid;gap:18px}
+label{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;display:block}
+label .hint{text-transform:none;letter-spacing:0;font-weight:500;color:#5c5546;font-family:var(--body)}
+input[type=text],input[type=email],textarea{width:100%;margin-top:6px;padding:11px 12px;min-height:50px;border:0;border-bottom:3px solid var(--black);background:rgba(255,250,240,.8);color:var(--black);font-family:var(--body);font-size:1rem;border-radius:0}
+textarea{min-height:82px;resize:vertical}
+input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+.seg-label{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{display:flex;align-items:center;justify-content:center;min-height:50px;padding:12px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.9rem;background:rgba(255,250,240,.8);color:var(--black);border:2px dashed var(--black);cursor:pointer}
+.seg button:first-child{transform:rotate(-.7deg)}
+.seg button:last-child{transform:rotate(.7deg)}
+.seg button[aria-pressed="true"]{background:var(--black);color:var(--gold);border-style:solid}
+.form-note{font-size:.88rem;color:#5c5546;margin:0}
+.form-error{display:none;background:var(--red);color:var(--paper);padding:12px 14px;font-weight:600;font-size:.95rem;transform:rotate(-.5deg)}
+.form-error.show{display:block}
+.success{display:none;margin-top:22px;border:2px dashed var(--black);padding:18px;background:rgba(255,250,240,.85)}
+.success.show{display:block}
+.success h3{font-size:1.4rem}
+.success p{margin:8px 0 0;color:var(--ink-soft)}
+.success .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn-small{min-height:44px;padding:10px 18px;font-size:.84rem}
+
+
+/* ---------- teacher: a notebook on the kitchen table ---------- */
+.teacher{background:linear-gradient(180deg,#100d09,#171208);border-bottom:6px solid var(--gold)}
+.teacher .kicker{color:var(--gold)}
+.teacher .sec-head p{color:#ece2cd}
+.t-sheet{max-width:920px;margin-inline:auto;color:var(--black);padding:38px 22px 30px;transform:rotate(-.4deg);box-shadow:14px 16px 0 rgba(0,0,0,.55);
+  background-color:var(--paper);
+  background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(140,43,27,.11) 31px 32px)}
+@media(min-width:760px){.t-sheet{padding:46px 48px 40px}}
+.t-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;border-bottom:3px solid var(--black);padding-bottom:16px;margin-bottom:24px}
+.t-top .who-line{font-family:var(--hand);font-weight:700;font-size:1.65rem;line-height:1.1;transform:rotate(-1deg)}
+.t-top .stamp{color:var(--red)}
+.t-progress{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:#5c5546;margin:0 0 10px}
+.t-dots{display:flex;gap:8px;margin:0 0 22px}
+.t-dots i{width:34px;height:10px;border:2px solid var(--black);background:transparent}
+.t-dots i.on{background:var(--gold)}
+.t-q{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.9rem,6vw,3rem);line-height:1.02;margin:0}
+.t-q:focus{outline:none}
+.t-help{margin:12px 0 0;color:var(--ink-soft);font-size:1.05rem;max-width:36em}
+.t-say{font-family:var(--hand);font-weight:700;font-size:1.7rem;line-height:1.2;color:var(--red);margin:0 0 14px;transform:rotate(-.8deg)}
+.t-name{max-width:420px;margin-top:24px}
+.t-opts{display:grid;gap:12px;margin-top:26px}
+@media(min-width:700px){.t-opts.two{grid-template-columns:1fr 1fr}}
+.t-opt{display:block;width:100%;text-align:left;min-height:56px;padding:14px 16px;background:rgba(255,250,240,.85);color:var(--black);border:2px dashed var(--black);cursor:pointer;font-family:var(--body)}
+.t-opt:nth-child(odd){transform:rotate(-.4deg)}
+.t-opt:nth-child(even){transform:rotate(.4deg)}
+.t-opt:hover{background:var(--gold);border-style:solid}
+.t-opt b{display:block;font-size:1.08rem;line-height:1.25}
+.t-opt span{display:block;margin-top:3px;color:var(--ink-soft);font-size:.95rem;line-height:1.35}
+.t-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;align-items:center}
+.t-back{background:none;border:0;padding:12px 6px;min-height:48px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;color:var(--ink-soft);cursor:pointer;text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}
+.t-back:hover{color:var(--black)}
+.t-plan{display:grid;gap:14px;margin-top:24px}
+@media(min-width:700px){.t-plan{grid-template-columns:repeat(3,1fr)}}
+.t-plan div{border:2px dashed var(--black);padding:16px;background:rgba(255,250,240,.85)}
+.t-plan div:nth-child(2){transform:rotate(.6deg)}
+.t-plan small{display:block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--red);margin-bottom:6px}
+.t-plan b{font-size:1.05rem;line-height:1.35;display:block}
+.t-why{margin:22px 0 0;font-size:1.1rem;line-height:1.55;max-width:38em}
+.t-why b{background:var(--gold);padding:0 .14em}
+.t-points{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:0}
+.t-points li{padding:15px 0;border-top:2px solid var(--line-light)}
+.t-points li b{display:block;font-family:var(--hand);font-weight:700;font-size:1.55rem;color:var(--red);line-height:1.1;margin-bottom:4px}
+.t-points li span{color:var(--ink-soft);font-size:1.03rem}
+.t-prompt{margin-top:22px;background:var(--black);color:var(--paper);padding:22px 20px;transform:rotate(-.4deg);box-shadow:8px 8px 0 rgba(16,13,9,.35)}
+.t-prompt small{display:block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--gold);margin-bottom:10px}
+.t-prompt p{margin:0;font-size:1.06rem;line-height:1.6;white-space:pre-wrap}
+.t-note{margin:18px 0 0;color:var(--ink-soft);font-size:1rem;max-width:38em}
+.t-note b{color:var(--black)}
+.t-mission{margin-top:22px;border:3px solid var(--black);padding:22px 20px;background:rgba(255,250,240,.9);transform:rotate(.4deg)}
+.t-mission small{display:block;font-family:var(--hand);font-weight:700;font-size:1.6rem;color:var(--red);line-height:1}
+.t-mission p{margin:8px 0 0;font-size:1.14rem;font-weight:600;line-height:1.55}
+.t-check{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+.t-check li{display:flex;gap:14px;align-items:flex-start;font-size:1.05rem;line-height:1.45}
+.t-check li::before{content:"✓";flex:0 0 auto;width:32px;height:32px;border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;font-family:var(--hand);font-weight:700;color:var(--red);transform:rotate(-4deg)}
+.t-bring{margin:24px 0 0;font-family:var(--hand);font-weight:700;font-size:1.8rem;color:var(--ink-soft);transform:rotate(-1deg)}
+
+/* ---------- sections ---------- */
+section{padding:64px 0;overflow:hidden}
+@media(min-width:960px){section{padding:92px 0}}
+.sec-head{display:grid;gap:12px;margin-bottom:42px}
+@media(min-width:860px){.sec-head{grid-template-columns:auto 1fr;align-items:end;gap:52px}}
+.sec-head h2{font-size:clamp(2.5rem,7vw,4.3rem)}
+.sec-head p{margin:0;max-width:34em;font-size:1.06rem}
+/* margin notes in a human hand, not tracked-out kickers */
+.kicker{font-family:var(--hand);font-weight:700;font-size:1.65rem;line-height:1;margin:0 0 10px;transform:rotate(-1.4deg);display:inline-block}
+
+/* manifesto: one sheet of notebook paper */
+.manifesto{background:linear-gradient(180deg,#171208,#100d09)}
+.manifesto .kicker{color:var(--gold);font-size:1.9rem}
+.sheet{max-width:880px;color:var(--black);padding:44px 26px 40px;transform:rotate(.4deg);box-shadow:14px 16px 0 rgba(0,0,0,.55);
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(90deg,transparent 0 44px,rgba(140,43,27,.35) 44px 46px,transparent 46px),
+    repeating-linear-gradient(0deg,transparent 0 35px,rgba(56,49,42,.12) 35px 36px)}
+@media(min-width:760px){.sheet{padding:56px 64px 52px 84px}}
+.manifesto-text{font-size:clamp(1.4rem,4.2vw,2.3rem);line-height:1.34;font-weight:600;letter-spacing:-.01em;max-width:22em}
+.manifesto-text p{margin:0 0 .9em}
+.manifesto-text .brandline{font-family:var(--display);text-transform:uppercase;font-weight:400;font-size:clamp(1.85rem,5.4vw,3.2rem);line-height:1.04}
+.manifesto-text .brandline .dot{color:var(--red)}
+.manifesto-text .close-line{border-top:3px solid var(--black);padding-top:.7em;margin-top:1.1em}
+.manifesto-text mark{background:var(--gold);color:var(--black);padding:0 .16em;display:inline-block;transform:rotate(-.6deg)}
+
+/* who: three taped index cards */
+.who{background:var(--black)}
+.who .kicker{color:var(--gold)}
+.who .sec-head p{color:#ece2cd}
+.who-cards{display:grid;gap:34px;margin-top:14px}
+@media(min-width:860px){.who-cards{grid-template-columns:repeat(3,1fr);gap:28px}}
+.who-card{color:var(--black);padding:34px 24px 28px;box-shadow:8px 10px 0 rgba(0,0,0,.5);
+  background-color:var(--paper);
+  background-image:repeating-linear-gradient(0deg,transparent 0 29px,rgba(140,43,27,.12) 29px 30px)}
+.who-card:nth-child(1){transform:rotate(-1.1deg)}
+.who-card:nth-child(2){transform:rotate(.8deg)}
+.who-card:nth-child(3){transform:rotate(-.5deg)}
+@media(min-width:860px){.who-card:nth-child(2){margin-top:26px}.who-card:nth-child(3){margin-top:8px}}
+.who-card .num{font-family:var(--hand);font-weight:700;font-size:2.1rem;color:var(--red);line-height:1}
+.who-card h3{font-size:clamp(1.7rem,4vw,2.2rem);margin:8px 0 12px}
+.who-card p{margin:0;color:var(--ink-soft);font-size:1.03rem}
+
+/* how: steps on torn strips */
+.how{background:var(--paper);color:var(--black)}
+.how .kicker{color:var(--red)}
+.steps{display:grid;gap:22px}
+@media(min-width:960px){.steps{grid-template-columns:repeat(4,1fr);gap:20px}}
+.step{padding:28px 22px 30px;background:var(--paper2);border:2px dashed var(--black)}
+.step:nth-child(odd){transform:rotate(-.8deg)}
+.step:nth-child(even){transform:rotate(.7deg)}
+@media(min-width:960px){.step:nth-child(2),.step:nth-child(4){margin-top:24px}}
+.step .num{font-family:var(--hand);font-weight:700;font-size:1.9rem;line-height:1;width:52px;height:52px;border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;color:var(--red);transform:rotate(-4deg)}
+.step h3{font-size:1.45rem;margin:16px 0 10px}
+.step p{margin:0;color:var(--ink-soft)}
+.step.featured{background:var(--black);color:var(--paper);border-color:var(--black)}
+.step.featured .num{border-color:var(--gold);color:var(--gold)}
+.step.featured p{color:#ddd3bf}
+
+/* lessons: a setlist, taped up in order */
+.lessons{background:linear-gradient(180deg,#100d09,#171208)}
+.lessons .kicker{color:var(--gold)}
+.lessons .sec-head p{color:#ece2cd}
+.ship-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;border:2px dashed var(--line-dark);padding:16px 18px;margin-bottom:30px;transform:rotate(-.3deg)}
+.ship-bar .count{font-family:var(--display);font-size:1.5rem;text-transform:uppercase}
+.ship-bar .count b{color:var(--gold);font-weight:400}
+.ship-bar p{margin:0;font-family:var(--hand);font-weight:700;font-size:1.45rem;color:var(--paper)}
+.meter{flex:1 1 160px;height:12px;background:#2a241b;min-width:140px;border:1px solid var(--line-dark)}
+.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--gold) 0 10px,#d19c26 10px 20px);transition:width .35s ease}
+.lesson{border:1px solid var(--line-dark);margin-bottom:16px;background:#17130d}
+.lesson:nth-child(odd){transform:rotate(-.25deg)}
+.lesson:nth-child(even){transform:rotate(.2deg)}
+.lesson.open{border-color:var(--gold);transform:rotate(0)}
+.lesson-head{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;text-align:left;background:none;border:0;color:var(--paper);cursor:pointer;padding:20px 18px;min-height:72px;font-family:var(--body)}
+@media(min-width:760px){.lesson-head{padding:24px 26px;gap:24px}}
+.lesson-head:hover .lesson-title{color:var(--gold)}
+.lesson-num{font-family:var(--mono);font-weight:700;font-size:1.05rem;color:var(--black);background:var(--gold);padding:7px 9px;transform:rotate(-3deg)}
+.lesson.done .lesson-num{background:var(--paper-dim)}
+.lesson-title{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.35rem,4.6vw,2.1rem);line-height:1.02;display:block;transition:color .15s}
+.lesson-hook{display:block;margin-top:7px;color:#ddd3bf;font-size:1rem;line-height:1.4}
+.lesson-badge{display:none;font-family:var(--hand);font-weight:700;font-size:1.35rem;color:var(--gold);margin-top:6px;transform:rotate(-1.5deg)}
+.lesson.done .lesson-badge{display:inline-block}
+.chev{font-family:var(--hand);font-weight:700;font-size:2.2rem;color:var(--gold);transition:transform .2s;line-height:1}
+.lesson.open .chev{transform:rotate(45deg)}
+.lesson-body{display:none;border-top:1px dashed var(--line-dark);padding:24px 18px 28px}
+.lesson.open .lesson-body{display:block}
+@media(min-width:760px){.lesson-body{padding:28px 26px 32px}}
+.points{list-style:none;margin:0;padding:0;display:grid;gap:0}
+@media(min-width:860px){.points{grid-template-columns:repeat(3,1fr);gap:30px}}
+.points li{padding:16px 0;border-top:2px solid var(--line-dark)}
+.points li b{display:block;font-family:var(--hand);font-weight:700;font-size:1.5rem;color:var(--gold);margin-bottom:6px;transform:rotate(-.8deg)}
+.points li span{color:#ece3d0;font-size:1.02rem}
+.mission{margin-top:28px;background:var(--paper);color:var(--black);padding:26px 20px 22px;transform:rotate(-.5deg);box-shadow:8px 8px 0 rgba(0,0,0,.45)}
+@media(min-width:760px){.mission{padding:30px 28px 26px}}
+.mission .m-kicker{font-family:var(--hand);font-weight:700;font-size:1.7rem;color:var(--red)}
+.mission p{margin:6px 0 0;font-size:1.1rem;font-weight:600;line-height:1.5}
+.mission-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.mission .bring{margin-top:16px;font-family:var(--hand);font-weight:700;font-size:1.55rem;color:var(--ink-soft)}
+.btn-outline-dark{background:transparent;border:2px solid var(--black);color:var(--black);box-shadow:3px 3px 0 rgba(16,13,9,.35)}
+.btn-outline-dark:hover{background:var(--black);color:var(--gold)}
+.btn-outline-dark[aria-pressed="true"]{background:var(--black);color:var(--gold)}
+
+/* safety: rules stamped on the wall */
+.safety{background:var(--red);color:var(--paper)}
+.safety .kicker{color:var(--gold)}
+.safety .sec-head p{color:#f6e3d8}
+.promise-grid{display:grid;gap:22px}
+@media(min-width:860px){.promise-grid{grid-template-columns:1fr 1fr;gap:26px}}
+.promise{padding:28px 24px;border:3px dashed rgba(245,239,230,.65)}
+.promise:nth-child(odd){transform:rotate(-.7deg)}
+.promise:nth-child(even){transform:rotate(.6deg)}
+.promise h3{font-size:clamp(1.7rem,4.5vw,2.4rem)}
+.promise h3 span{color:var(--gold)}
+.promise p{margin:10px 0 0;color:#f8e9de;max-width:30em;font-size:1.04rem}
+
+/* pillars: the flyer, with tear-off tabs */
+.pillars{background:var(--paper);color:var(--black);padding-bottom:0}
+.pillars .kicker{color:var(--red)}
+.pillar-rows{border-top:3px solid var(--black)}
+.pillar{display:grid;gap:4px;padding:22px 0;border-bottom:2px dashed var(--line-light)}
+@media(min-width:860px){.pillar{grid-template-columns:96px 1fr 1.25fr;gap:28px;align-items:baseline;padding:26px 0}}
+.pillar .num{font-family:var(--hand);font-weight:700;font-size:2rem;color:var(--red);line-height:1;white-space:nowrap}
+.pillar h3{font-size:clamp(1.5rem,4.2vw,2.2rem)}
+.pillar p{margin:0;color:var(--ink-soft);max-width:36em}
+.tearoffs{display:flex;margin-top:44px;border-top:2px dashed var(--black);overflow:hidden}
+.tearoffs span{flex:1 1 0;min-width:0;height:118px;border-left:2px dashed var(--black);writing-mode:vertical-rl;font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;padding:10px 0;color:var(--ink-soft)}
+.tearoffs span:first-child{border-left:0}
+
+/* founder: plywood and a signature */
+.founder{border-top:1px solid var(--line-dark);
+  background:
+    repeating-linear-gradient(90deg,transparent 0 178px,rgba(0,0,0,.35) 178px 180px),
+    repeating-linear-gradient(0deg,transparent 0 9px,rgba(232,179,58,.045) 9px 10px),
+    linear-gradient(180deg,#241708,#171006)}
+.founder-grid{display:grid;gap:30px}
+@media(min-width:860px){.founder-grid{grid-template-columns:auto 1fr;gap:64px;align-items:center}}
+.founder-mark{font-family:var(--display);text-transform:uppercase;line-height:.9;font-size:clamp(3rem,10vw,5.2rem);transform:rotate(-1.2deg)}
+.founder-mark .ai{color:var(--gold)}
+.founder-mark small{display:block;font-family:var(--hand);font-weight:700;text-transform:none;font-size:1.6rem;color:var(--paper-dim);margin-top:12px}
+.founder .kicker{color:var(--gold)}
+.founder p{margin:0;font-size:clamp(1.12rem,2.6vw,1.35rem);line-height:1.6;color:#ece2cd;max-width:33em}
+.founder p + p{margin-top:16px}
+.founder p strong{color:var(--paper)}
+.signature{font-family:var(--hand);font-weight:700;font-size:2.6rem;color:var(--gold);transform:rotate(-2deg);display:inline-block;margin-top:20px}
+
+.final{background:var(--gold);color:var(--black)}
+.final .hand{font-size:1.8rem;color:var(--red);display:inline-block;transform:rotate(-1.6deg);margin-bottom:12px}
+.final h2{font-size:clamp(2.9rem,9vw,5.6rem)}
+.final p{font-size:1.16rem;font-weight:600;max-width:34em;margin:18px 0 28px}
+footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34px 0 44px}
+.foot{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:center;justify-content:space-between}
+.foot .domain{font-family:var(--display);text-transform:uppercase;font-size:1.3rem;transform:rotate(-.6deg)}
+.foot .domain span{color:var(--gold)}
+.foot p{margin:4px 0 0;color:var(--paper-dim);font-size:.92rem}
+.foot .hand{font-size:1.4rem;color:var(--paper)}
+.foot nav a{padding:10px 8px}
+@media(max-width:640px){.foot nav a{display:inline-flex}}
+.toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px) rotate(-1deg);background:var(--paper);color:var(--black);border:2px solid var(--black);box-shadow:6px 6px 0 var(--gold);padding:13px 20px;font-family:var(--hand);font-weight:700;font-size:1.4rem;z-index:80;opacity:0;transition:transform .25s,opacity .25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{transform:translate(-50%,0) rotate(-1deg);opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="Our Turn AI — home">Our Turn <span class="ai">AI.</span><small>Richmond, Virginia</small></a>
+    <nav aria-label="Main">
+      <a href="#teacher">teacher</a>
+      <a href="#manifesto">manifesto</a>
+      <a href="#lessons">lessons</a>
+      <a href="#pillars">free game</a>
+      <a class="join" href="#join">Join</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="hero-top">
+          <span class="stamp">Black-owned</span>
+          <span class="hand">built by hand. taught out loud.</span>
+        </div>
+        <h1>Learn the <span class="hl">machine</span> before it <span class="outline">learns</span> you.</h1>
+        <p class="lede"><strong>Our Turn AI teaches AI to Black and underserved people who got left out</strong> — plain language, phone-first, real skills. I am <strong>Jon Swaii</strong>, a painter, a rapper, and an HVAC technician in Richmond. I am not the exception. I am the proof. If I can learn this machine and use it, so can you.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-solid" href="#teacher">Start with the teacher</a>
+          <a class="btn btn-ghost" href="#manifesto">Read the manifesto</a>
+        </div>
+        <div class="principles" aria-label="Our promises">
+          <span><b>✓</b>no shame</span>
+          <span><b>✓</b>no selling your data</span>
+          <span><b>✓</b>no get-rich schemes</span>
+        </div>
+      </div>
+
+      <div class="waitlist tape" id="join">
+        <h2>Put your name down</h2>
+        <p class="sub">Lesson one is next. Put your name down, then go start it. Bring somebody with you.</p>
+        <span class="stamp proto">Heads up — this list is not live yet</span>
+        <form id="waitlist-form" novalidate>
+          <div>
+            <label for="f-name">First name</label>
+            <input type="text" id="f-name" name="first-name" autocomplete="given-name" placeholder="Your first name">
+          </div>
+          <div>
+            <label for="f-contact">Phone or email</label>
+            <input type="text" id="f-contact" name="contact" autocomplete="email" placeholder="Phone number or email address">
+          </div>
+          <div>
+            <div class="seg-label" id="audience-label">I am joining as</div>
+            <div class="seg" role="group" aria-labelledby="audience-label">
+              <button type="button" class="audience-btn" data-value="Youth" aria-pressed="false">Youth</button>
+              <button type="button" class="audience-btn" data-value="Adult" aria-pressed="false">Adult</button>
+            </div>
+          </div>
+          <div>
+            <label for="f-goal">What do you want AI to help you do first? <span class="hint">(one sentence is plenty)</span></label>
+            <textarea id="f-goal" name="goal" placeholder="School, work, money, a business idea, protecting my family…"></textarea>
+          </div>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <button class="btn btn-dark" type="submit" style="width:100%">Save my spot</button>
+          <p class="form-note">Nothing you type here is sent or stored yet. When the real list opens at OurturnAI.org, it will live right here. Copy your answers so you have them ready.</p>
+        </form>
+        <div class="success" id="form-success" tabindex="-1">
+          <h3>You are on the list<span class="red">.</span></h3>
+          <p id="success-text"></p>
+          <p>Copy your answers below so you have them ready when the real list opens.</p>
+          <div class="row">
+            <button class="btn btn-dark btn-small" type="button" id="copy-summary">Copy my answers</button>
+            <a class="btn btn-outline-dark btn-small" href="#lessons">Go to Lesson 1</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TEACHER -->
+  <section class="teacher" id="teacher">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">pull up a chair ↓</p><h2>Your teacher<br>is here<span class="gold">.</span></h2></div>
+        <p>Answer three questions and the teacher builds your session around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave. Free. No account. Copy or download your plan to keep it.</p>
+      </div>
+      <div class="t-sheet tape">
+        <div class="t-top">
+          <span class="who-line">the kitchen-table teacher</span>
+          <span class="stamp">free · no account</span>
+        </div>
+        <div id="teacher-stage" aria-live="polite"></div>
+        <noscript><p class="t-help">The teacher needs JavaScript to ask you questions. The six lessons below work without it — start with Lesson 1.</p></noscript>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANIFESTO -->
+  <section class="manifesto" id="manifesto">
+    <div class="wrap">
+      <p class="kicker">read this out loud ↓</p>
+      <div class="sheet tape">
+        <div class="manifesto-text">
+          <p>They are learning AI in rooms we are not invited into.</p>
+          <p>Boardrooms. Tech companies. Paid courses. Then they turn around and use it on us — our jobs, our kids, our images, our money.</p>
+          <p>And when we fall behind, they call us behind, as if the door was ever open.</p>
+          <p>So we are building our own room.</p>
+          <p class="brandline">Our Turn AI<span class="dot">.</span> Black-owned. Plain language. The phone in your hand is enough.</p>
+          <p>No shame for starting at zero. No selling your data. No get-rich schemes.</p>
+          <p>Just <mark>learn the machine before it learns you.</mark></p>
+          <p class="close-line">Know yourself. Get free. Lesson one is next. Bring somebody with you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHO -->
+  <section class="who">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">one lane. one door.</p><h2>Built for<br>the left out<span class="gold">.</span></h2></div>
+        <p>Our Turn AI teaches AI to Black and underserved people who got left out — plain language, phone-first, real skills. That is the whole lane. One front door, and everybody underserved walks through it.</p>
+      </div>
+      <div class="who-cards">
+        <div class="who-card tape">
+          <span class="num">one.</span>
+          <h3>One front door</h3>
+          <p>Black youth, Black adults, and anyone underserved learn together here. No separate rooms, no sorting people before they start. If you were left out, this room is yours.</p>
+        </div>
+        <div class="who-card tape">
+          <span class="num">two.</span>
+          <h3>Proof, not the audience</h3>
+          <p>Artists and tradespeople are not the audience. That is my life — painter, rapper, HVAC technician. It is the proof: if I can learn this machine and use it, so can you.</p>
+        </div>
+        <div class="who-card tape">
+          <span class="num">three.</span>
+          <h3>Tracks branch later</h3>
+          <p>First, everybody gets the same foundation. Then the paths branch: artist, trades, youth, and business. The tracks come later. The front door stays one door.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">how we move</p><h2>Learn it.<br>Ship it<span class="red">.</span></h2></div>
+        <p>Every lesson is short, plain, and ends with something real you make the same day. Watching is not learning. Shipping is.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Learn</h3>
+          <p>One idea at a time, in plain language. If a word needs a dictionary, we explain it or we do not use it.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Do the mission</h3>
+          <p>Every lesson ends with a ship-today mission you can finish on your phone, the same day you learn it.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Ship real work</h3>
+          <p>A plan, a resume, an offer, a helper you built. Real output you can show a real person — not homework for its own sake.</p>
+        </div>
+        <div class="step featured">
+          <div class="num">4</div>
+          <h3>Kitchen Table Sessions</h3>
+          <p>We learn together, out loud, like family at the table. Questions are welcome. Nobody gets talked down to.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LESSONS -->
+  <section class="lessons" id="lessons">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">six lessons, in order</p><h2>Start<br>at one<span class="gold">.</span></h2></div>
+        <p>These six are the foundation everybody gets first — plain language, phone-first, real skills. Open a lesson, learn the idea, and ship the mission the same day. Artist, trades, youth, and business tracks branch from here later.</p>
+      </div>
+
+      <div class="ship-bar" aria-live="polite">
+        <span class="count"><b id="ship-count">0</b> / 6 shipped</span>
+        <div class="meter" aria-hidden="true"><i id="ship-meter"></i></div>
+        <p id="ship-message">Start with Lesson 1. Twenty minutes is enough.</p>
+      </div>
+
+      <div id="lesson-list"></div>
+    </div>
+  </section>
+
+  <!-- SAFETY -->
+  <section class="safety">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">rules that do not bend</p><h2>We protect<br>our people<span class="gold">.</span></h2></div>
+        <p>AI is powerful, and power gets used on people who were never taught to check it. These four rules hold every time.</p>
+      </div>
+      <div class="promise-grid">
+        <div class="promise">
+          <h3>No shame<span>.</span></h3>
+          <p>Starting at zero is the normal place to start. Nobody here gets laughed at for asking the first question.</p>
+        </div>
+        <div class="promise">
+          <h3>No selling your data<span>.</span></h3>
+          <p>Your information is yours. We do not sell it, and we teach you what never to type into any AI tool.</p>
+        </div>
+        <div class="promise">
+          <h3>No get-rich schemes<span>.</span></h3>
+          <p>AI can help you work smarter and build real things. Anybody promising guaranteed money is selling you something.</p>
+        </div>
+        <div class="promise">
+          <h3>Verify everything<span>.</span></h3>
+          <p>AI sounds confident even when it is wrong. Check the source, check the date, find a second source. Trust, then verify.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILLARS -->
+  <section class="pillars" id="pillars">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">what you will see from us</p><h2>Free game,<br>in public<span class="red">.</span></h2></div>
+        <p>The lessons live in public, where our people already are. Five recurring series, one voice: plain language, perfect grammar, no shame.</p>
+      </div>
+      <div class="pillar-rows">
+        <div class="pillar"><span class="num">one.</span><h3>Free Game Fridays</h3><p>One useful AI skill, given away free, every week. Knowledge somebody hands you so you do not get played.</p></div>
+        <div class="pillar"><span class="num">two.</span><h3>They Are Using It On Us</h3><p>How AI is already being used on our jobs, our kids, our images, and our money — and what to do about it.</p></div>
+        <div class="pillar"><span class="num">three.</span><h3>Ship It</h3><p>Real people finishing real missions: the plan, the resume, the offer, the first agent. Proof over talk.</p></div>
+        <div class="pillar"><span class="num">four.</span><h3>Kitchen Table Sessions</h3><p>Learning together out loud, questions and all, the way knowledge has always moved in our families.</p></div>
+        <div class="pillar"><span class="num">five.</span><h3>Jon Learns in Public</h3><p>I am learning the machine in the open, mistakes included — so nobody has to feel behind for starting.</p></div>
+      </div>
+      <div class="tearoffs" aria-hidden="true">
+        <span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOUNDER -->
+  <section class="founder">
+    <div class="wrap founder-grid">
+      <div class="founder-mark" aria-hidden="true">Our Turn<br><span class="ai">AI.</span><small>know yourself · get free</small></div>
+      <div>
+        <p class="kicker">who is building this</p>
+        <p><strong>I am Jon Swaii.</strong> Bronx-born, Richmond-based. I am a painter, a rapper, and an HVAC technician. That is not the audience. That is the proof.</p>
+        <p>If I can learn this machine and use it, so can you. I am not a tech company talking down to anybody. I am a working man building the room I was never invited into, learning in public, and holding the one front door open behind me.</p>
+        <span class="signature">— Jon</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final">
+    <div class="wrap">
+      <span class="hand">last thing, then go do it ↓</span>
+      <h2>Know yourself.<br>Get free.</h2>
+      <p>Lesson one is next. Start it today, ship the mission, and bring somebody with you.</p>
+      <div class="hero-ctas" style="margin-top:0">
+        <a class="btn btn-dark" href="#teacher">Start with the teacher</a>
+        <a class="btn" href="#join" style="border-color:var(--black);color:var(--black)">Put your name down</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="domain">Ourturn<span>AI</span>.org</div>
+      <p>Black-owned. Plain language. The phone in your hand is enough.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#manifesto">manifesto</a>
+      <a href="#lessons">lessons</a>
+      <a href="#join">join</a>
+    </nav>
+    <p class="hand">learn the machine before it learns you.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+var LESSONS = [
+  {
+    title: "What AI Actually Is",
+    hook: "AI is not magic and it is not a person.",
+    points: [
+      ["It predicts patterns", "AI studies enormous amounts of text and images, then predicts what most likely comes next. That is the whole trick — pattern prediction, at machine speed."],
+      ["Confidence is not correctness", "AI sounds sure of itself even when it is wrong. A smooth answer is not a true answer. Tone proves nothing."],
+      ["Trust, then verify", "Use AI to get started fast, then check anything that matters against a real source before you act on it."]
+    ],
+    mission: "Ask AI to explain one thing you want to learn, with a 7-day, 20-minutes-a-day plan. Screenshot the plan. That is your first ship."
+  },
+  {
+    title: "Stop Asking AI Like Google",
+    hook: "A weak question gets a weak answer. A strong prompt gets real work done.",
+    points: [
+      ["Weak vs. strong prompts", "\u201CWrite a resume\u201D is weak. \u201CWrite three resume bullets for a warehouse worker with five years of forklift experience, in plain language\u201D is strong."],
+      ["Role + goal + format", "Tell AI who to be, what you need, and what shape the answer should take: a list, a table, a script, a step-by-step plan."],
+      ["Context and constraints", "Give it your situation, your limits, and your deadline. The more real context you give, the less generic the answer."]
+    ],
+    mission: "Take one question you actually need answered. Rewrite it three ways — weak, better, strong — and keep the best answer."
+  },
+  {
+    title: "AI for School and Work",
+    hook: "Study help, resumes, emails, and practice interviews — without cheating yourself.",
+    points: [
+      ["Study help", "Ask AI to quiz you, explain a hard idea three different ways, or turn your notes into flashcards. Learning faster is not cheating."],
+      ["Resumes and emails", "Turn your real experience into clear, strong words. Draft the email, then read it out loud and make it sound like you."],
+      ["Practice interviews", "Have AI play the interviewer and ask hard questions, so the real room feels like the second time, not the first."]
+    ],
+    mission: "Turn your experience into three strong resume bullets. Then rewrite them in your own words, and make every word true."
+  },
+  {
+    title: "AI for Money and Business",
+    hook: "Ideas, plans, content, and your first offer. No income promises — real work only.",
+    points: [
+      ["Ideas and plans", "Use AI to brainstorm offers from skills you already have, then pressure-test the plan: who pays, why, and what could go wrong."],
+      ["Content that sounds like you", "Draft posts, flyers, and scripts faster — then edit until it sounds like a person, because your people can tell."],
+      ["Your first offer", "One skill, one clear offer, one price you can defend, one real person to show it to. Small and real beats big and imaginary."]
+    ],
+    mission: "Draft one offer for one skill you already have. Show it to one real person today and write down exactly what they say."
+  },
+  {
+    title: "Protect Yourself",
+    hook: "Scams, deepfakes, and privacy. The machine is being used on us — learn to see it coming.",
+    points: [
+      ["Scams and deepfakes", "AI can copy a voice, fake a face, and write a perfect lie. Urgency plus secrecy plus a payment request means stop and check."],
+      ["What never to type", "Never type passwords, bank details, your full address, or your child's school into any AI tool. Not once, not ever."],
+      ["The 60-second check", "Before you believe or share anything: find the source, check the date, and confirm it with a second source. Sixty seconds saves real money."]
+    ],
+    mission: "Learn the 60-second check — source, date, second source — and teach it to one person today. Teaching it is how it sticks."
+  },
+  {
+    title: "Build Your First Agent",
+    hook: "One helper, for one real job, that works while you handle your life.",
+    points: [
+      ["One helper, one job", "Do not build a robot butler. Build one helper for one real job: answering common questions, drafting posts, tracking leads."],
+      ["Role, rules, checklist", "Give your agent a clear role, firm rules it may never break, and a checklist it follows every single time."],
+      ["A human approves", "You approve anything sent, spent, or promised. The agent drafts and prepares. The human decides. Always."]
+    ],
+    mission: "Design one agent on paper for your life or your business: its job, its rules, and its checklist. Paper first. Build second."
+  }
+];
+
+var list = document.getElementById('lesson-list');
+var done = LESSONS.map(function(){ return false; });
+
+LESSONS.forEach(function(lesson, i){
+  var article = document.createElement('article');
+  article.className = 'lesson' + (i === 0 ? ' open' : '');
+
+  var pointsHtml = lesson.points.map(function(p){
+    return '<li><b>' + p[0] + '</b><span>' + p[1] + '</span></li>';
+  }).join('');
+
+  article.innerHTML =
+    '<button class="lesson-head" type="button" aria-expanded="' + (i === 0) + '" aria-controls="lesson-body-' + i + '">' +
+      '<span class="lesson-num">0' + (i + 1) + '</span>' +
+      '<span><span class="lesson-title">' + lesson.title + '</span>' +
+      '<span class="lesson-hook">' + lesson.hook + '</span>' +
+      '<span class="lesson-badge">✓ shipped. bring somebody with you.</span></span>' +
+      '<span class="chev" aria-hidden="true">+</span>' +
+    '</button>' +
+    '<div class="lesson-body" id="lesson-body-' + i + '">' +
+      '<ul class="points">' + pointsHtml + '</ul>' +
+      '<div class="mission tape">' +
+        '<span class="m-kicker">ship it today:</span>' +
+        '<p>' + lesson.mission + '</p>' +
+        '<div class="mission-actions">' +
+          '<button class="btn btn-outline-dark btn-small done-btn" type="button" aria-pressed="false">Mark mission done</button>' +
+          '<button class="btn btn-outline-dark btn-small copy-btn" type="button">Copy mission</button>' +
+        '</div>' +
+        '<p class="bring">bring somebody with you.</p>' +
+      '</div>' +
+    '</div>';
+
+  var head = article.querySelector('.lesson-head');
+  head.addEventListener('click', function(){
+    var isOpen = article.classList.toggle('open');
+    head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+
+  var doneBtn = article.querySelector('.done-btn');
+  doneBtn.addEventListener('click', function(){
+    done[i] = !done[i];
+    article.classList.toggle('done', done[i]);
+    doneBtn.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
+    doneBtn.textContent = done[i] ? 'Mission shipped — undo' : 'Mark mission done';
+    updateShipBar();
+    if (done[i]) showToast('Lesson ' + (i + 1) + ' shipped. Bring somebody with you.');
+  });
+
+  article.querySelector('.copy-btn').addEventListener('click', function(){
+    copyText('Our Turn AI — Lesson ' + (i + 1) + ': ' + lesson.title + '\nShip-today mission: ' + lesson.mission + '\nBring somebody with you.',
+      'Mission copied. Go ship it.');
+  });
+
+  list.appendChild(article);
+});
+
+function updateShipBar(){
+  var count = done.filter(Boolean).length;
+  document.getElementById('ship-count').textContent = count;
+  document.getElementById('ship-meter').style.width = (count / LESSONS.length * 100) + '%';
+  var msg = document.getElementById('ship-message');
+  if (count === 0) msg.textContent = 'Start with Lesson 1. Twenty minutes is enough.';
+  else if (count < LESSONS.length) msg.textContent = count + ' down. ' + (LESSONS.length - count) + ' to go. Keep shipping.';
+  else msg.textContent = 'All six shipped. Now teach somebody else. That is the whole point.';
+}
+
+
+/* ---------- guided teacher (free, in-page; answers live only in this visit) ---------- */
+var T_GOALS = {
+  school: { label:"School", sub:"Understand it, study smarter, pass the class", lesson:2, next:1,
+    why:"school is where AI either helps you learn or helps you cheat yourself. We use it to understand, never to fake it.",
+    prompt:"Act like a patient tutor. I am studying [subject]. Explain [the topic] in plain language, give me one example from real life, then quiz me with three questions, one at a time. Do not do my homework for me. Help me understand it well enough to explain it back.",
+    mission:"Make five flashcards from what you just learned, then explain the topic out loud in your own words, like you are teaching a cousin.",
+    safety:"If you cannot explain it without the AI open, you do not know it yet. That is the test." },
+  work: { label:"Work and getting hired", sub:"Resumes, emails, interviews, a better job", lesson:2, next:1,
+    why:"your experience is real. AI just helps you say it in words a hiring manager cannot ignore.",
+    prompt:"Help me write three strong resume bullets. My job: [job title]. Years of experience: [number]. What I actually did: [your real tasks]. Use plain, strong language. Every word must be true. Do not invent anything I did not tell you.",
+    mission:"Turn your experience into three strong resume bullets. Read them out loud. Make every word true, and make it sound like you.",
+    safety:"Never let AI invent experience for you. A lie on paper becomes a problem in the room." },
+  money: { label:"Money and business", sub:"An idea, an offer, content, your first customer", lesson:3, next:4,
+    why:"you already have skills people pay for. We turn one skill into one clear offer you can show a real person today.",
+    prompt:"Help me build one clear offer. My skill: [your skill]. Who it helps: [the kind of person]. Ask me questions first, then draft the offer: what they get, what it costs, and why it is worth it. Also tell me what could go wrong. No income promises, no hype.",
+    mission:"Draft one offer for one skill you already have. Show it to one real person today and write down exactly what they say.",
+    safety:"Anybody promising guaranteed money from AI is selling you something. Real work, real people, real feedback." },
+  protect: { label:"Protect myself and my family", sub:"Scams, deepfakes, privacy, what not to share", lesson:4, next:0,
+    why:"the machine is already being used on us — fake voices, fake faces, perfect lies. You learn to see it coming before it costs you.",
+    prompt:"Teach me how to spot an AI scam. Show me a made-up example of a scam message, then walk me through the warning signs one by one. End with a simple check I can teach my family. Do not ask me for any personal information.",
+    mission:"Learn the 60-second check — source, date, second source — and teach it to one person today. Teaching it is how it sticks.",
+    safety:"Urgency plus secrecy plus a payment request means stop. Call the person back on a number you already trust." },
+  art: { label:"Art and content", sub:"Posts, scripts, ideas — in your own voice", lesson:1, next:3,
+    why:"AI can draft fast, but your voice is the whole point. We use the machine for speed and keep the soul yours.",
+    prompt:"Help me plan one piece of content. My idea: [your idea]. My voice is [three words that sound like you]. Give me three opening hooks and a short outline. Keep it plain and real. I will write the final words myself.",
+    mission:"Draft one post or script from your idea, rewrite it until it sounds like you, then share it with one real person or post it.",
+    safety:"Your people can tell when it does not sound like you. Draft with the machine. Decide like a human." },
+  understand: { label:"Just understand this thing", sub:"Starting at zero, and that is fine here", lesson:0, next:1,
+    why:"nobody handed you the manual, so we start at the beginning — what this machine actually is, in plain words.",
+    prompt:"Explain what AI actually is, in plain language, like we are sitting at a kitchen table. No jargon. Then give me a simple 7-day plan to learn it, a little each day, using only my phone.",
+    mission:"Screenshot your 7-day plan, then do day one today. That is your first ship. Twenty minutes is enough.",
+    safety:"AI sounds confident even when it is wrong. A smooth answer is not a true answer. Trust, then verify." }
+};
+var T_TIMES = {
+  "10": { label:"10 minutes", sub:"Small and true beats big and never", scale:"Ten-minute version: do the smallest true version. One prompt, one small output. Done beats perfect." },
+  "20": { label:"20 minutes", sub:"Enough to learn it and ship it", scale:"Twenty minutes is the sweet spot: learn the idea, run the prompt, ship the mission." },
+  "60": { label:"A full hour", sub:"Go deeper and get feedback", scale:"Full-hour version: do the mission, get feedback from one real person, then improve it once before you call it done." }
+};
+var T_LEVELS = {
+  never: { label:"Never used it", sub:"Starting at zero. No shame here", note:"We start plain. Every hard word gets explained. Starting at zero is the normal place to start." },
+  tried: { label:"Tried it a little", sub:"Played with it, want real skills now", note:"You have touched the machine. Now we make it do real work for your actual life." },
+  regular: { label:"I use it already", sub:"Make me sharper and safer", note:"You already use it, so we raise the standard: stronger prompts, verify everything, ship real work." }
+};
+var teacher = { name:"", goal:null, time:null, level:null, phase:"intro", walk:0 };
+var tStage = document.getElementById('teacher-stage');
+
+function tEsc(text){
+  return String(text).replace(/[&<>"']/g, function(c){
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+}
+function tName(){ return teacher.name ? tEsc(teacher.name) : "friend"; }
+function tGoal(){ return T_GOALS[teacher.goal]; }
+function tLesson(){ return LESSONS[tGoal().lesson]; }
+function tDots(doneCount){
+  var out = '<div class="t-dots" aria-hidden="true">';
+  for (var i = 0; i < 3; i++) out += '<i class="' + (i < doneCount ? 'on' : '') + '"></i>';
+  return out + '</div>';
+}
+function tOpts(field, data, two){
+  return '<div class="t-opts' + (two ? ' two' : '') + '">' + Object.keys(data).map(function(key){
+    return '<button type="button" class="t-opt" data-field="' + field + '" data-value="' + key + '">' +
+      '<b>' + data[key].label + '</b><span>' + data[key].sub + '</span></button>';
+  }).join('') + '</div>';
+}
+function tPlanText(){
+  var g = tGoal(), lesson = tLesson();
+  return "Our Turn AI — my session" +
+    (teacher.name ? "\nName: " + teacher.name : "") +
+    "\nGoal: " + g.label +
+    "\nTime today: " + T_TIMES[teacher.time].label +
+    "\nStarting point: " + T_LEVELS[teacher.level].label +
+    "\nToday: Lesson " + (g.lesson + 1) + " — " + lesson.title +
+    "\nNext: Lesson " + (g.next + 1) + " — " + LESSONS[g.next].title +
+    "\n\nMy prompt — fill in the brackets:\n" + g.prompt +
+    "\n\nShip it today: " + g.mission +
+    "\n" + T_TIMES[teacher.time].scale +
+    "\n\nStay safe: " + g.safety +
+    "\nNever type passwords, bank details, your full address, or your child's school into any AI tool." +
+    "\nBring somebody with you.";
+}
+
+function renderTeacher(focus){
+  var html = "";
+  if (teacher.phase === "intro") {
+    html =
+      '<p class="t-say">Pull up a chair. We learn out loud here.</p>' +
+      '<h3 class="t-q" tabindex="-1">I will teach you one real thing today.</h3>' +
+      '<p class="t-help">Three questions, then your session is built around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave.</p>' +
+      '<div class="t-name"><label for="t-name-input">Your first name <span class="hint">(optional — so I can talk to you like a person)</span></label>' +
+      '<input type="text" id="t-name-input" autocomplete="given-name" placeholder="Your first name" value="' + tEsc(teacher.name) + '"></div>' +
+      '<div class="t-actions"><button type="button" class="btn btn-dark" data-action="start">Start my session</button></div>';
+  } else if (teacher.phase === "goal") {
+    html = '<p class="t-progress">Question 1 of 3</p>' + tDots(0) +
+      '<h3 class="t-q" tabindex="-1">What do you want AI to help you do, ' + tName() + '?</h3>' +
+      '<p class="t-help">Pick the one that matters most right now. You can come back for the rest.</p>' +
+      tOpts("goal", T_GOALS, true) +
+      '<div class="t-actions"><button type="button" class="t-back" data-action="back-intro">← back</button></div>';
+  } else if (teacher.phase === "time") {
+    html = '<p class="t-progress">Question 2 of 3</p>' + tDots(1) +
+      '<h3 class="t-q" tabindex="-1">How much time you got today?</h3>' +
+      '<p class="t-help">Be honest. The session sizes itself to your real day, not a perfect one.</p>' +
+      tOpts("time", T_TIMES, false) +
+      '<div class="t-actions"><button type="button" class="t-back" data-action="back-goal">← back</button></div>';
+  } else if (teacher.phase === "level") {
+    html = '<p class="t-progress">Question 3 of 3</p>' + tDots(2) +
+      '<h3 class="t-q" tabindex="-1">Where are you starting from?</h3>' +
+      '<p class="t-help">No wrong answer. This just sets how plain I talk and how hard I push.</p>' +
+      tOpts("level", T_LEVELS, false) +
+      '<div class="t-actions"><button type="button" class="t-back" data-action="back-time">← back</button></div>';
+  } else if (teacher.phase === "plan") {
+    var g = tGoal(), lesson = tLesson();
+    html = '<p class="t-say">Alright, ' + tName() + '. Here is your move.</p>' +
+      '<h3 class="t-q" tabindex="-1">Lesson ' + (g.lesson + 1) + ': ' + lesson.title + '</h3>' +
+      '<div class="t-plan">' +
+        '<div><small>Your goal</small><b>' + g.label + '</b></div>' +
+        '<div><small>Your time today</small><b>' + T_TIMES[teacher.time].label + '</b></div>' +
+        '<div><small>Then next</small><b>Lesson ' + (g.next + 1) + ': ' + LESSONS[g.next].title + '</b></div>' +
+      '</div>' +
+      '<p class="t-why">Why this one: <b>' + g.why + '</b></p>' +
+      '<p class="t-note">' + T_LEVELS[teacher.level].note + ' ' + T_TIMES[teacher.time].scale + '</p>' +
+      '<div class="t-actions">' +
+        '<button type="button" class="btn btn-dark" data-action="walk">Walk me through it</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="open-lesson">Open the full lesson</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="copy-plan">Copy my plan</button><button type="button" class="btn btn-outline-dark" data-action="download-plan">Download my plan</button>' +
+        '<button type="button" class="t-back" data-action="restart">change my answers</button>' +
+      '</div>';
+  } else if (teacher.phase === "walk") {
+    html = renderWalk();
+  } else if (teacher.phase === "done") {
+    var g2 = tGoal();
+    html = '<p class="t-say">That is a ship, ' + tName() + '.</p>' +
+      '<h3 class="t-q" tabindex="-1">You learned it. You shipped it.</h3>' +
+      '<p class="t-help">Today you worked on <b>' + g2.label.toLowerCase() + '</b> through Lesson ' + (g2.lesson + 1) + ': ' + tLesson().title + '. Next time, Lesson ' + (g2.next + 1) + ': ' + LESSONS[g2.next].title + ' is waiting for you.</p>' +
+      '<p class="t-bring">bring somebody with you.</p>' +
+      '<div class="t-actions">' +
+        '<button type="button" class="btn btn-dark" data-action="open-next">Open my next lesson</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="copy-plan">Copy my plan</button><button type="button" class="btn btn-outline-dark" data-action="download-plan">Download my plan</button>' +
+        '<button type="button" class="t-back" data-action="restart">start a new session</button>' +
+      '</div>';
+  }
+  tStage.innerHTML = html;
+  if (focus) {
+    var head = tStage.querySelector('.t-q');
+    if (head) head.focus({ preventScroll: true });
+  }
+}
+
+function renderWalk(){
+  var g = tGoal(), lesson = tLesson();
+  var steps = ["Learn it", "Try it", "Ship it", "Check it"];
+  var head = '<p class="t-progress">Step ' + (teacher.walk + 1) + ' of 4 — ' + steps[teacher.walk] +
+    ' · Lesson ' + (g.lesson + 1) + ': ' + lesson.title + '</p>';
+  var nav = '<div class="t-actions">' +
+    (teacher.walk > 0 ? '<button type="button" class="t-back" data-action="walk-back">← back</button>' : '<button type="button" class="t-back" data-action="back-plan">← my plan</button>') +
+    (teacher.walk < 3
+      ? '<button type="button" class="btn btn-dark" data-action="walk-next">' + ["I got it — let me try", "I ran it — what do I ship?", "I shipped it — check me"][teacher.walk] + '</button>'
+      : '<button type="button" class="btn btn-dark" data-action="finish">Finish my session</button>') +
+    '</div>';
+
+  if (teacher.walk === 0) {
+    var points = lesson.points.map(function(p){
+      return '<li><b>' + p[0] + '</b><span>' + p[1] + '</span></li>';
+    }).join('');
+    return head +
+      '<p class="t-say">' + lesson.hook + '</p>' +
+      '<h3 class="t-q" tabindex="-1">First, the idea. Plain and simple.</h3>' +
+      '<ul class="t-points">' + points + '</ul>' +
+      '<p class="t-note">' + T_LEVELS[teacher.level].note + '</p>' + nav;
+  }
+  if (teacher.walk === 1) {
+    return head +
+      '<h3 class="t-q" tabindex="-1">Now make the machine work.</h3>' +
+      '<p class="t-help">Copy this prompt, fill in the brackets with your real life, and paste it into any free AI chat you already use. A strong prompt gets real work done.</p>' +
+      '<div class="t-prompt"><small>Your prompt — built for ' + g.label.toLowerCase() + '</small><p>' + tEsc(g.prompt) + '</p></div>' +
+      '<p class="t-note"><b>Before you paste:</b> never type passwords, bank details, your full address, or your child\u2019s school into any AI tool. Not once, not ever.</p>' +
+      '<div class="t-actions"><button type="button" class="btn btn-outline-dark" data-action="copy-prompt">Copy my prompt</button></div>' + nav;
+  }
+  if (teacher.walk === 2) {
+    var shipped = done[g.lesson];
+    return head +
+      '<h3 class="t-q" tabindex="-1">Watching is not learning. Shipping is.</h3>' +
+      '<div class="t-mission"><small>ship it today:</small><p>' + g.mission + '</p></div>' +
+      '<p class="t-note">' + T_TIMES[teacher.time].scale + '</p>' +
+      '<div class="t-actions"><button type="button" class="btn btn-outline-dark" data-action="mark-shipped" aria-pressed="' + shipped + '">' +
+        (shipped ? '✓ Mission shipped' : 'Mark mission shipped') + '</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="copy-mission">Copy mission</button></div>' + nav;
+  }
+  return head +
+    '<h3 class="t-q" tabindex="-1">Last step. Protect yourself.</h3>' +
+    '<ul class="t-check">' +
+      '<li><span><b>Find the source.</b> Where did this answer come from? If there is no source, treat it as a draft, not a fact.</span></li>' +
+      '<li><span><b>Check the date.</b> Old information in a confident voice is still old information.</span></li>' +
+      '<li><span><b>Get a second source</b> before you act on anything that touches your money, your health, or your family.</span></li>' +
+      '<li><span><b>Make it yours.</b> ' + g.safety + '</span></li>' +
+    '</ul>' +
+    '<p class="t-bring">then teach one person what you just did.</p>' + nav;
+}
+
+function tOpenLesson(index){
+  var article = list.children[index];
+  if (!article) return;
+  if (!article.classList.contains('open')) article.querySelector('.lesson-head').click();
+  article.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+tStage.addEventListener('click', function(e){
+  var opt = e.target.closest('.t-opt');
+  if (opt) {
+    var field = opt.getAttribute('data-field');
+    teacher[field] = opt.getAttribute('data-value');
+    teacher.phase = field === 'goal' ? 'time' : field === 'time' ? 'level' : 'plan';
+    renderTeacher(true);
+    return;
+  }
+  var btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  var action = btn.getAttribute('data-action');
+  if (action === 'start') {
+    var input = document.getElementById('t-name-input');
+    teacher.name = input ? input.value.trim().slice(0, 30) : '';
+    teacher.phase = 'goal'; renderTeacher(true);
+  }
+  else if (action === 'back-intro') { teacher.phase = 'intro'; renderTeacher(true); }
+  else if (action === 'back-goal') { teacher.phase = 'goal'; renderTeacher(true); }
+  else if (action === 'back-time') { teacher.phase = 'time'; renderTeacher(true); }
+  else if (action === 'back-plan') { teacher.phase = 'plan'; renderTeacher(true); }
+  else if (action === 'restart') {
+    teacher.goal = null; teacher.time = null; teacher.level = null; teacher.walk = 0;
+    teacher.phase = 'intro'; renderTeacher(true);
+  }
+  else if (action === 'walk') { teacher.walk = 0; teacher.phase = 'walk'; renderTeacher(true); }
+  else if (action === 'walk-next') { teacher.walk = Math.min(3, teacher.walk + 1); renderTeacher(true); }
+  else if (action === 'walk-back') { teacher.walk = Math.max(0, teacher.walk - 1); renderTeacher(true); }
+  else if (action === 'finish') { teacher.phase = 'done'; renderTeacher(true); showToast('Session shipped. Bring somebody with you.'); }
+  else if (action === 'open-lesson') { tOpenLesson(tGoal().lesson); }
+  else if (action === 'open-next') { tOpenLesson(tGoal().next); }
+  else if (action === 'copy-plan') { copyText(tPlanText(), 'Your plan is copied. Go ship it.'); }
+  else if (action === 'download-plan') {
+    var blob = new Blob([tPlanText()], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'our-turn-ai-my-plan.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showToast('Plan downloaded. That is yours to keep.');
+  }
+  else if (action === 'copy-prompt') { copyText(tGoal().prompt, 'Prompt copied. Fill in the brackets and paste it.'); }
+  else if (action === 'copy-mission') { copyText('Our Turn AI — ship it today: ' + tGoal().mission + '\nBring somebody with you.', 'Mission copied. Go ship it.'); }
+  else if (action === 'mark-shipped') {
+    var i = tGoal().lesson;
+    if (!done[i]) {
+      done[i] = true;
+      var article = list.children[i];
+      article.classList.add('done');
+      var doneBtn = article.querySelector('.done-btn');
+      doneBtn.setAttribute('aria-pressed', 'true');
+      doneBtn.textContent = 'Mission shipped — undo';
+      updateShipBar();
+      showToast('Lesson ' + (i + 1) + ' shipped. Bring somebody with you.');
+    }
+    renderTeacher(false);
+  }
+});
+renderTeacher(false);
+
+/* toast + copy */
+var toast = document.getElementById('toast');
+var toastTimer = null;
+function showToast(text){
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3200);
+}
+function copyText(text, okMessage){
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast(okMessage); }
+    catch (e) { showToast('Copy did not work here — screenshot it instead.'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ showToast(okMessage); }, fallback);
+  } else fallback();
+}
+
+/* waitlist (front-end only; nothing is sent or stored yet) */
+var form = document.getElementById('waitlist-form');
+var summaryText = '';
+var audienceValue = '';
+form.querySelectorAll('.audience-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    audienceValue = btn.getAttribute('data-value');
+    form.querySelectorAll('.audience-btn').forEach(function(b){
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    });
+  });
+});
+form.addEventListener('submit', function(e){
+  e.preventDefault();
+  var name = document.getElementById('f-name').value.trim();
+  var contact = document.getElementById('f-contact').value.trim();
+  var goal = document.getElementById('f-goal').value.trim();
+  var error = document.getElementById('form-error');
+
+  var problems = [];
+  if (!name) problems.push('your first name');
+  if (!contact) problems.push('a phone number or email');
+  if (!audienceValue) problems.push('youth or adult');
+  if (!goal) problems.push('what you want AI to help you do first');
+
+  if (problems.length) {
+    error.textContent = 'Almost there — we still need ' + problems.join(', ') + '.';
+    error.classList.add('show');
+    return;
+  }
+  error.classList.remove('show');
+
+  summaryText = 'Our Turn AI waitlist\nFirst name: ' + name + '\nPhone or email: ' + contact +
+    '\nJoining as: ' + audienceValue + '\nFirst goal: ' + goal;
+
+  document.getElementById('success-text').textContent =
+    name + ', you are in as ' + (audienceValue === 'Youth' ? 'a youth' : 'an adult') +
+    '. First goal: \u201C' + goal + '\u201D. Nothing was sent or stored yet.';
+  var success = document.getElementById('form-success');
+  success.classList.add('show');
+  form.style.display = 'none';
+  success.focus();
+  showToast('Name down. Now go start Lesson 1.');
+});
+document.getElementById('copy-summary').addEventListener('click', function(){
+  if (summaryText) copyText(summaryText, 'Your answers are copied.');
+});
+</script>
+</body>
+</html>
