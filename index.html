@@ -420,7 +420,7 @@ html.ship-on body{overflow:hidden}
 .new-bar:hover{background:#ffd06a}
 .to-ship{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:60;min-height:48px;padding:10px 18px;border-radius:999px;border:2px solid #e8b33a;background:#2c1556;color:#f6efdf;font:inherit;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
 .to-ship[hidden],html.ship-on .to-ship,html.no-webgl .to-ship,html.ship-failed .to-ship{display:none}
-#ship-new{white-space:nowrap;border-color:#e8b33a!important;background:#e8b33a!important;color:#160b26!important;animation:shipNew 1.6s ease-in-out infinite}
+#ship-new{white-space:nowrap}
 #ship-new[hidden]{display:none}
 @keyframes shipNew{50%{box-shadow:0 0 0 6px rgba(232,179,58,.25)}}
 @media(max-width:440px){.ship-logo{display:none}}
@@ -746,8 +746,32 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 .er-row.rare{border-color:#ffd76a;background:rgba(255,215,106,.1)}
 .er-row.given{opacity:.55}
 .sh-item{position:relative}.sh-new{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:.62rem;font-weight:900;background:#5eead4;color:#160b26;border-radius:8px;padding:1px 5px}
+#ship-dock.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;justify-content:stretch;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(transparent,rgba(6,3,14,.92) 35%)}
+#ship-dock.tabs button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:6px 4px;border-radius:16px;font-weight:800;font-size:.8rem}
+#ship-dock.tabs button em{font-style:normal;font-size:1.3rem;line-height:1}
+#ship-sub.home-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);padding:0 10px;overflow:visible}
+#ship-sub.home-bar.off,#ship-sub.home-bar[hidden]{display:none}
+#ship-sub.home-bar button{position:relative;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:14px;border:1.5px solid rgba(232,179,58,.45);background:rgba(16,8,30,.88);color:#f6efdf;font:800 .68rem/1.1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ship-sub.home-bar button em{font-style:normal;font-size:1.45rem;line-height:1.05}
+#ship-sub.home-bar button.need{border-color:#ff6b5e;background:rgba(80,20,30,.9);animation:paNeed 1.3s ease-in-out infinite}
+#ship-sub.home-bar button[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-3px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ff6b5e;color:#160b26;font-size:.66rem;line-height:17px;font-weight:900}
+#ship-sub.home-bar button[data-n="new"]::after{content:"NEW";background:#5eead4}
+#ship.inside #amari-say{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
+#otai-drop{display:none}
+html.ship-on #otai-drop{display:block;position:fixed;right:10px;top:126px;z-index:959;padding:8px 12px;border-radius:999px;border:1.5px solid #ffd76a;background:rgba(40,24,8,.88);color:#ffd76a;font:700 .8rem/1 system-ui,sans-serif;cursor:pointer;animation:shipNew 1.6s ease-in-out infinite}
+html.ship-on #otai-drop[hidden]{display:none}
+html.ship-nap #ship-gl{filter:brightness(.4) saturate(.6);transition:filter .8s}
+.more-card{gap:6px!important;text-align:left!important}
+.more-card h3{text-align:center;margin-bottom:4px!important}
+.more-it{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f6efdf;font:700 .95rem system-ui,sans-serif;cursor:pointer;text-align:left}
+.more-it em{font-style:normal;font-size:1.2rem}
+#ms-replay{margin:0 0 14px}.rp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rp-stage{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid rgba(94,234,212,.35)}
+.er-crit svg{width:44px;height:44px}
+#pd-critter,#ship-panel-body .pd-critter{display:none!important}
 .otai-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .otai-modal .gf-card{position:relative;width:min(380px,100%);padding:22px 18px 18px;border-radius:20px;border:2px solid #e8b33a;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
+.otai-modal .gf-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#b892ff;font-size:1.1rem;cursor:pointer;padding:6px;width:auto}
 .otai-modal .gf-ico{font-size:2.4rem;line-height:1}
 .otai-modal h3{margin:0;font-size:1.35rem;color:#ffd76a}
 .otai-modal p{margin:0;color:#d8cdea;font-size:.92rem}
@@ -870,7 +894,7 @@ html.ship-on #otai-hud[hidden]{display:none}
   <div id="ship-load"><span class="dot"></span><p>Ship incoming…</p></div>
   <div class="ship-top">
     <span class="ship-logo">Our Turn <b>AI.</b></span>
-    <button id="ship-new" type="button" hidden>✦ NEW: Raise Amari</button>
+    <button id="ship-new" type="button" hidden>☰ More</button>
     <button id="ship-skip" type="button" hidden>Skip ›</button>
     <button id="ship-sound" type="button" aria-label="Sound on. Tap to change.">🔊</button>
     <button id="ship-simple" type="button">Simple view</button>
@@ -1802,13 +1826,13 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=5"></script>
 <script type="module" src="amari-chat.js?v=8"></script>
-<script type="module" src="play.js?v=20"></script>
-<script type="module" src="life.js?v=11"></script>
+<script type="module" src="play.js?v=21"></script>
+<script type="module" src="life.js?v=12"></script>
 <script type="module" src="sound.js?v=5"></script>
 <script>
 /* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
    and a new service worker takes over and reloads the page by itself. */
-window.OTAI_BUILD = 'ship-30';
+window.OTAI_BUILD = 'ship-31';
 (function () {
   const KEY = 'otai-reloaded-for';
   function check() {
@@ -1830,7 +1854,7 @@ window.OTAI_BUILD = 'ship-30';
   }
 })();
 </script>
-<script type="module" src="ship.js?v=30"></script>
+<script type="module" src="ship.js?v=31"></script>
 
 </body>
 </html>

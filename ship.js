@@ -75,7 +75,12 @@ ST.crew = { key: 'crew', title: 'Your crew', el: '#pd-crew', center: true, room:
 ST.critter = { key: 'critter', title: 'Amari’s stowaway', el: '#pd-critter', room: 'crib' };
 ST.couch = { key: 'couch', title: 'Talk to Amari', chat: true, room: 'crib' };
 ST.shop = { key: 'shop', title: 'Amari’s shop', el: '#pd-shop', room: 'crib' };
-/* the ship is split into rooms you move between with the bar at the bottom */
+// no walking around: every station opens straight up as a panel over Amari's crib
+['tutor', 'lessons', 'safety', 'join', 'manifesto', 'full', 'pet', 'crew', 'critter', 'shop', 'holo', 'g-fake', 'g-chef', 'g-robot', 'g-hunt'].forEach(k => { if (ST[k] && k !== 'tutor') ST[k].panelOnly = true; });
+/* three tabs at the bottom: Home (Amari's crib), Missions, Crew. Everything else lives under More. */
+const TABS = [{ k: 'home', t: 'Home', i: '🏠' }, { k: 'missions', t: 'Missions', i: '🚀' }, { k: 'crew', t: 'Crew', i: '👾' }];
+let tab = 'home';
+/* old room list, kept for the room code */
 const ROOMS = [
   { k: 'bridge', t: 'Bridge', c: '#e8b33a', sub: ['tutor', 'lessons', 'builder', 'safety', 'manifesto', 'join', 'full'] },
   { k: 'crib', t: 'Amari’s crib', c: '#ffb36b', sub: ['pet', 'shop', 'couch', 'critter'] },
@@ -83,7 +88,8 @@ const ROOMS = [
   { k: 'crew', t: 'Crew deck', c: '#e8b33a', sub: ['crew'] }
 ];
 const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', shop: 'Shop', builder: 'Builder missions', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
-let room = 'bridge';
+let room = 'crib';
+const HOME = { z: 5.0, amari: null }; // set once THREE loads
 const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
 
 /* ------------------------------------------------------------ helpers */
@@ -512,8 +518,10 @@ function buildInside() {
   mesh(new THREE.CircleGeometry(.85, 48), basic({ map: portholeTexture(), toneMapped: false }), [0, 0, .01], port);
   mesh(new THREE.TorusGeometry(.88, .07, 12, 60), std({ color: '#e8b33a', metalness: .9, roughness: .3 }), [0, 0, .03], port);
   emblem(crib.grp, 180, 6.6, 1.9, 1.1, '#e8b33a');
+  tapRoom(crib, 'egg-port', port); G.cometM = mesh(new THREE.SphereGeometry(.05, 10, 8), basic({ color: '#fff6d0' }), [0, 0, .05], port); G.cometM.visible = false;
   buildCrib(crib.grp, 2.2);
   tap(crib, 'couch', G.crib.couch);
+  (G.crib.plants || []).slice(0, 2).forEach(pl => tapRoom(crib, 'egg-plant', pl));
   ST.couch.a = 30; ST.couch.stand = polar(30, 3.3, 0); ST.couch.look = polar(30, 5.5, .8);
   const ct = new THREE.Group(); crib.grp.add(ct);
   mesh(new THREE.CylinderGeometry(1.0, 1.0, .07, 48), std({ color: '#6b3f24', roughness: .55 }), [0, .46, 0], ct);
@@ -936,7 +944,7 @@ function buildAmari() {
   mesh(new THREE.CircleGeometry(.4, 24), basic({ color: '#000', transparent: true, opacity: .35, depthWrite: false }), [0, .015, 0], A).rotation.x = -Math.PI / 2;
   G.amariPick = []; A.traverse(m => { if (m.isMesh) { m.userData.key = 'amari'; G.amariPick.push(m); } });
   G.stageScale = .75;
-  G.aTarget = A.position.clone(); G.blinkAt = 2; G.mouthOpen = 0; G.wave = 0; G.aLift = 0;
+  HOME.amari = new THREE.Vector3(0, 0, 1.15); G.aTarget = A.position.clone(); G.blinkAt = 2; G.mouthOpen = 0; G.wave = 0; G.aLift = 0;
 }
 
 /* growing up: the same Amari, stretched from baby to grown. The fits ride along, so everything you bought still fits. */
@@ -1058,17 +1066,16 @@ function skipIntro() { if (cam.mode !== 'out') return; ui.flash.style.opacity = 
 /* ------------------------------------------------------------ inside */
 function landInside(fromLight) {
   try { sessionStorage.setItem('otai-ride', '1'); } catch (e) { }
-  cam.mode = 'in'; G.out.visible = false; G.inn.visible = true; scene.fog = null; setRoom('bridge'); applyAmari();
+  cam.mode = 'in'; G.out.visible = false; G.inn.visible = true; scene.fog = null; setRoom('crib'); applyAmari();
   G.parts.material.opacity = 0;
   ui.root.classList.remove('intro'); ui.root.classList.add('inside'); ui.skip.hidden = true;
   camera.up.set(0, 1, 0); camera.fov = fovFor(); camera.updateProjectionMatrix();
-  cam.pos = new THREE.Vector3(0, fromLight && !reduced ? -1.2 : 1.55, 4.6); cam.yaw = 0; cam.pitch = -.08; cam.rise = fromLight && !reduced ? 0 : 1;
-  G.amari.position.set(0, 0, 2.3); G.aTarget.copy(G.amari.position);
+  cam.pos = new THREE.Vector3(0, fromLight && !reduced ? -1.2 : 1.55, HOME.z); cam.yaw = 0; cam.pitch = -.1; cam.rise = fromLight && !reduced ? 0 : 1;
+  G.amari.position.copy(HOME.amari); G.aTarget.copy(G.amari.position);
   const f = ui.flash; f.style.transition = 'opacity 1.4s ease'; requestAnimationFrame(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 1500); });
   setTimeout(() => { G.wave = 2.4; say(['intro-1', 'intro-2', 'intro-3'], () => showHint()); }, reduced ? 200 : 1100);
-  setTimeout(() => { if (G.aTarget.distanceTo(new THREE.Vector3(0, 0, 2.3)) < .1) G.aTarget.set(-1.25, 0, 3.0); }, reduced ? 3000 : 5200);
-  ui.dock.hidden = false; if (ui.sub) ui.sub.hidden = false; markDock(); if (ui.nw) ui.nw.hidden = false;
-  if (/[?&]beat=/.test(location.search)) setTimeout(() => { stopTalk(); goStation('holo'); }, reduced ? 300 : 1600); // a friend's challenge link opens the Play deck
+  tab = 'home'; ui.dock.hidden = false; if (ui.sub) ui.sub.hidden = false; markDock(); if (ui.nw) ui.nw.hidden = false;
+  if (/[?&]beat=/.test(location.search)) setTimeout(() => { stopTalk(); goTab('missions'); }, reduced ? 300 : 1600); // a friend's challenge link opens the Play deck
 }
 function showHint() { if (!ui.hint) return; ui.hint.hidden = false; setTimeout(() => ui.hint.hidden = true, 6000); }
 const tmpV = () => new THREE.Vector3();
@@ -1103,6 +1110,10 @@ function tickInside(dt, t) {
   const A = G.amari; A.position.lerp(G.aTarget, 1 - Math.pow(.15, dt));
   G.aLift += ((chatOpen ? .55 : 0) - G.aLift) * Math.min(1, dt * 3);
   G.aRig.position.y = .12 + G.aLift + Math.sin(t * 2.1) * .06;
+  if (G.hop > 0) { G.hop = Math.max(0, G.hop - dt * 1.8); G.aRig.position.y += Math.sin((1 - G.hop) * Math.PI) * .45; }
+  if (G.spin > 0) { const d = Math.min(G.spin, dt * 2.2); G.spin -= d; G.aRig.rotation.y += d * Math.PI * 2; if (G.spin <= 0) G.aRig.rotation.y = 0; }
+  if (G.wiggle) { const o = G.wiggle; o.userData.wig = Math.max(0, o.userData.wig - dt * 1.5); o.rotation.z = Math.sin(o.userData.wig * 30) * .12 * o.userData.wig; if (!o.userData.wig) G.wiggle = null; }
+  if (G.comet > 0 && G.cometM) { G.comet = Math.max(0, G.comet - dt); const k = 1 - G.comet / 1.4; G.cometM.visible = G.comet > 0; G.cometM.position.set(-.7 + k * 1.4, .45 - k * .7, .05); }
   if (G.popT > 0) { G.popT = Math.max(0, G.popT - dt); const k = 1 - G.popT / 1.2, c = 1.9, e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); G.amari.scale.setScalar((G.stageScale || .75) * Math.max(.25, e)); }
   G.aGlow.material.opacity = .7 + .2 * Math.sin(t * 2.1);
   const look = camera.position.clone(); const lp = A.worldToLocal(look.clone());
@@ -1153,7 +1164,7 @@ function goStation(key) {
   G.aTarget.copy(side);
   if (LINES[key]) say([key]);
   walkTo(dest, face, () => { cam.pitch = st.center ? .02 : -.06; if (st.chat) { openChat(); return; } setTimeout(() => openPanel(key), reduced ? 0 : 350); });
-  markDock(key);
+  markDock();
 }
 // moving between rooms: a quick flash, then you're standing in the doorway of the next one
 function switchRoom(name, then) {
@@ -1173,6 +1184,27 @@ function switchRoom(name, then) {
   }, reduced ? 0 : 380);
 }
 
+// tap Amari and he reacts: a wave, a hop, a spin, a giggle. Tapping a lot makes him dizzy.
+let tickleN = 0, tickleT = 0;
+function tickle() {
+  const now = performance.now(); tickleN = now - tickleT < 1500 ? tickleN + 1 : 1; tickleT = now;
+  const m = G.amood, snd = m === 'sleepy' ? 'yawn' : m === 'hungry' ? 'growl' : 'happy';
+  W.OTAI_SOUND && W.OTAI_SOUND.sfx(snd);
+  const move = tickleN >= 5 ? 'dizzy' : ['wave', 'hop', 'spin', 'hop'][Math.floor(Math.random() * 4)];
+  if (move === 'wave') G.wave = 1.6; else if (move === 'hop') G.hop = 1; else G.spin = move === 'dizzy' ? 3 : 1;
+  const q = W.OTAI_PLAY && W.OTAI_PLAY.pr ? W.OTAI_PLAY.pr() : { him: 'him' };
+  const lines = m === 'sleepy' ? ['So… sleepy… tap 💤 Sleep for me?', 'Five more minutes…'] : m === 'hungry' ? ['My tummy is talking. Got a snack? 🍕', 'Feed meeee.'] : m === 'messy' ? ['This crib is nasty. Help me clean? 🧽'] : m === 'bored' ? ['I’m bored! Let’s run a mission.', 'Play with me! 🎮'] : ['Hehe, that tickles!', 'Again! Again!', 'Ayy, you came to see me!', 'Boop.', 'Watch this move.', 'What are we learning today?'];
+  quip(tickleN >= 5 ? 'Whoa… the ship is spinning… 😵‍💫' : lines[Math.floor(Math.random() * lines.length)]);
+  if (W.OTAI_PLAY && W.OTAI_PLAY.tickle) W.OTAI_PLAY.tickle();
+}
+// hidden easter eggs in the crib: each one pays out once a day
+function egg(k, obj) {
+  const said = { 'egg-port': 'Whoa, a comet! Make a wish!', 'egg-plant': 'Hey! Don’t pluck my plant. Its name is Kevin.', 'egg-rug': 'This rug came from Saturn. Real talk.', 'egg-lamp': 'Click. Click. Okay, I’m done.' }[k] || 'Ooh, you found something!';
+  W.OTAI_SOUND && W.OTAI_SOUND.sfx('pop'); quip(said);
+  if (k === 'egg-port') G.comet = 1.4;
+  if (obj) { const o = obj.parent && obj.parent.isGroup ? obj.parent : obj; o.userData.wig = 1; G.wiggle = o; }
+  if (W.OTAI_PLAY && W.OTAI_PLAY.eggFound) W.OTAI_PLAY.eggFound(k);
+}
 /* ------------------------------------------------------------ input */
 const keys = new Set();
 function bindInput() {
@@ -1188,7 +1220,8 @@ function bindInput() {
   const end = e => {
     if (!drag) return; const d = drag; drag = null; if (d.moved || cam.mode !== 'in') return;
     const h = hit(e); if (!h) return; const k = h.object.userData.key;
-    if (k === 'amari') { G.wave = 1.6; W.OTAI_SOUND && W.OTAI_SOUND.sfx(G.amood === 'sleepy' ? 'yawn' : G.amood === 'hungry' ? 'growl' : 'tap'); if (!chatOpen) openChat(); return; }
+    if (k === 'amari') { tickle(); return; }
+    if (k && k.startsWith('egg-')) { egg(k, h.object); return; }
     if (k === 'mess') { if (W.OTAI_PLAY && W.OTAI_PLAY.clean()) { G.wave = 1.2; applyAmari(); } return; }
     if (k) { W.OTAI_SOUND && W.OTAI_SOUND.sfx(k === 'critter' ? 'squeak' : 'tap'); goStation(k); return; }
     if (h.object.userData.floor) {
@@ -1258,7 +1291,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[key];
 }
-const BUILD = 'ship-30';
+const BUILD = 'ship-31';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {
@@ -1301,6 +1334,7 @@ function playVoice(id, onFail) {
 let panelOpen = null; const homes = {};
 function panelEl(key) { return D.querySelector(ST[key].el); }
 function openPanel(key) {
+  tab = key === 'lessons' || key === 'builder' ? 'missions' : key === 'crew' ? 'crew' : 'home'; if (ui.dock) markDock();
   const el = panelEl(key); if (!el) return;
   const hk = ST[key].el;
   if (!homes[hk]) { const ph = D.createComment('home:' + hk); el.parentNode.insertBefore(ph, el); homes[hk] = ph; }
@@ -1321,9 +1355,7 @@ function closePanel(quiet) {
   if (el && homes[hk]) homes[hk].parentNode.insertBefore(el, homes[hk].nextSibling);
   if (room === 'crib') applyAmari(); if (room === 'arcade') drawScore();
   ui.panel.classList.remove('open'); ui.panel.hidden = true; ui.pBody.innerHTML = '';
-  start(); markDock(null);
-  // step back from the console so the room opens up again
-  const back = cam.pos.clone().multiplyScalar(.72); walkTo(back, null);
+  start(); tab = 'home'; markDock(); goHome();
   if (!quiet) say(['back']);
 }
 function returnAll() { if (panelOpen) closePanel(true); }
@@ -1368,29 +1400,60 @@ ui.chatClose.addEventListener('click', () => closeChat());
 
 /* ------------------------------------------------------------ dock + UI */
 function buildDock() {
-  ui.dock.innerHTML = ''; ui.dock.setAttribute('aria-label', 'Ship rooms');
-  ROOMS.forEach(r => {
+  ui.dock.innerHTML = ''; ui.dock.setAttribute('aria-label', 'Ship tabs'); ui.dock.classList.add('tabs');
+  TABS.forEach(r => {
     const b = D.createElement('button'); b.type = 'button'; b.dataset.k = r.k;
-    b.innerHTML = `<i style="background:${r.c};color:${r.c}"></i>${r.t}`;
-    b.onclick = () => switchRoom(r.k); ui.dock.appendChild(b);
+    b.innerHTML = `<em>${r.i}</em>${r.t}`; b.onclick = () => goTab(r.k); ui.dock.appendChild(b);
   });
-  if (!ui.sub) { ui.sub = D.createElement('nav'); ui.sub.id = 'ship-sub'; ui.sub.setAttribute('aria-label', 'In this room'); ui.root.appendChild(ui.sub); }
+  if (!ui.sub) { ui.sub = D.createElement('nav'); ui.sub.id = 'ship-sub'; ui.sub.setAttribute('aria-label', 'Take care of Amari'); ui.root.appendChild(ui.sub); }
+  ui.sub.classList.add('home-bar'); ui.sub.innerHTML = '';
+  [['feed', '🍕', 'Feed'], ['dress', '👕', 'Dress'], ['play', '🎮', 'Play'], ['clean', '🧽', 'Clean'], ['sleep', '💤', 'Sleep'], ['talk', '💬', 'Talk']].forEach(([k, i, t]) => {
+    const b = D.createElement('button'); b.type = 'button'; b.dataset.a = k; b.innerHTML = `<em>${i}</em>${t}`;
+    b.onclick = () => homeDo(k); ui.sub.appendChild(b);
+  });
   ui.sub.hidden = true; markDock();
 }
-// the bottom bar shows which room you're in; the row above it lists what's in that room
-function markDock(k) {
-  ui.dock.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === room));
-  const r = ROOMS.find(x => x.k === room); if (!ui.sub || !r) return;
-  if (ui.sub.dataset.room !== room) {
-    ui.sub.dataset.room = room; ui.sub.innerHTML = '';
-    r.sub.forEach(key => { const b = D.createElement('button'); b.type = 'button'; b.dataset.k = key; b.textContent = SUBNAME[key]; b.onclick = () => goStation(key); ui.sub.appendChild(b); });
-  }
-  ui.sub.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+function homeDo(k) {
+  if (W.OTAI_SOUND) W.OTAI_SOUND.sfx('tap');
+  if (k === 'talk') { if (panelOpen) closePanel(true); openChat(); return; }
+  if (k === 'dress') { goStation('shop'); return; }
+  if (W.OTAI_PLAY && W.OTAI_PLAY.petDo) W.OTAI_PLAY.petDo(k);
 }
+function goTab(k) {
+  if (cam.mode !== 'in') return; tab = k;
+  if (chatOpen) closeChat(true);
+  if (k === 'home') { if (panelOpen) closePanel(true); goHome(); }
+  else if (k === 'missions') openPanel('lessons');
+  else if (k === 'crew') openPanel('crew');
+  markDock();
+}
+function goHome() {
+  if (room !== 'crib') setRoom('crib');
+  cam.path = []; cam.faceYaw = 0; walkTo(new THREE.Vector3(0, 0, HOME.z), 0, () => { cam.pitch = -.1; });
+  G.aTarget.copy(HOME.amari);
+}
+// the bottom bar shows which tab you're on; the row above it is Amari's care buttons on Home
+function markDock() {
+  ui.dock.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+  if (ui.sub) ui.sub.classList.toggle('off', tab !== 'home');
+  if (W.OTAI_PLAY && W.OTAI_PLAY.homeBadges && ui.sub) W.OTAI_PLAY.homeBadges(ui.sub);
+}
+// Amari's little quips on Home (no recording: babble)
+function quip(text) { LINES.quip = String(text || '').slice(0, 160); say(['quip']); }
 ui.sayNext.addEventListener('click', () => { clearTimeout(autoT); nextLine(); });
 ui.pClose.addEventListener('click', () => closePanel());
 ui.skip.addEventListener('click', skipIntro);
-if (ui.nw) ui.nw.addEventListener('click', () => { if (chatOpen) closeChat(true); goStation('pet'); });
+// More: everything that isn't Home, Missions or Crew
+function openMore() {
+  let m = D.getElementById('ship-more'); if (m) { m.remove(); return; }
+  m = D.createElement('div'); m.id = 'ship-more'; m.className = 'otai-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'More');
+  const items = [['tutor', '💬', 'Talk to Amari'], ['full', '⭐', 'Full ship + gift codes'], ['builder', '🛠️', 'Builder missions'], ['safety', '🛡️', 'Rules that don’t bend'], ['manifesto', '✊', 'Why we built this'], ['join', '📝', 'Put your name down'], ['plan', '🗺️', '3-question plan']];
+  m.innerHTML = `<div class="gf-card more-card"><button type="button" class="gf-x" aria-label="Close">✕</button><h3>More on the ship</h3>${items.map(([k, i, t]) => `<button type="button" class="more-it" data-k="${k}"><em>${i}</em>${t}</button>`).join('')}</div>`;
+  D.body.appendChild(m);
+  m.querySelector('.gf-x').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+  m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { m.remove(); if (W.OTAI_SOUND) W.OTAI_SOUND.sfx('tap'); const k = b.dataset.k; if (k === 'tutor') { if (panelOpen) closePanel(true); openChat(); } else { if (chatOpen) closeChat(true); openPanel(k); } });
+}
+if (ui.nw) { ui.nw.textContent = '☰ More'; ui.nw.addEventListener('click', openMore); }
 ui.simple.addEventListener('click', () => exit(true));
 ui.pBody.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href');
@@ -1418,7 +1481,7 @@ function fail() {
   active = false; H.classList.remove('ship-on', 'ship-boot'); H.classList.add('ship-failed'); ui.root.hidden = true;
   D.querySelectorAll('[data-board]').forEach(b => b.hidden = true);
 }
-W.OTAI_SHIP = { enter, exit, go: k => goStation(k), room: k => switchRoom(k), isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation }) };
+W.OTAI_SHIP = { quip, tab: goTab, enter, exit, go: k => goStation(k), room: k => switchRoom(k), isOn: () => active && cam.mode === 'in', chat: i => { if (panelOpen) closePanel(true); openChat(i); }, debug: () => ({ cam, G, camera, goStation }) };
 
 // boarding buttons on the simple page
 D.querySelectorAll('[data-board]').forEach(b => { b.hidden = H.classList.contains('no-webgl'); b.addEventListener('click', () => enter({ intro: !b.classList.contains('to-ship') })); });

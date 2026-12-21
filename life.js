@@ -78,13 +78,15 @@ function showHaul(from) {
   let g = D.getElementById('otai-earn'); if (g) g.remove();
   g = D.createElement('div'); g.id = 'otai-earn'; g.className = 'otai-modal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'You earned stuff for Amari');
   const q = PL().pr();
-  const rows = got.map((x, i) => x.t === 'snack'
+  const rows = got.map((x, i) => x.t === 'critter'
+    ? `<div class="er-row rare" data-i="${i}"><i class="er-crit">${PL().critterSVG()}</i><span><b>${esc(x.name)}, a stowaway!</b><small>super rare sidekick · lives in the crib now</small></span><button type="button" class="pd-btn small" data-give="${i}">Say hi</button></div>`
+    : x.t === 'snack'
     ? `<div class="er-row" data-i="${i}"><i>${PL().FOOD[x.k][0]}</i><span><b>${PL().FOOD[x.k][1]}</b><small>food</small></span><button type="button" class="pd-btn small" data-give="${i}">Feed ${q.him}</button></div>`
     : `<div class="er-row rare" data-i="${i}"><i>${itemIcon(x.slot, x.id)}</i><span><b>${esc(x.name)}</b><small>${CRIB.includes(x.slot) ? 'for the crib' : 'new fit'} · rare drop</small></span><button type="button" class="pd-btn small" data-give="${i}">${CRIB.includes(x.slot) ? 'Put it up' : 'Put it on'}</button></div>`).join('');
   g.innerHTML = `<div class="gf-card er-card"><div class="gf-ico">🎁</div><h3>You earned ${got.length > 1 ? got.length + ' things' : 'something'}!</h3><p>${esc(from || 'From your mission')}. Give it to Amari.</p><div class="er-list">${rows}</div>
     <div class="pa-tf"><button type="button" class="pd-btn" data-all>Give it all to Amari</button><button type="button" class="pd-btn ghost" data-save>Save it</button></div></div>`;
   D.body.appendChild(g); sfx('fanfare');
-  const give = i => { const x = got[i]; if (!x || x.done) return; x.done = 1; if (x.t === 'snack') PL().eatSnack(x.k); else equip(x.slot, x.id); const r = g.querySelector(`[data-i="${i}"]`); if (r) { r.classList.add('given'); const b = r.querySelector('button'); b.textContent = '✓'; b.disabled = true; } };
+  const give = i => { const x = got[i]; if (!x || x.done) return; x.done = 1; if (x.t === 'critter') sfx('happy'); else if (x.t === 'snack') PL().eatSnack(x.k); else equip(x.slot, x.id); const r = g.querySelector(`[data-i="${i}"]`); if (r) { r.classList.add('given'); const b = r.querySelector('button'); b.textContent = '✓'; b.disabled = true; } };
   g.querySelectorAll('[data-give]').forEach(b => b.onclick = () => { give(+b.dataset.give); if (got.every(x => x.done)) setTimeout(() => g.remove(), 700); });
   $('[data-all]', g).onclick = () => { got.forEach((x, i) => give(i)); sfx('happy'); setTimeout(() => { g.remove(); PL().renderPet(); }, 600); };
   $('[data-save]', g).onclick = () => { sfx('pop'); g.remove(); PL().renderPet(); PL().toast('Saved. Feed and Dress on Amari’s card use them.', '#5eead4'); };
@@ -107,7 +109,7 @@ D.addEventListener('otai:game', e => {
       p.awarded = p.awarded || {}; p.awarded['m' + i] = 1; PL().save();
       setTimeout(() => {
         sfx('fanfare'); PL().toast(m.sys + ' back online! +60 ✦', '#5eead4');
-        dust(60); grow(20, 10, 10); PL().addXP(50, 'mission'); PL().badge('mission'); dropItem(); dropSnack('cake'); showHaul(m.sys + ' back online');
+        dust(60); grow(20, 10, 10); PL().addXP(50, 'mission'); PL().badge('mission'); dropItem(); dropSnack('cake'); { const nFix = MISSIONS.filter((_, j) => fixed(j)).length; if (nFix >= 3 || Math.random() < .2) { const cn = PL().giveCritter(); if (cn) haul.push({ t: 'critter', name: cn }); } } showHaul(m.sys + ' back online'); drawReplay();
         W.OTAI_LESSON && W.OTAI_LESSON.done(i); PL().changed(); refreshBanners();
       }, 700);
     } else { setTimeout(() => { dust(15); if (Math.random() < .4) dropItem(); showHaul('You won ' + gname + ' again'); }, 700); }
@@ -363,6 +365,36 @@ function giftFromLink() {
 }
 D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gift]'); if (b) { e.preventDefault(); giftOpen(); } });
 
+/* ---------------------------------------------------------------- daily mystery drop on Home: one a day, could be anything */
+let dropBtn = null;
+const dropReady = () => P().dropDay !== new Date().toDateString();
+function drawDropBtn() {
+  if (!dropBtn) { dropBtn = D.createElement('button'); dropBtn.type = 'button'; dropBtn.id = 'otai-drop'; dropBtn.innerHTML = '🎁 <b>Daily drop</b>'; dropBtn.onclick = openDrop; D.body.appendChild(dropBtn); }
+  const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat');
+  dropBtn.hidden = !dropReady() || !(W.OTAI_SHIP && W.OTAI_SHIP.isOn()) || !!((pan && !pan.hidden) || (chat && !chat.hidden));
+}
+function openDrop() {
+  if (!dropReady()) return; P().dropDay = new Date().toDateString(); PL().save(); sfx('pop');
+  const r = Math.random();
+  if (r < .1) { dropItem(); dropSnack('cake'); } else if (r < .4) dropItem(); else { dropSnack(); if (Math.random() < .5) dropSnack(); }
+  drawDropBtn(); showHaul('Today’s mystery drop');
+}
+/* ---------------------------------------------------------------- Missions: beaten games come back as Replay, for fun and loot */
+function drawReplay() {
+  const L = D.getElementById('lessons'); if (!L || !PL()) return;
+  let box = D.getElementById('ms-replay');
+  if (!box) { box = D.createElement('div'); box.id = 'ms-replay'; const list = D.getElementById('lesson-list'); if (!list) return; list.parentNode.insertBefore(box, list); }
+  const won = MISSIONS.map((m, i) => ({ m, i })).filter(x => fixed(x.i));
+  const games = PL().games || [];
+  box.innerHTML = won.length ? `<p class="pd-label">🔁 Replay · win again for loot</p><div class="rp-row">${won.map(({ m }) => { const g = games.find(x => x.k === m.game) || { t: m.game, icon: '▶', c: '#5eead4' }; return `<button type="button" class="pa-game" data-rp="${m.game}" style="--c:${g.c}"><i>${g.icon}</i><small>${esc(g.t)}</small></button>`; }).join('')}</div><div class="rp-stage" hidden></div>`
+    : `<p class="pd-note">Win a mission’s boss round and the game shows up here to replay any time.</p>`;
+  box.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => {
+    const k = b.dataset.rp, st = $('.rp-stage', box), g = games.find(x => x.k === k) || { t: k }; sfx('pop');
+    st.hidden = false; st.innerHTML = `<div class="pa-gtop"><button type="button" class="pd-btn small ghost rp-x">‹ Close</button><b>${esc(g.t)}</b></div><div class="pd-play"></div>`;
+    $('.rp-x', st).onclick = () => { st.hidden = true; st.innerHTML = ''; };
+    PL().runGame(k, $('.pd-play', st)); st.scrollIntoView && st.scrollIntoView({ block: 'nearest' });
+  });
+}
 /* ---------------------------------------------------------------- hatching your own */
 function hatchInfo() {
   let g = D.getElementById('otai-hinfo'); if (g) g.remove();
@@ -444,22 +476,22 @@ let shipSeen = 0;
 setInterval(() => {
   if (!PL()) return;
   if (D.documentElement.classList.contains('ship-on')) { drawHud(); const pan = D.getElementById('ship-panel'), chat = D.getElementById('ship-chat'); hud.hidden = !!((pan && !pan.hidden) || (chat && !chat.hidden)); if (!shipSeen) shipSeen = Date.now(); if (hud.hidden) hideTip(); else if (Date.now() - shipSeen > 9000 && !P().tutHud) showTip(); }
-  drawGiftBtn(); kindCheck();
+  drawGiftBtn(); kindCheck(); drawDropBtn(); const sb = D.getElementById('ship-sub'); if (sb && PL().homeBadges) PL().homeBadges(sb);
 }, 1000);
 
 /* ---------------------------------------------------------------- start */
 function daily() {
   const p = P(), d = new Date().toDateString();
-  if (p.xp > 0 && p.dustDay !== d) { p.dustDay = d; setTimeout(() => { dust(10); PL().addSnack(rnd(COMMON), 1); PL().toast('You’re back! +10 ✦ and a snack for Amari', '#e8b33a'); PL().renderPet(); }, 2500); }
+  if (p.xp > 0 && p.dustDay !== d) { p.dustDay = d; setTimeout(() => { dust(10); PL().toast('You’re back! +10 ✦. Your daily mystery drop is waiting 🎁', '#e8b33a'); }, 2500); }
 }
 function boot() {
   if (!PL()) return setTimeout(boot, 200);
   PL().lookNow();
   if (!wireLessons()) setTimeout(wireLessons, 600);
-  renderShop(); drawHud(); daily(); drawFull(); checkFull(); renderBuilder(); drawGiftBtn(); giftFromLink();
+  renderShop(); drawHud(); daily(); drawFull(); checkFull(); renderBuilder(); drawGiftBtn(); giftFromLink(); drawReplay();
   D.addEventListener('otai:amari', () => { drawHud(); });
   D.addEventListener('otai:restored', () => { P().full = false; renderShop(); refreshBanners(); drawFull(); checkFull(); });
 }
 boot();
 
-W.OTAI_LIFE = { gift: giftOpen, hatchInfo, showHaul, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
+W.OTAI_LIFE = { gift: giftOpen, hatchInfo, showHaul, drawReplay, openDrop, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };

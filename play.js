@@ -53,6 +53,7 @@ async function restore(code) {
   P.dust = Math.max(0, Math.min(1e6, Math.round(+P.dust || 0)));
   if (P.pet) P.pet = (+P.pet.no > 0 && isFinite(+P.pet.dna)) ? { no: Math.round(+P.pet.no), dna: (+P.pet.dna >>> 0) } : null; if (!P.pet) delete P.pet;
   if (P.inv && typeof P.inv === 'object') P.inv = Object.fromEntries(Object.entries(P.inv).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && v > 0).slice(0, 20).map(([k, v]) => [k, Math.min(99, Math.round(+v) || 0)])); else delete P.inv;
+  if (P.eggs && typeof P.eggs === 'object') P.eggs = Object.fromEntries(Object.entries(P.eggs).filter(([k, v]) => /^egg-[a-z]{2,8}$/.test(k) && typeof v === 'string').slice(0, 8).map(([k, v]) => [k, v.slice(0, 20)])); else delete P.eggs;
   if (Array.isArray(P.newItems)) P.newItems = P.newItems.filter(k => /^[a-z]+-[a-z]+$/.test(k)).slice(0, 30); else delete P.newItems;
   if (P.look && typeof P.look === 'object') { const L = P.look, ok = (v, set, d) => set.includes(v) ? v : d; P.look = { hoodie: ok(L.hoodie, Object.keys(HOODIES), 'gold'), afro: ok(L.afro, ['classic', 'hightop', 'puffs', 'frohawk'], 'classic'), eyes: ok(L.eyes, ['none', 'shades', 'specs', 'stars'], 'none'), neck: ok(L.neck, ['none', 'chain', 'ice'], 'none'), head: ok(L.head, ['none', 'phones', 'crown'], 'none'), wall: ok(L.wall, Object.keys(WALLS), 'warm'), posters: Object.fromEntries(['planet', 'turn', 'boom', 'amari'].map(k => [k, !!(L.posters && L.posters[k])])), furn: Object.fromEntries(['bag', 'lamp', 'lights', 'arcade'].map(k => [k, !!(L.furn && L.furn[k])])) }; } else delete P.look;
   if (P.owned && typeof P.owned === 'object') P.owned = Object.fromEntries(Object.keys(P.owned).filter(k => /^[a-z]+-[a-z]+$/.test(k)).slice(0, 80).map(k => [k, 1])); else delete P.owned;
@@ -787,6 +788,36 @@ function eatSnack(k) {
   careAdd((f[2] + f[3]) / 3); sfx('right'); setMood('happy'); amariChanged();
   return true;
 }
+// the stowaway is a rare sidekick now: a mission can drop it, and it just hangs out in the crib with Amari
+function giveCritter() { if (P.critter) return null; const n = CRITTER_NAMES[Math.floor(Math.random() * CRITTER_NAMES.length)]; P.critter = { name: n, food: 90, last: Date.now(), ex: [], best: 0 }; save(); amariChanged(); return n; }
+/* Home on the ship: the care bar under Amari calls these */
+function shipSay(t) { if (W.OTAI_SHIP && W.OTAI_SHIP.quip) W.OTAI_SHIP.quip(t); else petSay(t); }
+function petDo(k) {
+  const a = amariNow(); petTick();
+  if (k === 'feed' || k === 'play') { petTray = k; if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('pet'); renderPet(); return; }
+  if (k === 'clean') { if (cleanOne()) shipSay(amariNow().mess ? 'Better! Keep going, there’s more.' : 'Ahh, clean crib. Thank you!'); else shipSay('Crib’s already spotless!'); return; }
+  if (k === 'sleep') {
+    if (a.energy >= 85) { shipSay('I’m not tired! Let’s do something.'); return; }
+    if (a.napAt && Date.now() - a.napAt < 20 * 60e3) { shipSay('I just napped. Feed me or let’s play!'); return; }
+    a.napAt = Date.now(); save(); sfx('yawn'); setMood('sleepy'); amariChanged(); shipSay('Zzz… zzz…');
+    D.documentElement.classList.add('ship-nap');
+    setTimeout(() => { a.energy = Math.min(100, a.energy + 35); save(); gameEv('clean', 'right'); D.documentElement.classList.remove('ship-nap'); petMood = null; setMood('happy'); amariChanged(); shipSay('Ahh, good nap. I feel brand new!'); }, 5000);
+  }
+}
+function homeBadges(bar) {
+  const n = snackCount(), nw = (P.newItems || []).length, a = amariNow(), need = petNeed(mood(), a);
+  bar.querySelectorAll('[data-a]').forEach(b => {
+    const k = b.dataset.a; b.classList.toggle('need', k === need);
+    const c = k === 'feed' ? n : k === 'dress' ? (nw ? 'new' : 0) : k === 'clean' ? a.mess : 0;
+    if (c) b.dataset.n = c; else delete b.dataset.n;
+  });
+}
+function tickle() { const a = amariNow(); a.fun = Math.min(100, a.fun + 2); if (!P.badges.hatch) { badge('hatch'); addXP(5, 'crib'); } save(); }
+function eggFound(k) {
+  const d = new Date().toDateString(); P.eggs = P.eggs || {};
+  if (P.eggs[k] === d) return; P.eggs[k] = d; P.dust = (P.dust || 0) + 5; save();
+  toast('Easter egg found! +5 ✦', '#ffd76a'); amariChanged();
+}
 /* Amari's card: Tamagotchi-simple. Picture, meters, then one action bar that never moves:
    Feed, Dress, Play, Clean, Sleep. Each button does one thing. What he needs right now glows. */
 let petTray = null;
@@ -1029,6 +1060,6 @@ if (sec) {
 
 W.OTAI_PLAY = { crewReload: () => { if (P.crew) { crewLoad(); startPoll(); } else renderCrew(); }, addXP, open: openGame, level, progress: P, save, toast, sfx, ensureCode, code: () => shipCode, rpc, badge, runGame, games: GAMES, clean: cleanOne, amariSVG, lookNow, HOODIES, WALLS, brainLvl, BRAIN_STEP, mood, amariNow, renderPet, changed: () => amariChanged(),
   refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null,
-  pet: petNow, setPet, petNo, dnaOf, FOOD, inv: invNow, addSnack, eatSnack, snackCount,
+  pet: petNow, setPet, petNo, dnaOf, giveCritter, critterSVG: () => P.critter ? critterSVG('happy') : '', petDo, homeBadges, tickle, eggFound, FOOD, inv: invNow, addSnack, eatSnack, snackCount,
   stage: stageNow, STAGES, careAdd, nextStage, kind: kindNow, setKind, pr, voiceTune,
   amari: () => { const a = amariNow(); petTick(); return { pet: petNow(), stage: stageNow(), kind: kindNow() || 'boy', level: level(), gear: Object.assign({}, a.gear), look: JSON.parse(JSON.stringify(lookNow())), mood: mood(), energy: a.energy, fun: a.fun, mess: a.mess, brain: brainLvl() }; } };
