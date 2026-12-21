@@ -1211,7 +1211,7 @@ html.ship-on #otai-hud[hidden]{display:none}
       </div>
       <div class="privacy-note" id="privacy">
         <b>What we keep about you: basically nothing.</b>
-        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your game progress (XP, badges, stardust, Amari’s look, his crib) and a crew name you pick from a list are saved under your secret ship code, plus whether that ship is unlocked. That’s all. If a grown-up pays, Stripe handles the card and email, and we only get told which ship code to unlock. If a grown-up uses the “Can’t afford it?” form, we keep the email and the short reason only until we answer, and never longer than 30 days. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
+        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your game progress (XP, badges, stardust, Amari’s look, boy or girl, the crib) and a crew name you pick from a list are saved under your secret ship code, plus whether that ship is unlocked. That’s all. If a grown-up pays, Stripe handles the card and email, and we only get told which ship code to unlock. If a grown-up uses the “Can’t afford it?” form, we keep the email and the short reason only until we answer, and never longer than 30 days. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
       </div>
     </div>
   </section>
@@ -1762,13 +1762,13 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=5"></script>
 <script type="module" src="amari-chat.js?v=8"></script>
-<script type="module" src="play.js?v=15"></script>
+<script type="module" src="play.js?v=16"></script>
 <script type="module" src="life.js?v=8"></script>
 <script type="module" src="sound.js?v=5"></script>
 <script>
 /* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
    and a new service worker takes over and reloads the page by itself. */
-window.OTAI_BUILD = 'ship-24';
+window.OTAI_BUILD = 'ship-25';
 (function () {
   const KEY = 'otai-reloaded-for';
   function check() {

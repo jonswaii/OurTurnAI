@@ -1237,7 +1237,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[id];
 }
-const BUILD = 'ship-24';
+const BUILD = 'ship-25';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {

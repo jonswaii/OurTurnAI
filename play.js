@@ -479,7 +479,7 @@ function gameHunt(box) {
 const EMOTES = { wave: '👋', fire: '🔥', party: '🎉', hundred: '💯', robot: '🤖', alien: '👽' };
 let crewView = null, crewPoll = 0, crewMsg = '';
 function mySecret() { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
-function myCard() { const a = amariNow(); return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g), look: lookNow(), brain: brainLvl(), mess: a.mess || 0, stage: stageNow() }; }
+function myCard() { const a = amariNow(); return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g), look: lookNow(), brain: brainLvl(), mess: a.mess || 0, stage: stageNow(), kind: kindNow() === 'girl' ? 'girl' : 'boy' }; }
 // visiting a crewmate's crib: see their Amari and his crib, leave a sticker, send a gift. Preset things only, no words.
 const STICKERS = { star: '⭐', heart: '💜', fire: '🔥', rocket: '🚀', crown: '👑', alien: '👽', hundred: '💯', music: '🎵' };
 let crewVisit = null;
@@ -501,7 +501,7 @@ function visitView(box, r) {
   const stuff = [...Object.keys(L.posters || {}).map(k => 'posters-' + k), ...Object.keys(L.furn || {}).map(k => 'furn-' + k)].map(k => (shop.find(x => x[0] + '-' + x[1] === k) || [])[2]).filter(Boolean);
   const giftable = shop.filter(x => x[3] > 0);
   const html = `<p class="pd-k">visiting ${esc(nm)}’s crib</p>
-    <div class="vs-room" style="background:linear-gradient(${W2[0]},${W2[1]})">${amariSVG((c.mess || 0) >= 3 ? 'messy' : 'happy', Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, L), { stage: +c.stage || 0, kind: 'boy' })}
+    <div class="vs-room" style="background:linear-gradient(${W2[0]},${W2[1]})">${amariSVG((c.mess || 0) >= 3 ? 'messy' : 'happy', Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, L), { stage: +c.stage || 0, kind: c.kind === 'girl' ? 'girl' : 'boy' })}
       <div class="vs-stick">${(r.stickers || []).slice(0, 12).map(s2 => `<span title="from ${esc(NAMES.includes(s2.from) ? s2.from : 'a crewmate')}">${STICKERS[s2.s] || ''}</span>`).join('')}</div></div>
     <h3 class="pd-pet-name">${esc(nm)}’s Amari <small>· level ${Math.max(1, Math.min(10, +c.lvl || 1))} · brain ${Math.max(1, +c.brain || 1)}</small></h3>
     <p class="pd-pet-help">${stuff.length ? 'In his crib: ' + stuff.map(esc).join(', ') + '.' : 'His crib is still pretty empty.'}${(c.mess || 0) ? ' Kinda messy in here though.' : ''}</p>
@@ -673,7 +673,7 @@ function kindNow() { try { const k = localStorage.getItem(KIND_KEY); return k ==
 function setKind(k) {
   if (k !== 'boy' && k !== 'girl') return; try { localStorage.setItem(KIND_KEY, k); } catch (e) { }
   if (k === 'girl') { const L = lookNow(); if (!P.owned['afro-puffs']) { P.owned['afro-puffs'] = 1; if (L.afro === 'classic') L.afro = 'puffs'; } save(); }
-  amariChanged(); renderPet(); D.dispatchEvent(new CustomEvent('otai:kind', { detail: k }));
+  amariChanged(); renderPet(); if (P.crew) crewCard(); D.dispatchEvent(new CustomEvent('otai:kind', { detail: k }));
 }
 const pr = () => kindNow() === 'girl' ? { he: 'she', He: 'She', him: 'her', his: 'her', His: 'Her', hes: 'she’s', Hes: 'She’s' } : { he: 'he', He: 'He', him: 'him', his: 'his', His: 'His', hes: 'he’s', Hes: 'He’s' };
 // his voice follows him: a bit higher when he's little, his normal sound when he's grown
