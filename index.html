@@ -733,6 +733,19 @@ html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
 .pd-pet{position:relative}
 .pd-pet.pa-night .pd-pet-wrap{filter:brightness(.45) saturate(.6);transition:filter .6s}
 .pd-pet.pa-night .pa-help::after{content:" 💤 Shh… napping";color:#b892ff}
+.pa-stage em{font-style:normal;color:#5eead4;margin-left:4px}
+.pa-hatch{display:block;width:100%;margin:6px 0 2px;padding:9px 10px;border-radius:12px;border:1.5px dashed #ffd76a;background:rgba(255,215,106,.08);color:#f6efdf;font:600 .85rem/1.3 system-ui,sans-serif;cursor:pointer}
+.pa-hatch b{color:#ffd76a}
+.pa-trait{margin:2px 0 0;color:#b892ff;font-size:.85rem;font-weight:700}
+.pa-note{margin:8px 0 0;color:#c8bfdc;font-size:.82rem}
+.pa-food{position:relative}.pa-food em{position:absolute;top:4px;right:6px;font-style:normal;font-weight:900;color:#ffd76a;font-size:.72rem}
+.pa-btn[data-n="new"]::after{content:"NEW";padding:0 5px;width:auto;background:#5eead4}
+.er-list{display:grid;gap:8px;text-align:left}
+.er-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
+.er-row i{font-style:normal;font-size:1.8rem}.er-row span{display:grid}.er-row small{color:#b892ff;font-size:.74rem}
+.er-row.rare{border-color:#ffd76a;background:rgba(255,215,106,.1)}
+.er-row.given{opacity:.55}
+.sh-item{position:relative}.sh-new{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:.62rem;font-weight:900;background:#5eead4;color:#160b26;border-radius:8px;padding:1px 5px}
 .otai-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .otai-modal .gf-card{position:relative;width:min(380px,100%);padding:22px 18px 18px;border-radius:20px;border:2px solid #e8b33a;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
 .otai-modal .gf-ico{font-size:2.4rem;line-height:1}
@@ -953,7 +966,7 @@ html.ship-on #otai-hud[hidden]{display:none}
           <a class="door door-tutor" href="#amari-talk">
             <span class="door-tag">Door 1 · With Amari · Free</span>
             <h3>Talk to Amari →</h3>
-            <p>Amari is the AI. Ask him anything, or run a mission with him, by typing or just talking. Like having a genius friend right next to you. 15 free answers a day.</p>
+            <p>Amari is the AI. Ask <span class="prn" data-p="him">him</span> anything, or run a mission with <span class="prn" data-p="him">him</span>, by typing or just talking. Like having a genius friend right next to you. 15 free answers a day.</p>
             <span class="door-go">Start talking</span>
           </a>
           <a class="door door-self" href="#lessons">
@@ -1029,7 +1042,7 @@ html.ship-on #otai-hud[hidden]{display:none}
           <p class="kicker">door 1 · talk to the alien ↓</p>
           <h2 id="at-title">Talk to<br>Amari<span class="gold">.</span></h2>
         </div>
-        <p>Amari is an AI, and he's your guide. Ask him anything about AI, or pick a mission and run it with him right here. Free: 15 answers a day. He can be wrong, so check what matters.</p>
+        <p>Amari is an AI, and <span class="prn" data-p="hes">hes</span> your guide. Ask <span class="prn" data-p="him">him</span> anything about AI, or pick a mission and run it with <span class="prn" data-p="him">him</span> right here. Free: 15 answers a day. <span class="prn" data-p="He">He</span> can be wrong, so check what matters.</p>
       </div>
       <div class="at-box">
         <div class="at-lesson" id="at-lesson" hidden><span>Practicing <b id="at-lesson-name"></b></span><button type="button" id="at-lesson-exit">Just chat ›</button></div>
@@ -1054,7 +1067,7 @@ html.ship-on #otai-hud[hidden]{display:none}
           <p class="kicker">play deck · games · your Amari ↓</p>
           <h2 id="play-title">Play<br>deck<span class="gold">.</span></h2>
         </div>
-        <p>Six games that show you how AI really works, and an Amari who lives on the ship: keep his energy, fun and brain up, earn stardust, dress him and fix up his crib. No account.</p>
+        <p>Six games that show you how AI really works, and an Amari who lives on the ship: keep <span class="prn" data-p="his">his</span> energy, fun and brain up, earn stardust, dress <span class="prn" data-p="him">him</span> and fix up the crib. No account.</p>
       </div>
       <div class="pd-card" id="pd-card"></div>
       <div class="pd-main" id="pd-main">
@@ -1238,7 +1251,7 @@ html.ship-on #otai-hud[hidden]{display:none}
       </div>
       <div class="privacy-note" id="privacy">
         <b>What we keep about you: basically nothing.</b>
-        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your game progress (XP, badges, stardust, Amari’s look, boy or girl, the crib) and a crew name you pick from a list are saved under your secret ship code, plus whether that ship is unlocked. That’s all. If a grown-up pays, Stripe handles the card and email, and we only get told which ship code to unlock. If a grown-up uses the “Can’t afford it?” form, we keep the email and the short reason only until we answer, and never longer than 30 days. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
+        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your game progress (XP, badges, stardust, Amari’s look, boy or girl, the crib) and a crew name you pick from a list are saved under your secret ship code, plus whether that ship is unlocked and its Amari’s pet number and random look. That’s all. If a grown-up pays, Stripe handles the card and email, and we only get told which ship code to unlock. If a grown-up uses the “Can’t afford it?” form, we keep the email and the short reason only until we answer, and never longer than 30 days. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
       </div>
     </div>
   </section>
@@ -1789,13 +1802,13 @@ document.getElementById('copy-summary').addEventListener('click', function(){
 </script>
 <script type="module" src="babble.js?v=5"></script>
 <script type="module" src="amari-chat.js?v=8"></script>
-<script type="module" src="play.js?v=18"></script>
-<script type="module" src="life.js?v=9"></script>
+<script type="module" src="play.js?v=20"></script>
+<script type="module" src="life.js?v=11"></script>
 <script type="module" src="sound.js?v=5"></script>
 <script>
 /* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
    and a new service worker takes over and reloads the page by itself. */
-window.OTAI_BUILD = 'ship-28';
+window.OTAI_BUILD = 'ship-30';
 (function () {
   const KEY = 'otai-reloaded-for';
   function check() {
@@ -1817,7 +1830,7 @@ window.OTAI_BUILD = 'ship-28';
   }
 })();
 </script>
-<script type="module" src="ship.js?v=28"></script>
+<script type="module" src="ship.js?v=30"></script>
 
 </body>
 </html>

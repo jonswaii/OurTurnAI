@@ -655,6 +655,7 @@ function applyAmari() {
   if (G.gear && G.gear.crown) G.gear.crown.position.y = L.afro === 'hightop' ? .9 : .78;
   if (G.hair) Object.entries(G.hair).forEach(([k, g]) => g.visible = k === (L.afro || 'classic'));
   setStage(a.stage || 0, a.kind === 'girl');
+  const dn = a.pet; if (dn && G.skinMat) { G.skinMat.color.set(dn.skin); G.irisMats.forEach(m => m.color.set(dn.iris)); if (G.tipMat) G.tipMat.color.set(dn.loaner ? '#e8b33a' : dn.tip); if (G.markMat) G.markMat.color.set(dn.tip); Object.entries(G.marks).forEach(([k, m]) => m.visible = k === dn.mark); }
   const HC = (W.OTAI_PLAY && W.OTAI_PLAY.HOODIES) || {}; if (G.hoodMat && HC[L.hoodie]) { G.hoodMat.color.set(HC[L.hoodie]); G.collarMat.color.set(HC[L.hoodie]).multiplyScalar(.82); }
   const WC = (W.OTAI_PLAY && W.OTAI_PLAY.WALLS) || {}, wm = G.rooms && G.rooms.crib && G.rooms.crib.wallMat;
   if (wm && WC[L.wall] && G.cribWallNow !== L.wall) { G.cribWallNow = L.wall; const old = wm.map; wm.map = wallTex(WC[L.wall][0], WC[L.wall][1]); wm.needsUpdate = true; old && old.dispose && old.dispose(); }
@@ -709,7 +710,7 @@ function buildCribExtras(crib) {
   const sc = cnv(512, 384), sx = sc.getContext('2d'); sx.fillStyle = '#0c0618'; sx.fillRect(0, 0, 512, 384); sx.strokeStyle = '#e8b33a'; sx.lineWidth = 10; sx.strokeRect(8, 8, 496, 368);
   sx.fillStyle = '#e8b33a'; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.font = '150px sans-serif'; sx.fillText('✦', 256, 150); sx.fillStyle = '#f6efdf'; sx.font = '72px Anton, Impact, sans-serif'; sx.fillText('SHOP', 256, 290);
   const scr = mesh(new THREE.PlaneGeometry(.7, .52), basic({ map: tex(sc), toneMapped: false }), [0, 1.35, .05], kiosk); scr.rotation.x = -.2;
-  const shopSign = signSprite({ label: 'SHOP', sub: 'DRESS HIM · FIX UP HIS CRIB', color: '#e8b33a' }, 1.5); shopSign.position.set(0, 2.05, 0); kiosk.add(shopSign);
+  const shopSign = signSprite({ label: 'SHOP', sub: 'FITS · FOOD · CRIB STUFF', color: '#e8b33a' }, 1.5); shopSign.position.set(0, 2.05, 0); kiosk.add(shopSign);
   tapRoom(crib, 'shop', kiosk);
   ST.shop.a = 225; ST.shop.stand = polar(225, 2.6, 0); ST.shop.look = polar(225, 3.9, 1.1);
   // posters on the walls
@@ -820,7 +821,7 @@ function signSprite(st, width) {
 function buildAmari() {
   const A = G.amari = new THREE.Group(); A.position.set(0, 0, 2.2); A.scale.setScalar(.75); G.inn.add(A);
   const rig = G.aRig = new THREE.Group(); A.add(rig);
-  const skin = std({ color: '#6b412b', roughness: .5, metalness: 0, emissive: '#2a140a', emissiveIntensity: .35 });
+  const skin = G.skinMat = std({ color: '#6b412b', roughness: .5, metalness: 0, emissive: '#2a140a', emissiveIntensity: .35 }); G.irisMats = [];
   const hair = std({ color: '#140d09', roughness: 1, metalness: 0 });
   const gold = G.hoodMat = std({ color: '#e8b33a', roughness: .55, metalness: .15 });
   // hover pad + glow
@@ -869,14 +870,14 @@ function buildAmari() {
   [-1, 1].forEach(s => {
     const an = new THREE.Group(); an.position.set(s * .2, .62, -.05); an.rotation.z = -s * .35; head.add(an);
     mesh(new THREE.CylinderGeometry(.012, .016, .26, 6), std({ color: '#2b1a12' }), [0, .13, 0], an);
-    mesh(new THREE.SphereGeometry(.04, 12, 8), basic({ color: '#e8b33a' }), [0, .28, 0], an);
+    G.tipMat = G.tipMat || basic({ color: '#e8b33a' }); mesh(new THREE.SphereGeometry(.04, 12, 8), G.tipMat, [0, .28, 0], an);
   });
   // three eyes
   G.eyes = [];
   const eye = (x, y, r, z) => {
     const e = new THREE.Group(); e.position.set(x, y, z); head.add(e);
     mesh(new THREE.SphereGeometry(r, 24, 16), basic({ color: '#fbf6ec' }), null, e).scale.set(1, 1.08, .55);
-    mesh(new THREE.SphereGeometry(r * .78, 20, 14), basic({ color: '#d99a3a' }), [0, -r * .06, r * .26], e).scale.set(1, 1.05, .5);
+    const im = basic({ color: '#d99a3a' }); G.irisMats.push(im); mesh(new THREE.SphereGeometry(r * .78, 20, 14), im, [0, -r * .06, r * .26], e).scale.set(1, 1.05, .5);
     mesh(new THREE.SphereGeometry(r * .56, 16, 12), basic({ color: '#0b0705' }), [0, -r * .06, r * .4], e).scale.set(1, 1.05, .5);
     mesh(new THREE.SphereGeometry(r * .2, 10, 8), basic({ color: '#ffffff' }), [r * .24, r * .2, r * .56], e);
     mesh(new THREE.SphereGeometry(r * .09, 8, 6), basic({ color: '#ffffff' }), [-r * .2, -r * .26, r * .55], e);
@@ -915,6 +916,15 @@ function buildAmari() {
   G.inner = mesh(new THREE.CircleGeometry(.085, 24, Math.PI, Math.PI), basic({ color: '#2a0907' }), [0, .028, .012], mouth); G.inner.scale.set(1, .15, 1);
   G.lipL = mesh(new THREE.TorusGeometry(.09, .034, 10, 24, Math.PI), lip, [0, .03, .004], mouth); G.lipL.rotation.z = Math.PI; G.lipL.scale.set(1, .7, .6);
   [-1, 1].forEach(s => mesh(new THREE.CircleGeometry(.06, 20), basic({ color: '#ff8a66', transparent: true, opacity: .22, depthWrite: false }), [s * .25, -.1, .29], head).rotation.y = s * .55);
+  // one-of-a-kind markings (picked by the pet's seed): freckles, a forehead star, or glowing dots
+  G.marks = {}; const fr = G.marks.freckles = new THREE.Group(); head.add(fr); const frM = std({ color: '#1e0e06', roughness: .7 });
+  [-1, 1].forEach(sx => [[.24, -.02], [.2, -.06], [.27, -.07]].forEach(([x, y]) => mesh(new THREE.SphereGeometry(.012, 8, 6), frM, [sx * x, y, Math.sqrt(Math.max(0, .4 * .4 - x * x - y * y)) * .94], fr)));
+  const sm = G.marks.star = new THREE.Group(); head.add(sm); G.markMat = basic({ color: '#5eead4', side: THREE.DoubleSide });
+  const st5 = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? .022 : .05; i ? st5.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : st5.moveTo(Math.cos(a) * r, -Math.sin(a) * r); }
+  const stm = mesh(new THREE.ShapeGeometry(st5), G.markMat, [0, .34, .3], sm); stm.rotation.x = -.75;
+  const gw = G.marks.glow = new THREE.Group(); head.add(gw);
+  [-1, 1].forEach(sx => [[.33, .08, .018], [.31, .15, .012]].forEach(([x, y, r]) => mesh(new THREE.SphereGeometry(r, 10, 8), G.markMat, [sx * x, y, Math.sqrt(Math.max(0, .4 * .4 - x * x - y * y)) * .95], gw)));
+  Object.values(G.marks).forEach(m => m.visible = false);
   // her look: lashes and gold hoops (same Amari, same three eyes)
   const gl = G.girl = new THREE.Group(); head.add(gl); const lashM = std({ color: '#100d09', roughness: .6 }), hoopM = std({ color: '#ffd76a', roughness: .25, metalness: .9 });
   [-1, 1].forEach(sx => {
@@ -1248,7 +1258,7 @@ function loadVoice(id) { // fetch + decode ahead so the line starts right away
   }
   return vbuf[key];
 }
-const BUILD = 'ship-28';
+const BUILD = 'ship-30';
 const VDBG = /[?&]debug=1/.test(location.search) ? (() => { const d = D.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;background:rgba(0,0,0,.85);color:#5eead4;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none'; D.body.appendChild(d); return d; })() : null;
 const vLog = { last: '-', err: '-', mode: '-' };
 function vDebug() {

@@ -51,6 +51,9 @@ async function restore(code) {
   if (P.pet && !P.amari) amariNow(); delete P.pet;
   if (P.amari) { const a = P.amari, n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, isFinite(+v) ? +v : d)); P.amari = { energy: n(a.energy, 12, 100, 60), fun: n(a.fun, 0, 100, 60), mess: Math.round(n(a.mess, 0, 5, 0)), messT: 0, brain: Math.round(n(a.brain, 0, 1e5, 0)), care: n(a.care, 0, 1e6, 0), dayN: Math.round(n(a.dayN, 0, 1e5, 0)), dayLast: typeof a.dayLast === 'string' ? a.dayLast.slice(0, 20) : '', stage: Math.round(n(a.stage, 0, 3, 0)), last: Date.now(), seen: Date.now(), gear: Object.fromEntries(GEAR.map(([g]) => [g, !!(a.gear && a.gear[g])])) }; }
   P.dust = Math.max(0, Math.min(1e6, Math.round(+P.dust || 0)));
+  if (P.pet) P.pet = (+P.pet.no > 0 && isFinite(+P.pet.dna)) ? { no: Math.round(+P.pet.no), dna: (+P.pet.dna >>> 0) } : null; if (!P.pet) delete P.pet;
+  if (P.inv && typeof P.inv === 'object') P.inv = Object.fromEntries(Object.entries(P.inv).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && v > 0).slice(0, 20).map(([k, v]) => [k, Math.min(99, Math.round(+v) || 0)])); else delete P.inv;
+  if (Array.isArray(P.newItems)) P.newItems = P.newItems.filter(k => /^[a-z]+-[a-z]+$/.test(k)).slice(0, 30); else delete P.newItems;
   if (P.look && typeof P.look === 'object') { const L = P.look, ok = (v, set, d) => set.includes(v) ? v : d; P.look = { hoodie: ok(L.hoodie, Object.keys(HOODIES), 'gold'), afro: ok(L.afro, ['classic', 'hightop', 'puffs', 'frohawk'], 'classic'), eyes: ok(L.eyes, ['none', 'shades', 'specs', 'stars'], 'none'), neck: ok(L.neck, ['none', 'chain', 'ice'], 'none'), head: ok(L.head, ['none', 'phones', 'crown'], 'none'), wall: ok(L.wall, Object.keys(WALLS), 'warm'), posters: Object.fromEntries(['planet', 'turn', 'boom', 'amari'].map(k => [k, !!(L.posters && L.posters[k])])), furn: Object.fromEntries(['bag', 'lamp', 'lights', 'arcade'].map(k => [k, !!(L.furn && L.furn[k])])) }; } else delete P.look;
   if (P.owned && typeof P.owned === 'object') P.owned = Object.fromEntries(Object.keys(P.owned).filter(k => /^[a-z]+-[a-z]+$/.test(k)).slice(0, 80).map(k => [k, 1])); else delete P.owned;
   if (P.nick && !NAMES.includes(P.nick)) delete P.nick;
@@ -135,7 +138,7 @@ function renderCard() {
       : `<span>Earn your first XP and you get a ship code. It’s your login. No email needed.</span>`}
       <button type="button" class="pd-g" data-c="use">Have a code?</button></div>
     <div class="pd-code-in" hidden><input class="pd-input" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="COMET-TIGER-427" aria-label="Ship code"><button type="button" class="pd-btn small" data-c="go">Load my ship</button><p class="pd-note"></p></div>
-    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your game progress: XP, badges, stardust, Amari’s look and his crib. Keep it secret like a password.</p>`;
+    <p class="pd-note">We don’t ask for your name, email or age. Your code only saves your game progress: XP, badges, stardust, Amari’s look and the crib. Keep it secret like a password.</p>`;
   const cp = $('[data-c="copy"]', ui.card); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(shipCode); } catch (e) { } cp.textContent = 'Copied'; sfx('pop'); };
   const box = $('.pd-code-in', ui.card);
   $('[data-c="use"]', ui.card).onclick = () => { box.hidden = !box.hidden; if (!box.hidden) $('input', box).focus(); };
@@ -479,7 +482,7 @@ function gameHunt(box) {
 const EMOTES = { wave: '👋', fire: '🔥', party: '🎉', hundred: '💯', robot: '🤖', alien: '👽' };
 let crewView = null, crewPoll = 0, crewMsg = '';
 function mySecret() { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
-function myCard() { const a = amariNow(); return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g), look: lookNow(), brain: brainLvl(), mess: a.mess || 0, stage: stageNow(), kind: kindNow() === 'girl' ? 'girl' : 'boy' }; }
+function myCard() { const a = amariNow(); return { nick: NAMES.includes(P.nick) ? P.nick : null, lvl: level(), xp: P.xp, badges: Object.keys(P.badges).length, gear: GEAR.filter(([g]) => a.gear[g]).map(([g]) => g), look: lookNow(), brain: brainLvl(), mess: a.mess || 0, stage: stageNow(), kind: kindNow() === 'girl' ? 'girl' : 'boy', dna: P.pet ? P.pet.dna : null, no: P.pet ? P.pet.no : null }; }
 // visiting a crewmate's crib: see their Amari and his crib, leave a sticker, send a gift. Preset things only, no words.
 const STICKERS = { star: '⭐', heart: '💜', fire: '🔥', rocket: '🚀', crown: '👑', alien: '👽', hundred: '💯', music: '🎵' };
 let crewVisit = null;
@@ -491,7 +494,7 @@ async function crewClaim() {
   got.forEach(g => {
     const it = shop.find(x => x[0] + '-' + x[1] === g.item); if (!it) return;
     lookNow(); P.owned[g.item] = 1;
-    toast((NAMES.includes(g.from) ? g.from : 'A crewmate') + ' sent Amari the ' + it[2].toLowerCase() + '! 🎁', '#ff6bd5');
+    toast((NAMES.includes(g.from) ? g.from : 'A crewmate') + ' sent your Amari the ' + it[2].toLowerCase() + '! 🎁', '#ff6bd5');
   });
   save(); sfx('fanfare'); W.OTAI_LIFE && W.OTAI_LIFE.renderShop && W.OTAI_LIFE.renderShop();
 }
@@ -501,10 +504,10 @@ function visitView(box, r) {
   const stuff = [...Object.keys(L.posters || {}).map(k => 'posters-' + k), ...Object.keys(L.furn || {}).map(k => 'furn-' + k)].map(k => (shop.find(x => x[0] + '-' + x[1] === k) || [])[2]).filter(Boolean);
   const giftable = shop.filter(x => x[3] > 0);
   const html = `<p class="pd-k">visiting ${esc(nm)}’s crib</p>
-    <div class="vs-room" style="background:linear-gradient(${W2[0]},${W2[1]})">${amariSVG((c.mess || 0) >= 3 ? 'messy' : 'happy', Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, L), { stage: +c.stage || 0, kind: c.kind === 'girl' ? 'girl' : 'boy' })}
+    <div class="vs-room" style="background:linear-gradient(${W2[0]},${W2[1]})">${amariSVG((c.mess || 0) >= 3 ? 'messy' : 'happy', Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, L), { stage: +c.stage || 0, kind: c.kind === 'girl' ? 'girl' : 'boy', dna: c.dna != null ? Object.assign(dnaOf(c.dna), { no: c.no }) : LOANER })}
       <div class="vs-stick">${(r.stickers || []).slice(0, 12).map(s2 => `<span title="from ${esc(NAMES.includes(s2.from) ? s2.from : 'a crewmate')}">${STICKERS[s2.s] || ''}</span>`).join('')}</div></div>
     <h3 class="pd-pet-name">${esc(nm)}’s Amari <small>· level ${Math.max(1, Math.min(10, +c.lvl || 1))} · brain ${Math.max(1, +c.brain || 1)}</small></h3>
-    <p class="pd-pet-help">${stuff.length ? 'In his crib: ' + stuff.map(esc).join(', ') + '.' : 'His crib is still pretty empty.'}${(c.mess || 0) ? ' Kinda messy in here though.' : ''}</p>
+    <p class="pd-pet-help">${stuff.length ? (c.kind === 'girl' ? 'In her crib: ' : 'In his crib: ') + stuff.map(esc).join(', ') + '.' : 'His crib is still pretty empty.'}${(c.mess || 0) ? ' Kinda messy in here though.' : ''}</p>
     <p class="pd-label">Leave a sticker on his wall</p>
     <div class="pd-emotes">${Object.entries(STICKERS).map(([k, e]) => `<button type="button" class="pd-g" data-st="${k}" aria-label="${k} sticker">${e}</button>`).join('')}</div>
     <p class="pd-label">Send a gift <small>(it comes out of your ✦ ${P.dust || 0})</small></p>
@@ -667,15 +670,44 @@ function careAdd(n) {
   else save();
 }
 function nextStage() { const a = amariNow(), i = stageNow(); if (i >= 3) return null; const st = STAGES[i + 1]; return { name: st.name, care: Math.min(1, (a.care || 0) / st.need), daysLeft: Math.max(0, st.days - (a.dayN || 0)) }; }
+/* ---------------------------------------------------------------- one of a kind: every unlocked ship hatches its own Amari
+   The server gives each unlocked ship a pet number and a random seed (never made from the ship code).
+   The seed picks skin, eye color, a marking, a starter hairdo and a trait. Free ships get the loaner Amari. */
+const DNA = {
+  skin: ['#6b412b', '#4a2a1a', '#8a5534', '#5a3322', '#a0663e', '#3b2116', '#7a4a30', '#2e1a10'],
+  iris: ['#d99a3a', '#5eead4', '#b892ff', '#ff6bd5', '#7ee08a', '#ff9a4a', '#6aa8ff', '#ffd23f'],
+  mark: ['none', 'freckles', 'star', 'glow', 'freckles', 'star'],
+  hair: ['classic', 'hightop', 'puffs', 'frohawk'],
+  trait: ['loves music', 'loves space snacks', 'stays up way too late', 'never stops talking', 'is a brainiac', 'is a dancer', 'is an artist', 'is a gamer', 'is an explorer', 'is a comedian', 'dreams big', 'is super chill']
+};
+function dnaOf(seed) {
+  let t = (+seed >>> 0) || 1; const r = () => { t += 0x6D2B79F5; let x = t; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(r() * a.length)];
+  return { skin: pick(DNA.skin), iris: pick(DNA.iris), mark: pick(DNA.mark), hair: pick(DNA.hair), trait: pick(DNA.trait), tip: pick(DNA.iris) };
+}
+const LOANER = { skin: '#6b412b', iris: '#d99a3a', mark: 'none', hair: 'classic', trait: '', tip: '#e8b33a', loaner: true };
+function petNow() { return P.pet && P.pet.dna != null ? Object.assign(dnaOf(P.pet.dna), { no: P.pet.no }) : LOANER; }
+const petNo = n => '#' + String(n || 0).padStart(4, '0');
+// called by life.js when the server says this ship is unlocked
+function setPet(no, dna) {
+  if (!(no > 0) || dna == null) return false;
+  const had = P.pet && P.pet.no === no; P.pet = { no: Math.round(no), dna: Math.round(dna) >>> 0 };
+  if (!had) { const d = dnaOf(P.pet.dna), L = lookNow(); P.owned['afro-' + d.hair] = 1; L.afro = d.hair; }
+  save(); amariChanged(); renderPet(); if (P.crew) crewCard();
+  if (!had) D.dispatchEvent(new CustomEvent('otai:hatched', { detail: { no: P.pet.no } }));
+  return !had;
+}
 /* boy or girl: picked on this device only, never sent anywhere, changeable in the crib */
 const KIND_KEY = 'otai-amari-kind';
 function kindNow() { try { const k = localStorage.getItem(KIND_KEY); return k === 'girl' || k === 'boy' ? k : null; } catch (e) { return null; } }
 function setKind(k) {
   if (k !== 'boy' && k !== 'girl') return; try { localStorage.setItem(KIND_KEY, k); } catch (e) { }
   if (k === 'girl') { const L = lookNow(); if (!P.owned['afro-puffs']) { P.owned['afro-puffs'] = 1; if (L.afro === 'classic') L.afro = 'puffs'; } save(); }
-  amariChanged(); renderPet(); if (P.crew) crewCard(); D.dispatchEvent(new CustomEvent('otai:kind', { detail: k }));
+  amariChanged(); renderPet(); prnFix(); if (P.crew) crewCard(); D.dispatchEvent(new CustomEvent('otai:kind', { detail: k }));
 }
 const pr = () => kindNow() === 'girl' ? { he: 'she', He: 'She', him: 'her', his: 'her', His: 'Her', hes: 'she’s', Hes: 'She’s' } : { he: 'he', He: 'He', him: 'him', his: 'his', His: 'His', hes: 'he’s', Hes: 'He’s' };
+function prnFix() { const q = pr(); D.querySelectorAll('.prn').forEach(e => { const k = e.dataset.p; if (q[k]) e.textContent = q[k]; }); }
+setTimeout(prnFix, 0);
 // his voice follows him: a bit higher when he's little, his normal sound when he's grown
 function voiceTune() { const i = stageNow(), g = kindNow() === 'girl'; return { rate: [1.12, 1.07, 1.03, 1][i], pitch: [240, 222, 210, 198][i] + (g ? 18 : 0) }; }
 function mood() { const a = amariNow(); return petMood || (a.energy < 25 ? 'sleepy' : a.mess >= 3 ? 'messy' : a.energy < 50 ? 'hungry' : a.fun < 30 ? 'bored' : a.fun >= 80 ? 'happy' : 'ok'); }
@@ -688,13 +720,14 @@ function cleanOne() {
 const missed = (() => { const a = P.amari; if (!a || !a.seen) return false; return Date.now() - a.seen > 18 * 3600e3; })();
 function amariSVG(m, look, o) {
   o = o || { stage: stageNow(), kind: kindNow() || 'boy' };
+  const dn = o.dna || petNow(), skinC = dn.skin, irisC = dn.iris;
   const stg = Math.max(0, Math.min(3, +o.stage || 0)), girl = o.kind === 'girl';
   // growing up: the body gets taller and the head a little smaller each stage (the bottom stays on the floor)
   const bh = [.82, 1, 1.18, 1.34][stg], bw = [.9, .94, .97, 1][stg], hs = [1.12, 1.02, .95, .9][stg], up = (bh - 1) * 36;
   const L = Object.assign({ hoodie: 'gold', afro: 'classic', eyes: 'none', neck: 'none', head: 'none' }, look && look.hoodie ? look : lookNow());
   const sleepy = m === 'sleepy', happy = m === 'happy', hungry = m === 'hungry', bored = m === 'bored', messy = m === 'messy';
   const eye = (x, y, r) => sleepy ? `<path d="M${x - r} ${y} q${r} ${r * .8} ${r * 2} 0" stroke="#100d09" stroke-width="3" fill="none" stroke-linecap="round"/>`
-    : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fbf6ec"/><circle cx="${x}" cy="${y + 1}" r="${r * .62}" fill="#d99a3a"/><circle cx="${x}" cy="${y + 1}" r="${r * .42}" fill="#0b0705"/><circle cx="${x + r * .3}" cy="${y - r * .3}" r="${r * .18}" fill="#fff"/>${bored ? `<rect x="${x - r - 1}" y="${y - r * 1.2}" width="${r * 2 + 2}" height="${r}" fill="#6b412b"/>` : ''}`;
+    : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fbf6ec"/><circle cx="${x}" cy="${y + 1}" r="${r * .62}" fill="${irisC}"/><circle cx="${x}" cy="${y + 1}" r="${r * .42}" fill="#0b0705"/><circle cx="${x + r * .3}" cy="${y - r * .3}" r="${r * .18}" fill="#fff"/>${bored ? `<rect x="${x - r - 1}" y="${y - r * 1.2}" width="${r * 2 + 2}" height="${r}" fill="${skinC}"/>` : ''}`;
   const curls = []; for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2; const rr = 46 + (i % 3) * 3; curls.push(`<circle cx="${(Math.cos(t) * rr).toFixed(1)}" cy="${(-18 + Math.sin(t) * rr * .82).toFixed(1)}" r="${12 + (i % 4) * 2}"/>`); }
   const hair = {
     classic: `<g fill="#140d09">${curls.join('')}<ellipse cx="0" cy="-22" rx="48" ry="40"/></g>`,
@@ -719,12 +752,13 @@ function amariSVG(m, look, o) {
       <g transform="translate(0 ${(-up).toFixed(1)}) translate(0 -2) scale(${hs}) translate(0 2)">
       ${hair}
       ${headGear}
-      <ellipse cx="0" cy="-2" rx="31" ry="30" fill="#6b412b"/>
+      <ellipse cx="0" cy="-2" rx="31" ry="30" fill="${skinC}"/>
       ${eye(-13, 0, 9)}${eye(13, 0, 9)}${eye(0, -18, 8.5)}
       ${eyesGear}
       <ellipse cx="0" cy="7" rx="5" ry="3.5" fill="#4a2b1c"/>
       <path d="${happy ? 'M-11 14 Q0 27 11 14Z' : sleepy || bored ? 'M-6 17 h12' : messy ? 'M-9 19 Q0 12 9 19' : hungry ? 'M-4 16 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M-9 15 Q0 22 9 15'}" stroke="${girl ? '#6e1f33' : '#3d1f17'}" stroke-width="3" fill="${happy ? '#2a0907' : 'none'}" stroke-linecap="round"/>
       <circle cx="-20" cy="10" r="4" fill="rgba(255,138,102,.35)"/><circle cx="20" cy="10" r="4" fill="rgba(255,138,102,.35)"/>
+      ${dn.mark === 'freckles' ? '<g fill="rgba(30,14,6,.55)"><circle cx="-22" cy="4" r="1.3"/><circle cx="-18" cy="6" r="1.3"/><circle cx="-23" cy="8" r="1.3"/><circle cx="22" cy="4" r="1.3"/><circle cx="18" cy="6" r="1.3"/><circle cx="23" cy="8" r="1.3"/></g>' : dn.mark === 'star' ? `<path transform="translate(0 -29) scale(.28)" d="M0 -20 L6 -6 L21 -6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-21 -6 L-6 -6Z" fill="${dn.tip}"/>` : dn.mark === 'glow' ? `<g fill="${dn.tip}" opacity=".85"><circle cx="-27" cy="-6" r="2.2"/><circle cx="-25" cy="-12" r="1.5"/><circle cx="27" cy="-6" r="2.2"/><circle cx="25" cy="-12" r="1.5"/></g>` : ''}
       ${girl ? `<g class="pd-girl">${sleepy ? '' : '<path d="M-22 -9 l-4 -4 M-20 -11 l-2 -5 M22 -9 l4 -4 M20 -11 l2 -5" stroke="#100d09" stroke-width="2" stroke-linecap="round"/>'}<circle cx="-30" cy="12" r="5" fill="none" stroke="#ffd76a" stroke-width="2.2"/><circle cx="30" cy="12" r="5" fill="none" stroke="#ffd76a" stroke-width="2.2"/></g>` : ''}
     </g></g>${sleepy ? '<text x="34" y="-46" class="pd-zzz">z z</text>' : hungry ? '<text x="30" y="-44" class="pd-zzz">grrr</text>' : bored ? '<text x="32" y="-44" class="pd-zzz">. . .</text>' : messy ? '<text x="34" y="-44" class="pd-zzz">ew</text>' : ''}</svg>`;
 }
@@ -738,9 +772,23 @@ const amariChanged = () => D.dispatchEvent(new CustomEvent('otai:amari'));
 function meter(label, icon, v, col, extra) {
   return `<div class="pd-meter-row"><span>${icon} ${label}</span><div class="pd-bar small"><i style="width:${Math.max(3, Math.round(v))}%;background:${col}"></i></div>${extra ? `<small>${extra}</small>` : ''}</div>`;
 }
+/* ---------------------------------------------------------------- what missions drop: food and stuff you give to Amari */
+const FOOD = {
+  pizza: ['🍕', 'Star pizza', 25, 5], mango: ['🥭', 'Space mango', 20, 5], juice: ['🧃', 'Nova juice', 10, 20],
+  donut: ['🍩', 'Moon donut', 15, 15], cake: ['🍰', 'Galaxy cake', 40, 30]
+};
+function invNow() { P.inv = P.inv || {}; return P.inv; }
+const snackCount = () => Object.values(invNow()).reduce((a, b) => a + (b || 0), 0);
+function addSnack(k, n) { if (!FOOD[k]) return; const v = invNow(); v[k] = Math.min(99, (v[k] || 0) + (n || 1)); save(); }
+function eatSnack(k) {
+  const v = invNow(); if (!FOOD[k] || !(v[k] > 0)) return false;
+  const a = amariNow(), f = FOOD[k]; v[k]--; if (!v[k]) delete v[k];
+  a.energy = Math.min(100, a.energy + f[2]); a.fun = Math.min(100, a.fun + f[3]); save();
+  careAdd((f[2] + f[3]) / 3); sfx('right'); setMood('happy'); amariChanged();
+  return true;
+}
 /* Amari's card: Tamagotchi-simple. Picture, meters, then one action bar that never moves:
    Feed, Dress, Play, Clean, Sleep. Each button does one thing. What he needs right now glows. */
-const FOODS = [['pizza', '🍕', 'Star pizza'], ['donut', '🍩', 'Moon donut'], ['mango', '🥭', 'Space mango'], ['juice', '🧃', 'Nova juice']];
 let petTray = null;
 function petNeed(m, a) { return m === 'sleepy' ? 'sleep' : m === 'messy' || a.mess >= 3 ? 'clean' : m === 'hungry' ? 'feed' : m === 'bored' ? 'play' : ''; }
 function renderPet() {
@@ -758,7 +806,9 @@ function renderPet() {
   }[m];
   const napOk = !(a.napAt && Date.now() - a.napAt < 20 * 60e3);
   const btn = (k, ico, label, extra) => `<button type="button" class="pa-btn${need === k ? ' need' : ''}${petTray === k ? ' on' : ''}" data-a="${k}"${extra || ''}><i>${ico}</i><b>${label}</b></button>`;
-  box.innerHTML = `<div class="pa-top"><span class="pa-stage">${STAGES[si].name} Amari</span><span class="pd-dust">✦ ${P.dust || 0}</span></div>
+  const dn = petNow(), nNew = (P.newItems || []).length, nSn = snackCount();
+  box.innerHTML = `<div class="pa-top"><span class="pa-stage">${STAGES[si].name} Amari${dn.loaner ? '' : ' <em>' + petNo(dn.no) + '</em>'}</span><span class="pd-dust">✦ ${P.dust || 0}</span></div>
+    ${dn.loaner ? `<button type="button" class="pa-hatch" data-hatch>🥚 This is a loaner Amari. <b>Hatch your own ›</b></button>` : `<p class="pa-trait">One of a kind · ${q.he} ${esc(dn.trait)}</p>`}
     <div class="pd-pet-wrap"><p class="pd-pet-say" hidden></p><button type="button" class="pd-pet-btn" aria-label="Tap Amari">${amariSVG(m)}</button></div>
     <p class="pa-help">${help}</p>
     <div class="pa-meters">
@@ -768,12 +818,13 @@ function renderPet() {
       ${nx ? meter('Grows', '🌱', nx.care * 100, '#7ee08a', nx.care >= 1 && nx.daysLeft ? nx.daysLeft + (nx.daysLeft > 1 ? ' days' : ' day') : nx.name) : '<p class="pd-grow-done">★ All grown up</p>'}
     </div>
     <div class="pa-bar" role="toolbar" aria-label="Take care of Amari">
-      ${btn('feed', '🍕', 'Feed')}${btn('dress', '👕', 'Dress')}${btn('play', '🎮', 'Play')}${btn('clean', '🧽', 'Clean', a.mess ? ` data-n="${a.mess}"` : '')}${btn('sleep', '💤', 'Sleep')}
+      ${btn('feed', '🍕', 'Feed', nSn ? ` data-n="${nSn}"` : '')}${btn('dress', '👕', 'Dress', nNew ? ' data-n="new"' : '')}${btn('play', '🎮', 'Play')}${btn('clean', '🧽', 'Clean', a.mess ? ` data-n="${a.mess}"` : '')}${btn('sleep', '💤', 'Sleep')}
     </div>
     <div class="pa-tray" aria-live="polite"></div>
     <p class="pd-kind">Your Amari: <button type="button" class="pd-btn small ghost" data-k="boy"${kindNow() !== 'girl' ? ' aria-pressed="true"' : ''}>Boy</button><button type="button" class="pd-btn small ghost" data-k="girl"${kindNow() === 'girl' ? ' aria-pressed="true"' : ''}>Girl</button></p>`;
   box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx('pop'); setKind(b.dataset.k); });
   const tray = $('.pa-tray', box);
+  const hb = $('[data-hatch]', box); if (hb) hb.onclick = () => { sfx('pop'); W.OTAI_LIFE && W.OTAI_LIFE.hatchInfo && W.OTAI_LIFE.hatchInfo(); };
   $('.pd-pet-btn', box).onclick = () => {
     const was = mood(); sfx(was === 'hungry' ? 'growl' : was === 'sleepy' ? 'yawn' : 'happy'); setMood('happy');
     a.fun = Math.min(100, a.fun + 3); save();
@@ -799,18 +850,23 @@ function renderPet() {
   };
   box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => go(b.dataset.a));
   if (petTray === 'feed') {
-    tray.innerHTML = `<p class="pa-tt">Pick a snack</p><div class="pa-foods">${FOODS.map(([k, e, n]) => `<button type="button" class="pa-food" data-f="${k}"><i>${e}</i><small>${n}</small></button>`).join('')}</div>`;
+    const v = invNow(), have = Object.keys(FOOD).filter(k => v[k] > 0);
+    tray.innerHTML = have.length ? `<p class="pa-tt">Your snacks · tap one to feed ${q.him}</p><div class="pa-foods">${have.map(k => `<button type="button" class="pa-food" data-f="${k}"><i>${FOOD[k][0]}</i><small>${FOOD[k][1]}</small><em>×${v[k]}</em></button>`).join('')}</div><p class="pa-note">Missions drop more food. Every right answer can drop a snack.</p>`
+      : `<p class="pa-tt">No snacks yet</p><p class="pa-note">Missions drop food. Win one and you’ll get snacks to feed ${q.him}.</p><div class="pa-tf"><button type="button" class="pd-btn" data-go="mission">Run a mission ›</button><button type="button" class="pd-btn ghost" data-go="quick">Quick snack</button></div>`;
     tray.querySelectorAll('[data-f]').forEach(f => f.onclick = () => {
-      const food = FOODS.find(x => x[0] === f.dataset.f), [qq, ans, why] = SNACKS[Math.floor(Math.random() * SNACKS.length)];
-      sfx('pop');
-      tray.innerHTML = `<p class="pa-tt">${food[1]} Amari only eats the truth. True or cap?</p><p class="pa-q">“${esc(qq)}”</p><div class="pa-tf"><button type="button" class="pd-btn" data-s="1">True</button><button type="button" class="pd-btn ghost" data-s="0">Cap</button></div>`;
-      tray.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
-        const right = (x.dataset.s === '1') === ans;
-        const fly = D.createElement('div'); fly.className = 'pa-fly'; fly.textContent = food[1]; box.appendChild(fly); setTimeout(() => fly.remove(), 900);
-        if (right) { sfx('right'); a.energy = Math.min(100, a.energy + 25); save(); addXP(5, 'snack'); gameEv('snack', 'right'); petTray = null; renderPet(); setMood('happy'); petSay('Nom nom! ' + why); }
-        else { sfx('wrong'); a.energy = Math.min(100, a.energy + 5); save(); petTray = null; renderPet(); petSay((ans ? 'That was true! ' : 'Bleh, that was cap! ') + why); }
-      });
+      const k = f.dataset.f, fly = D.createElement('div'); fly.className = 'pa-fly'; fly.textContent = FOOD[k][0]; box.appendChild(fly); setTimeout(() => fly.remove(), 900);
+      if (eatSnack(k)) { petTray = invNow()[k] || snackCount() ? 'feed' : null; renderPet(); petSay(['Nom nom nom!', 'Mmm! That hit the spot.', 'Yesss, ' + FOOD[k][1].toLowerCase() + '!', 'You fed me what you learned. Brain food!'][Math.floor(Math.random() * 4)]); }
     });
+    const gm = $('[data-go="mission"]', tray); if (gm) gm.onclick = () => { sfx('pop'); petTray = null; if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('lessons'); else { const l = D.getElementById('lessons'); l && l.scrollIntoView({ behavior: 'smooth' }); } };
+    const gq = $('[data-go="quick"]', tray); if (gq) gq.onclick = () => {
+      const [qq, ans, why] = SNACKS[Math.floor(Math.random() * SNACKS.length)]; sfx('pop');
+      tray.innerHTML = `<p class="pa-tt">🍪 Quick snack: Amari only eats the truth. True or cap?</p><p class="pa-q">“${esc(qq)}”</p><div class="pa-tf"><button type="button" class="pd-btn" data-s="1">True</button><button type="button" class="pd-btn ghost" data-s="0">Cap</button></div>`;
+      tray.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
+        const right = (x.dataset.s === '1') === ans; petTray = null;
+        if (right) { sfx('right'); a.energy = Math.min(100, a.energy + 10); save(); addXP(5, 'snack'); gameEv('snack', 'right'); renderPet(); setMood('happy'); petSay('Nom! ' + why); }
+        else { sfx('wrong'); renderPet(); petSay((ans ? 'That was true! ' : 'Bleh, that was cap! ') + why); }
+      });
+    };
   } else if (petTray === 'play') {
     tray.innerHTML = `<p class="pa-tt">Pick a game</p><div class="pa-games">${GAMES.map(g => `<button type="button" class="pa-game" data-g="${g.k}" style="--c:${g.c}"><i>${g.icon}</i><small>${esc(g.t)}</small></button>`).join('')}</div>`;
     tray.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => {
@@ -852,7 +908,7 @@ const SNACKS = [
 function snack() {
   const box = W.__pd.pet, [q, ans, why] = SNACKS[Math.floor(Math.random() * SNACKS.length)];
   const b = $('.pd-pet-help', box); if (!b) return;
-  b.innerHTML = `<b>Amari only eats the truth.</b> “${esc(q)}” <span class="pd-row"><button type="button" class="pd-btn small" data-s="1">Feed it to him</button><button type="button" class="pd-btn small ghost" data-s="0">That’s cap</button></span>`;
+  b.innerHTML = `<b>Amari only eats the truth.</b> “${esc(q)}” <span class="pd-row"><button type="button" class="pd-btn small" data-s="1">Feed it to ${pr().him}</button><button type="button" class="pd-btn small ghost" data-s="0">That’s cap</button></span>`;
   b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
     const right = (x.dataset.s === '1') === ans;
     if (right) { sfx('right'); amariNow().energy = Math.min(100, amariNow().energy + 20); save(); addXP(5, 'snack'); gameEv('snack', 'right'); setMood('happy'); petSay('Yum! ' + why); }
@@ -973,5 +1029,6 @@ if (sec) {
 
 W.OTAI_PLAY = { crewReload: () => { if (P.crew) { crewLoad(); startPoll(); } else renderCrew(); }, addXP, open: openGame, level, progress: P, save, toast, sfx, ensureCode, code: () => shipCode, rpc, badge, runGame, games: GAMES, clean: cleanOne, amariSVG, lookNow, HOODIES, WALLS, brainLvl, BRAIN_STEP, mood, amariNow, renderPet, changed: () => amariChanged(),
   refresh: () => { renderCard(); renderPet(); renderCritter(); }, critterArt: () => P.critter ? critterSVG(critBase()) : null,
+  pet: petNow, setPet, petNo, dnaOf, FOOD, inv: invNow, addSnack, eatSnack, snackCount,
   stage: stageNow, STAGES, careAdd, nextStage, kind: kindNow, setKind, pr, voiceTune,
-  amari: () => { const a = amariNow(); petTick(); return { stage: stageNow(), kind: kindNow() || 'boy', level: level(), gear: Object.assign({}, a.gear), look: JSON.parse(JSON.stringify(lookNow())), mood: mood(), energy: a.energy, fun: a.fun, mess: a.mess, brain: brainLvl() }; } };
+  amari: () => { const a = amariNow(); petTick(); return { pet: petNow(), stage: stageNow(), kind: kindNow() || 'boy', level: level(), gear: Object.assign({}, a.gear), look: JSON.parse(JSON.stringify(lookNow())), mood: mood(), energy: a.energy, fun: a.fun, mess: a.mess, brain: brainLvl() }; } };

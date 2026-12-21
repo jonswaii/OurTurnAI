@@ -52,16 +52,54 @@ function grow(brain, fun, energy) {
   drawHud();
 }
 
+/* ---------------------------------------------------------------- learning feeds Amari: missions drop food and fits */
+const COMMON = ['pizza', 'mango', 'juice', 'donut'];
+let haul = [];
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function dropSnack(k, quiet) {
+  k = k || rnd(COMMON); PL().addSnack(k, 1); haul.push({ t: 'snack', k });
+  if (quiet) { const f = D.createElement('div'); f.className = 'pd-float pd-float-dust'; f.textContent = '+' + PL().FOOD[k][0]; D.body.appendChild(f); setTimeout(() => f.remove(), 1300); }
+}
+function dropItem(crib) {
+  const p = P(); p.owned = p.owned || {};
+  const pool = SHOP.filter(x => x[3] > 0 && !p.owned[x[0] + '-' + x[1]] && (crib == null || CRIB.includes(x[0]) === crib));
+  if (!pool.length) { dust(40); return; }
+  const it = rnd(pool); p.owned[it[0] + '-' + it[1]] = 1; p.newItems = (p.newItems || []).concat(it[0] + '-' + it[1]).slice(-30); PL().save();
+  haul.push({ t: 'item', slot: it[0], id: it[1], name: it[2] });
+}
+function itemIcon(slot, id) { return slot === 'hoodie' ? '👕' : slot === 'wall' ? '🎨' : { classic: '💇', hightop: '💇', puffs: '💇', frohawk: '💇', shades: '🕶️', specs: '👓', stars: '🤩', chain: '📿', ice: '💎', phones: '🎧', crown: '👑', planet: '🪐', turn: '✊', boom: '📻', amari: '🖼️', bag: '🛋️', lamp: '💡', lights: '✨', arcade: '🕹️' }[id] || '🎁'; }
+function equip(slot, id) {
+  const L = PL().lookNow(); if (slot === 'posters' || slot === 'furn') L[slot][id] = true; else L[slot] = id;
+  P().newItems = (P().newItems || []).filter(x => x !== slot + '-' + id); PL().save(); PL().changed(); renderShop(); drawHud(); PL().renderPet();
+}
+// the moment: "You earned X. Give it to Amari."
+function showHaul(from) {
+  if (!haul.length) return; const got = haul; haul = [];
+  let g = D.getElementById('otai-earn'); if (g) g.remove();
+  g = D.createElement('div'); g.id = 'otai-earn'; g.className = 'otai-modal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'You earned stuff for Amari');
+  const q = PL().pr();
+  const rows = got.map((x, i) => x.t === 'snack'
+    ? `<div class="er-row" data-i="${i}"><i>${PL().FOOD[x.k][0]}</i><span><b>${PL().FOOD[x.k][1]}</b><small>food</small></span><button type="button" class="pd-btn small" data-give="${i}">Feed ${q.him}</button></div>`
+    : `<div class="er-row rare" data-i="${i}"><i>${itemIcon(x.slot, x.id)}</i><span><b>${esc(x.name)}</b><small>${CRIB.includes(x.slot) ? 'for the crib' : 'new fit'} · rare drop</small></span><button type="button" class="pd-btn small" data-give="${i}">${CRIB.includes(x.slot) ? 'Put it up' : 'Put it on'}</button></div>`).join('');
+  g.innerHTML = `<div class="gf-card er-card"><div class="gf-ico">🎁</div><h3>You earned ${got.length > 1 ? got.length + ' things' : 'something'}!</h3><p>${esc(from || 'From your mission')}. Give it to Amari.</p><div class="er-list">${rows}</div>
+    <div class="pa-tf"><button type="button" class="pd-btn" data-all>Give it all to Amari</button><button type="button" class="pd-btn ghost" data-save>Save it</button></div></div>`;
+  D.body.appendChild(g); sfx('fanfare');
+  const give = i => { const x = got[i]; if (!x || x.done) return; x.done = 1; if (x.t === 'snack') PL().eatSnack(x.k); else equip(x.slot, x.id); const r = g.querySelector(`[data-i="${i}"]`); if (r) { r.classList.add('given'); const b = r.querySelector('button'); b.textContent = '✓'; b.disabled = true; } };
+  g.querySelectorAll('[data-give]').forEach(b => b.onclick = () => { give(+b.dataset.give); if (got.every(x => x.done)) setTimeout(() => g.remove(), 700); });
+  $('[data-all]', g).onclick = () => { got.forEach((x, i) => give(i)); sfx('happy'); setTimeout(() => { g.remove(); PL().renderPet(); }, 600); };
+  $('[data-save]', g).onclick = () => { sfx('pop'); g.remove(); PL().renderPet(); PL().toast('Saved. Feed and Dress on Amari’s card use them.', '#5eead4'); };
+}
 D.addEventListener('otai:game', e => {
   const { k, type, score } = e.detail || {};
   if (type === 'right') {
     if (k === 'clean') { dust(3); PL().careAdd && PL().careAdd(4); return; }
     if (k === 'snack') { dust(3); grow(2, 4, 0); return; }
-    dust(2); grow(3, 3, 2); return;
+    dust(2); grow(3, 3, 2); if (Math.random() < .35) dropSnack(null, true); return;
   }
   if (type !== 'done') return;
-  grow(0, 20, 0); dust(10);
-  const i = missionOf(k); if (i < 0) return;
+  grow(0, 20, 0); dust(10); dropSnack();
+  const gname = (PL().games || []).find ? ((PL().games.find(x => x.k === k) || {}).t || 'the game') : 'the game';
+  const i = missionOf(k); if (i < 0) { setTimeout(() => showHaul('From playing ' + gname), 700); return; }
   const m = MISSIONS[i], p = P(); p.mbest = p.mbest || {};
   if ((+score || 0) > (p.mbest[k] || 0)) p.mbest[k] = Math.min(+score || 0, m.of);
   if ((+score || 0) >= m.need) {
@@ -69,12 +107,12 @@ D.addEventListener('otai:game', e => {
       p.awarded = p.awarded || {}; p.awarded['m' + i] = 1; PL().save();
       setTimeout(() => {
         sfx('fanfare'); PL().toast(m.sys + ' back online! +60 ✦', '#5eead4');
-        dust(60); grow(20, 10, 10); PL().addXP(50, 'mission'); PL().badge('mission');
+        dust(60); grow(20, 10, 10); PL().addXP(50, 'mission'); PL().badge('mission'); dropItem(); dropSnack('cake'); showHaul(m.sys + ' back online');
         W.OTAI_LESSON && W.OTAI_LESSON.done(i); PL().changed(); refreshBanners();
       }, 700);
-    } else { setTimeout(() => dust(15), 700); }
+    } else { setTimeout(() => { dust(15); if (Math.random() < .4) dropItem(); showHaul('You won ' + gname + ' again'); }, 700); }
   } else {
-    setTimeout(() => PL().toast('Goal is ' + m.need + '. You got ' + (score || 0) + '. Run it back!', '#e8b33a'), 700);
+    setTimeout(() => { PL().toast('Goal is ' + m.need + '. You got ' + (score || 0) + '. Run it back!', '#e8b33a'); showHaul('From playing ' + gname); }, 700);
   }
   PL().save(); refreshBanners();
 });
@@ -140,12 +178,13 @@ function renderShop() {
   const box = D.getElementById('pd-shop'); if (!box || !PL()) return;
   const p = P(), L = PL().lookNow(), slots = shopTab === 'fits' ? FITS : CRIB;
   box.innerHTML = `<p class="pd-k">amari’s shop</p>
-    <div class="sh-top"><div class="sh-pre">${PL().amariSVG('happy', L)}</div><div><span class="pd-dust big">✦ ${p.dust || 0}</span><p class="pd-pet-help">Earn stardust on missions, games, feeding him facts and cleaning his crib.</p></div></div>
-    <div class="sh-tabs"><button type="button" class="pd-g${shopTab === 'fits' ? ' on' : ''}" data-t="fits">His fits</button><button type="button" class="pd-g${shopTab === 'crib' ? ' on' : ''}" data-t="crib">His crib</button></div>
+    <div class="sh-top"><div class="sh-pre">${PL().amariSVG('happy', L)}</div><div><span class="pd-dust big">✦ ${p.dust || 0}</span><p class="pd-pet-help">Missions drop rare fits and crib pieces. Stardust buys the rest.</p></div></div>
+    <div class="sh-tabs"><button type="button" class="pd-g${shopTab === 'fits' ? ' on' : ''}" data-t="fits">Fits</button><button type="button" class="pd-g${shopTab === 'crib' ? ' on' : ''}" data-t="crib">Crib</button></div>
     ${shopMsg ? `<p class="sh-msg">${esc(shopMsg)}</p>` : ''}
     ${slots.map(slot => `<p class="pd-label">${SLOT_NAME[slot]}</p><div class="sh-grid">${SHOP.filter(x => x[0] === slot).map(([s, id, name, price, full]) => {
       const own = owned(s, id) || price === 0, on = wearing(s, id);
-      return `<button type="button" class="sh-item${on ? ' on' : ''}${own ? ' own' : ''}" data-s="${s}" data-id="${id}">${swatch(s, id)}<b>${esc(name)}</b><small>${on ? (s === 'posters' || s === 'furn' ? 'In his crib ✓' : 'Wearing ✓') : own ? (s === 'posters' || s === 'furn' ? 'Owned · tap to put out' : 'Owned · tap to wear') : '✦ ' + price}</small>${full ? '<em>★ full ship</em>' : ''}</button>`;
+      const isNew = (p.newItems || []).includes(s + '-' + id);
+      return `<button type="button" class="sh-item${on ? ' on' : ''}${own ? ' own' : ''}${isNew ? ' new' : ''}" data-s="${s}" data-id="${id}">${isNew ? '<em class="sh-new">NEW</em>' : ''}${swatch(s, id)}<b>${esc(name)}</b><small>${on ? (s === 'posters' || s === 'furn' ? 'In the crib ✓' : 'Wearing ✓') : own ? (s === 'posters' || s === 'furn' ? 'Owned · tap to put out' : 'Owned · tap to wear') : '✦ ' + price}</small>${full ? '<em>★ full ship</em>' : ''}</button>`;
     }).join('')}</div>`).join('')}
     <p class="pd-note">★ items will be part of the full ship later. Right now everything is open.</p>`;
   box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { shopTab = b.dataset.t; shopMsg = ''; sfx('pop'); renderShop(); });
@@ -163,6 +202,7 @@ function shopTap(slot, id) {
     if (toggle) L[slot][id] = !L[slot][id]; else L[slot] = id;
     sfx('pop'); shopMsg = '';
   }
+  p.newItems = (p.newItems || []).filter(x => x !== slot + '-' + id);
   PL().lookNow(); PL().save(); PL().changed(); renderShop(); drawHud(); PL().renderPet();
 }
 
@@ -177,7 +217,11 @@ const isFull = () => !!P().full;
 const locked = what => GATE && !isFull() && what;
 async function checkFull() {
   const code = PL().code(); if (!code) return;
-  try { const f = await PL().rpc('otai_ship_full', { p_code: code }); if (!!f !== !!P().full) { P().full = !!f; PL().save(); refreshBanners(); renderShop(); drawFull(); } } catch (e) { }
+  try {
+    const r = await PL().rpc('otai_ship_pet', { p_code: code }), f = !!(r && r.full);
+    if (f !== !!P().full) { P().full = f; PL().save(); refreshBanners(); renderShop(); drawFull(); drawGiftBtn(); }
+    if (f && r.no > 0 && r.dna != null) PL().setPet(r.no, r.dna);
+  } catch (e) { }
 }
 function drawFull() {
   const st = D.getElementById('full-unlock'), gift = D.getElementById('full-gift'), help = D.getElementById('full-help'), buy = D.getElementById('full-buy');
@@ -277,7 +321,7 @@ function renderBuilder() {
   box.querySelectorAll('[data-built]').forEach(b => b.onclick = () => {
     const i = +b.dataset.built, k = 'b' + i; if (locked(true)) { PL().toast('Builder missions are part of the full ship.', '#b892ff'); return; }
     if (p.build[k].done) return; p.build[k].done = 1; PL().save();
-    sfx('fanfare'); PL().toast('You built it for real! +100 ✦', '#ffd23f'); dust(100); grow(25, 15, 10); PL().addXP(60, 'build'); PL().badge('builder'); renderBuilder();
+    sfx('fanfare'); PL().toast('You built it for real! +100 ✦', '#ffd23f'); dust(100); grow(25, 15, 10); PL().addXP(60, 'build'); PL().badge('builder'); renderBuilder(); dropItem(true); dropSnack('cake'); showHaul('You built it for real');
   });
 }
 
@@ -288,7 +332,7 @@ async function redeem(raw, msg) {
   msg.textContent = 'Checking…';
   const c = await PL().ensureCode(); if (!c) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return false; }
   let r = 'bad'; try { r = await PL().rpc('otai_gift_redeem', { p_ship: c, p_gift: v }); } catch (e) { msg.textContent = 'Couldn’t reach the ship. Try again in a minute.'; return false; }
-  if (r === 'ok') { P().full = true; PL().save(); sfx('fanfare'); PL().toast('Ship unlocked! 🎁', '#5eead4'); msg.innerHTML = '✓ Unlocked! Your ship code is <b>' + esc(c) + '</b>. Keep it, it’s how you get back in.'; drawFull(); refreshBanners(); renderShop(); drawGiftBtn(); return true; }
+  if (r === 'ok') { P().full = true; PL().save(); setTimeout(checkFull, 300); sfx('fanfare'); PL().toast('Ship unlocked! 🎁', '#5eead4'); msg.innerHTML = '✓ Unlocked! Your ship code is <b>' + esc(c) + '</b>. Keep it, it’s how you get back in.'; drawFull(); refreshBanners(); renderShop(); drawGiftBtn(); return true; }
   msg.textContent = r === 'used' ? 'That gift code was already used on another ship.' : r === 'noship' ? 'Couldn’t find your ship. Try again in a minute.' : 'We read it as “' + v + '” and that’s not a code we have. Check each letter and try again. It looks like GIFT-AB23-CD45.';
   return false;
 }
@@ -319,6 +363,26 @@ function giftFromLink() {
 }
 D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gift]'); if (b) { e.preventDefault(); giftOpen(); } });
 
+/* ---------------------------------------------------------------- hatching your own */
+function hatchInfo() {
+  let g = D.getElementById('otai-hinfo'); if (g) g.remove();
+  g = D.createElement('div'); g.id = 'otai-hinfo'; g.className = 'otai-modal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Hatch your own Amari');
+  g.innerHTML = `<div class="gf-card"><button type="button" class="gf-x" aria-label="Close">✕</button><div class="gf-ico">🥚</div><h3>Hatch your own Amari</h3>
+    <p>Right now you’re raising a loaner. Unlock the ship and your egg hatches a one-of-a-kind Amari: a skin tone, eye color, marking and hairdo nobody else has, a personality, and a pet number. It’s yours on any phone with your ship code.</p>
+    <button type="button" class="pd-btn" data-g>🎁 I have a gift code</button><button type="button" class="pd-btn ghost" data-b>Grown-ups: unlock the ship</button></div>`;
+  D.body.appendChild(g);
+  $('.gf-x', g).onclick = () => g.remove(); g.onclick = e => { if (e.target === g) g.remove(); };
+  $('[data-g]', g).onclick = () => { g.remove(); giftOpen(); };
+  $('[data-b]', g).onclick = () => { g.remove(); sfx('pop'); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('full'); else { const f = D.getElementById('full'); f && f.scrollIntoView({ behavior: 'smooth' }); } };
+}
+D.addEventListener('otai:hatched', e => {
+  const pet = PL().pet(), q = PL().pr(); ['otai-gift', 'otai-hinfo'].forEach(id => { const x = D.getElementById(id); x && x.remove(); });
+  const g = D.createElement('div'); g.id = 'otai-hatch'; g.className = 'otai-modal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Your Amari hatched');
+  g.innerHTML = `<div class="gf-card ev-card"><div class="ev-burst"></div><div class="ev-pets"><span class="ev-new">${PL().amariSVG('happy')}</span></div>
+    <h3>Your Amari hatched!</h3><p><b>Amari ${PL().petNo(pet.no)}</b>. One of a kind. ${q.He} ${esc(pet.trait)}, and nobody else has ${q.his} look.</p><p>Run missions to earn food and fits for ${q.him}.</p><button type="button" class="pd-btn">Let’s go!</button></div>`;
+  D.body.appendChild(g); sfx('fanfare'); setTimeout(() => sfx('level'), 700); PL().addSnack('cake', 1);
+  $('button', g).onclick = () => { sfx('pop'); g.remove(); if (W.OTAI_SHIP && W.OTAI_SHIP.isOn()) W.OTAI_SHIP.go('pet'); };
+});
 /* ---------------------------------------------------------------- boy or girl, picked the first time you board (kept on this device only) */
 function kindPick() {
   if (D.getElementById('otai-kind')) return;
@@ -386,7 +450,7 @@ setInterval(() => {
 /* ---------------------------------------------------------------- start */
 function daily() {
   const p = P(), d = new Date().toDateString();
-  if (p.xp > 0 && p.dustDay !== d) { p.dustDay = d; setTimeout(() => { dust(10); PL().toast('Daily stardust +10 ✦', '#e8b33a'); }, 2500); }
+  if (p.xp > 0 && p.dustDay !== d) { p.dustDay = d; setTimeout(() => { dust(10); PL().addSnack(rnd(COMMON), 1); PL().toast('You’re back! +10 ✦ and a snack for Amari', '#e8b33a'); PL().renderPet(); }, 2500); }
 }
 function boot() {
   if (!PL()) return setTimeout(boot, 200);
@@ -398,4 +462,4 @@ function boot() {
 }
 boot();
 
-W.OTAI_LIFE = { gift: giftOpen, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
+W.OTAI_LIFE = { gift: giftOpen, hatchInfo, showHaul, renderBuilder, banner, dust, missions: MISSIONS, free: FREE_MISSIONS, renderShop, drawHud, isFull, gate: GATE, shop: SHOP };
