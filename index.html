@@ -889,6 +889,26 @@ html.ship-on #otai-hud[hidden]{display:none}
 .bd-prompt{margin:6px 0 0 26px;padding:10px;border-radius:12px;background:#070a1c;display:grid;gap:8px}.bd-prompt code{white-space:pre-wrap;font-size:.82rem;color:#ffe0a3}
 .bd .pd-btn{margin:0 16px 16px}.bd-done{margin:0 16px 16px;color:#2fd27a;font-weight:800}
 #ship-panel-body .builder{padding:24px 0}
+
+/* ---------- learning-first mode: lessons and Amari's tutor up front; ship, pet, shop, galaxy, waitlist and pricing stay in the code but don't show */
+html.learn-first #ship,html.learn-first .to-ship,html.learn-first .new-bar,html.learn-first .board-row,html.learn-first .hero-join-note,
+html.learn-first #join,html.learn-first #play,html.learn-first #builder,html.learn-first #full,html.learn-first .ufo-wrap,
+html.learn-first header nav a[href="#play"],html.learn-first header nav a[href="#full"],html.learn-first header nav a.join,html.learn-first header nav a[href="#pillars"],
+html.learn-first #otai-hud,html.learn-first .otai-tip,html.learn-first .ms-tier,html.learn-first .ms-goal,html.learn-first .ms-stage{display:none!important}
+html.learn-first .done-btn{display:inline-flex!important}
+html.learn-first .hero-grid{grid-template-columns:1fr}
+html.learn-first .lesson,html.learn-first #lessons,html.learn-first #amari-talk,html.learn-first #teacher{scroll-margin-top:86px}
+.learn-cta{display:none}
+html.learn-first .learn-cta{display:grid;gap:10px;margin:18px auto 22px;max-width:560px;text-align:center}
+.learn-cta .lc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.learn-cta a{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:14px;font-weight:900;font-size:1.05rem;text-decoration:none;text-align:center;padding:10px 14px}
+.learn-cta .lc-go{background:#e8b33a;color:#160b26}.learn-cta .lc-ask{border:2px solid #5eead4;color:#5eead4;background:rgba(94,234,212,.08)}
+.learn-cta p{margin:0;font-size:.9rem;opacity:.85}
+.learn-cta .lc-resume{font-weight:800;color:#5eead4}
+html.learn-first .lesson.done .lesson-title::after{content:" ✓";color:#2fd27a}
+.at-retry{justify-self:start;margin:4px 0 8px 8px;padding:8px 14px;border-radius:99px;border:2px solid #5eead4;background:transparent;color:#5eead4;font:800 .9rem system-ui,sans-serif;cursor:pointer}
+.lesson-net{display:none;margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1.5px dashed rgba(255,107,94,.7);font-size:.9rem}
+html.learn-first.offline .lesson-net{display:block}
 </style>
 <script>
 /* Decide before first paint whether the 3D ship takes over the screen.
@@ -897,6 +917,8 @@ html.ship-on #otai-hud[hidden]{display:none}
   var q=location.search,gl=null;
   try{var c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');
     if(gl&&gl.getExtension('WEBGL_lose_context'))gl.getExtension('WEBGL_lose_context').loseContext();}catch(e){}
+  /* LEARNING-FIRST preview: the lessons and Amari's tutor are the default. ?game=1 opens the old ship and games. */
+  if(!/[?&](game|ship|ride|app)=1\b/.test(q)){H.classList.add('learn-first');window.OTAI_LEARN=true;return;}
   if(!gl){H.classList.add('no-webgl');return;}
   if(/[?&]simple=1\b/.test(q))return;
   var pref=null;try{pref=localStorage.getItem('otai-view');}catch(e){}
@@ -980,6 +1002,10 @@ html.ship-on #otai-hud[hidden]{display:none}
           <p class="lede"><strong>This is an interactive AI school.</strong> Not a course you watch. Not tech-bro talk. You learn by <span class="gold-t">doing real things</span> — on your phone, in plain language, at your pace. Built for Black people and underserved folks who never got the invite, the class, or the love.</p>
         </div>
 
+        <div class="learn-cta" aria-label="Start here">
+          <div class="lc-row"><a class="lc-go" href="#lessons" data-learn-go>Start learning →</a><a class="lc-ask" href="#amari-talk">Ask Amari 💬</a></div>
+          <p id="lc-note">6 short lessons, free, no account. Your progress saves on this device.</p>
+        </div>
         <div class="nova-row">
           <div class="nova-face" aria-hidden="true">
             <svg class="nova-svg" viewBox="0 0 180 200" role="img" aria-label="Amari, a friendly three-eyed alien with an afro">
@@ -1091,6 +1117,7 @@ html.ship-on #otai-hud[hidden]{display:none}
       </div>
       <div class="at-box">
         <div class="at-lesson" id="at-lesson" hidden><span>Practicing <b id="at-lesson-name"></b></span><button type="button" id="at-lesson-exit">Just chat ›</button></div>
+        <p class="lesson-net" role="status">You’re offline, so Amari can’t answer right now. The lessons below still work. Send your question again when you’re back online.</p>
         <div class="at-log" id="at-log" aria-live="polite"></div>
         <div class="at-chips" id="at-chips" aria-label="Things to ask"></div>
         <form class="at-form" id="at-form" autocomplete="off">
@@ -1236,6 +1263,7 @@ html.ship-on #otai-hud[hidden]{display:none}
         <p id="ship-message">Start with Mission 1: get the sensors back. Twenty minutes is enough.</p>
       </div>
 
+      <p class="lesson-net" role="status">You’re offline. The lessons still work and your progress still saves. Amari needs internet to answer.</p>
       <div id="lesson-list"></div>
     </div>
   </section>
@@ -1432,7 +1460,11 @@ var LESSONS = [
 
 var list = document.getElementById('lesson-list');
 var SYS = [['Sensors', 'so the ship can tell what’s real'], ['Comms', 'so the ship can ask for exactly what it needs'], ['Engines', 'power to get real work done'], ['Fuel', 'so the ship can pay its own way'], ['Shields', 'blocks scams and fakes'], ['Autopilot', 'a helper that flies while you rest']];
-var done = LESSONS.map(function(_, i){ try { return !!(JSON.parse(localStorage.getItem('otai-progress') || '{}').awarded || {})['m' + i]; } catch (e) { return false; } });
+// Completed lessons are kept on this device (otai-learn), merged with missions finished on the ship (otai-progress).
+var LEARN_KEY = 'otai-learn', learnSaved = {};
+try { learnSaved = JSON.parse(localStorage.getItem(LEARN_KEY) || '{}') || {}; } catch (e) { learnSaved = {}; }
+var done = LESSONS.map(function(_, i){ if (learnSaved['l' + i] === 1) return true; if (learnSaved['l' + i] === 0) return false; try { return !!(JSON.parse(localStorage.getItem('otai-progress') || '{}').awarded || {})['m' + i]; } catch (e) { return false; } });
+function saveDone(){ var o = {}; done.forEach(function(d, i){ o['l' + i] = d ? 1 : 0; }); try { localStorage.setItem(LEARN_KEY, JSON.stringify(o)); } catch (e) {} }
 
 LESSONS.forEach(function(lesson, i){
   var article = document.createElement('article');
@@ -1476,7 +1508,7 @@ LESSONS.forEach(function(lesson, i){
     doneBtn.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
     doneBtn.textContent = done[i] ? SYS[i][0] + ' fixed ✓ (undo)' : 'I did it. Fix the ' + SYS[i][0].toLowerCase();
     article.querySelector('.lesson-sys').textContent = done[i] ? '✓ ' + SYS[i][0] + ' online' : '⚠ ' + SYS[i][0] + ' down';
-    updateShipBar();
+    updateShipBar(); saveDone();
     if (done[i]) showToast(SYS[i][0] + ' back online! Bring somebody with you.');
   });
 
@@ -1488,7 +1520,7 @@ LESSONS.forEach(function(lesson, i){
   list.appendChild(article);
 });
 // life.js calls this when a mission goal is hit: the system comes back online
-window.OTAI_LESSON = { done: function(i){ if (done[i] || !list.children[i]) return; done[i] = true; var a = list.children[i]; a.classList.add('done'); var b = a.querySelector('.done-btn'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = SYS[i][0] + ' fixed ✓'; } a.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online'; updateShipBar(); } };
+window.OTAI_LESSON = { done: function(i){ if (done[i] || !list.children[i]) return; done[i] = true; var a = list.children[i]; a.classList.add('done'); var b = a.querySelector('.done-btn'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = SYS[i][0] + ' fixed ✓'; } a.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online'; updateShipBar(); saveDone(); } };
 
 function updateShipBar(){
   var count = done.filter(Boolean).length;
@@ -1500,7 +1532,28 @@ function updateShipBar(){
   else msg.textContent = 'Ship fully repaired. Now bring somebody aboard. That is the whole point.';
 }
 
+/* learning-first: the Start button picks up where you left off, and the note says how far you are */
+function nextLesson(){ for (var k = 0; k < LESSONS.length; k++) if (!done[k]) return k; return 0; }
+function openLesson(k){ var a = list.children[k]; if (!a) return; if (!a.classList.contains('open')) { a.classList.add('open'); a.querySelector('.lesson-head').setAttribute('aria-expanded', 'true'); } a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function updateLearnCta(){
+  var n = done.filter(Boolean).length, note = document.getElementById('lc-note'), go = document.querySelector('[data-learn-go]');
+  if (window.OTAI_LEARN) { var sm = document.getElementById('ship-message'); if (sm) sm.textContent = n === 0 ? 'Start with lesson 1. Twenty minutes is enough.' : n < LESSONS.length ? n + ' done, ' + (LESSONS.length - n) + ' to go. Next up: lesson ' + (nextLesson() + 1) + '.' : 'All six done. Now teach one to somebody. That is the whole point.'; }
+  if (!note || !go) return;
+  if (n === 0) { go.textContent = 'Start learning →'; note.textContent = '6 short lessons, free, no account. Your progress saves on this device.'; }
+  else if (n < LESSONS.length) { go.textContent = 'Keep going: lesson ' + (nextLesson() + 1) + ' →'; note.innerHTML = '<span class="lc-resume">' + n + ' of 6 done.</span> Saved on this device.'; }
+  else { go.textContent = 'All 6 done ✓ Review →'; note.innerHTML = '<span class="lc-resume">All 6 lessons done.</span> Now teach one to somebody.'; }
+}
+document.addEventListener('click', function(e){ var g = e.target.closest('[data-learn-go]'); if (!g) return; e.preventDefault(); openLesson(nextLesson()); });
+var _usb = updateShipBar; updateShipBar = function(){ _usb(); updateLearnCta(); };
 updateShipBar();
+
+/* learning-first: lessons sit right under the hero, then Amari's tutor */
+if (window.OTAI_LEARN) { (function(){ var h = document.querySelector('#lessons .sec-head'); if (h) h.innerHTML = '<div><p class="kicker">6 lessons · start from zero</p><h2>Learn<br>it here<span class="gold">.</span></h2></div><p>Six short lessons in plain language. Each one is a few ideas plus one real thing you do today. Go in order, at your own pace. Tap “I did it” when you finish, and it saves on this device.</p>'; document.querySelectorAll('header nav a[href="#lessons"]').forEach(function(x){ x.textContent = 'lessons'; }); var c = document.querySelector('#lessons .ship-bar .count'); if (c) c.innerHTML = '<b id="ship-count">' + done.filter(Boolean).length + '</b> / 6 lessons done'; })(); }
+if (window.OTAI_LEARN) { var _ls = document.getElementById('lessons'), _at = document.getElementById('amari-talk'); if (_ls && _at && _at.parentNode) _at.parentNode.insertBefore(_ls, _at); }
+
+/* offline: say it plainly. Lessons still work; Amari needs a connection. */
+function netMark(){ document.documentElement.classList.toggle('offline', !navigator.onLine); }
+addEventListener('online', netMark); addEventListener('offline', netMark); netMark();
 
 /* ---------- guided teacher (free, in-page; answers live only in this visit) ---------- */
 var T_GOALS = {
@@ -1760,7 +1813,7 @@ tStage.addEventListener('click', function(e){
       var doneBtn = article.querySelector('.done-btn');
       doneBtn.setAttribute('aria-pressed', 'true');
       doneBtn.textContent = SYS[i][0] + ' fixed ✓ (undo)'; article.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online';
-      updateShipBar();
+      updateShipBar(); saveDone();
       showToast(SYS[i][0] + ' back online! Bring somebody with you.');
     }
     renderTeacher(false);
@@ -1846,15 +1899,16 @@ document.getElementById('copy-summary').addEventListener('click', function(){
   try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}})();
 </script>
 <script type="module" src="babble.js?v=5"></script>
-<script type="module" src="amari-chat.js?v=8"></script>
-<script type="module" src="play.js?v=22"></script>
-<script type="module" src="life.js?v=13"></script>
-<script type="module" src="reef.js?v=1"></script>
+<script type="module" src="amari-chat.js?v=9"></script>
 <script type="module" src="sound.js?v=5"></script>
+<script>
+/* Learning-first: the ship, pet, shop and galaxy scripts only load when the game is opened (?game=1). Their code is unchanged. */
+(function(){ if (window.OTAI_LEARN) return; ['play.js?v=22','life.js?v=13','reef.js?v=1','ship.js?v=32'].forEach(function(f){ var t=document.createElement('script'); t.type='module'; t.async=false; t.src=f; document.body.appendChild(t); }); })();
+</script>
 <script>
 /* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
    and a new service worker takes over and reloads the page by itself. */
-window.OTAI_BUILD = 'ship-32';
+window.OTAI_BUILD = 'learn-1';
 (function () {
   const KEY = 'otai-reloaded-for';
   function check() {
@@ -1876,7 +1930,6 @@ window.OTAI_BUILD = 'ship-32';
   }
 })();
 </script>
-<script type="module" src="ship.js?v=32"></script>
 
 </body>
 </html>

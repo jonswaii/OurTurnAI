@@ -107,13 +107,24 @@ async function ask(text) {
       if (j.limit) { showLeft(0); amariSays('chat-limit'); }
       else if (j.resting) amariSays('chat-resting');
       else if (j.warming) amariSays('chat-warming');
-      else { bubble('assistant', 'My signal dropped for a sec. Send that again?', 'note'); speak('My signal dropped for a sec. Send that again?', null); }
+      else { const m = failNote(r.status); bubble('assistant', m, 'note'); speak(m, null); retryBtn(text); }
     }
   } catch (e) {
     wait.remove(); state.history.pop(); save();
-    bubble('assistant', 'My signal dropped for a sec. Send that again?', 'note');
+    bubble('assistant', failNote(0), 'note'); retryBtn(text);
   }
   state.busy = false; el.send.disabled = false;
+}
+// say what actually went wrong, and offer one tap to try the same question again
+function failNote(status) {
+  if (!navigator.onLine) return 'You’re offline, so I can’t answer right now. Your lessons still work. Tap Try again when you’re back online.';
+  if (status >= 500 || status === 0) return 'I couldn’t reach my brain just now. Nothing was saved. Tap Try again.';
+  return 'Something went wrong on my end. Tap Try again, or ask it a different way.';
+}
+function retryBtn(text) {
+  const b = D.createElement('button'); b.type = 'button'; b.className = 'at-retry'; b.textContent = '↻ Try again';
+  b.onclick = () => { b.remove(); const u = el.log.querySelectorAll('.at-msg.me'); const last = u[u.length - 1]; if (last) last.remove(); const n = el.log.querySelectorAll('.note'); if (n.length) n[n.length - 1].remove(); ask(text); };
+  el.log.appendChild(b); el.log.scrollTop = el.log.scrollHeight;
 }
 function showLeft(n) { el.left.hidden = false; el.left.textContent = n > 0 ? n + ' free answer' + (n === 1 ? '' : 's') + ' left today' : 'Free answers are done for today'; }
 
