@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+// Bookmarked adventure pages must also respect the selected path.
+function requireAdultPath() {
+  try { if (localStorage.getItem('otai-path-mode') === 'adults') return; } catch {}
+  document.documentElement.hidden = true;
+  location.replace('index.html');
+}
+requireAdultPath();
+addEventListener('pageshow', requireAdultPath);
+addEventListener('storage', e => { if (e.key === 'otai-path-mode') requireAdultPath(); });
+</script>
 <script>try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1762,7 +1773,9 @@ function copyText(text, okMessage){
   try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}})();
 </script>
 <script type="module" src="babble.js?v=5"></script>
-<script type="module" src="amari-chat.js?v=9"></script>
+<script type="module">
+if (!document.documentElement.hidden) import('./amari-chat.js?v=9');
+</script>
 <script type="module" src="play.js?v=22"></script>
 <script type="module" src="life.js?v=13"></script>
 <script type="module" src="reef.js?v=1"></script>

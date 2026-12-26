@@ -64,3 +64,11 @@ button{cursor:pointer}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 
 @media(max-width:500px){.entry h1{font-size:clamp(2rem,10.6vw,3.2rem)}}
+
+.kids .safe-note{margin:-.5rem 0 1.35rem;max-width:60ch}
+#adult-check{width:min(31rem,92vw);padding:clamp(18px,4vw,32px);border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+#adult-check::backdrop{background:rgba(20,23,20,.74)}
+#adult-check h2{font:800 1.85rem/1.1 var(--display);letter-spacing:-.04em}
+#adult-check p{margin:1rem 0 1.5rem}
+#adult-check div{display:flex;flex-wrap:wrap;gap:16px}
+#adult-check button{margin:0;flex:1 1 auto}

@@ -16,7 +16,7 @@
 <script>
 window.OTAI_LEARNING=true;
 // Old explicit adventure links still work. Ordinary visits always land on the learning path.
-(function(){try{if(localStorage.getItem("otai-path-mode") === "kids")return;}catch{}var q=new URLSearchParams(location.search);if(['ship','ride','experience'].some(function(k){return q.get(k)==='1';})||q.has('gift')||q.has('beat'))location.replace('experience.html?'+q.toString()+location.hash);})();
+(function(){try{if(localStorage.getItem("otai-path-mode") !== "adults")return;}catch{return;}var q=new URLSearchParams(location.search);if(['ship','ride','experience'].some(function(k){return q.get(k)==='1';})||q.has('gift')||q.has('beat'))location.replace('experience.html?'+q.toString()+location.hash);})();
 </script>
 </head>
 <body>
@@ -34,7 +34,7 @@ window.OTAI_LEARNING=true;
         </svg>
         <strong>Kids <span aria-hidden="true">→</span></strong>Spot a silly mistake. Solve a puzzle.
       </button>
-      <button data-path="adults">
+      <button data-path="adults" aria-haspopup="dialog">
         <svg viewBox="0 0 340 138" aria-hidden="true">
           <g transform="rotate(-9 170 70)">
             <path d="M89 24H247V129H89Z" fill="#cd3727"/>
@@ -50,12 +50,21 @@ window.OTAI_LEARNING=true;
     <noscript>Enable JavaScript to choose a path.</noscript>
   </main>
 </div>
+<dialog id="adult-check" aria-labelledby="check-title" aria-describedby="check-note">
+  <h2 id="check-title">An adult should take over here.</h2>
+  <p id="check-note">Please hand the device to a parent or grown-up. Adults can use Amari’s live chat, which sends messages to an AI service. This reminder does not verify age or parental consent.</p>
+  <div>
+    <button type="button" class="swap" id="stay" autofocus>Stay in Kids</button>
+    <button type="button" class="go" id="confirm-adult">I’m an adult. Continue</button>
+  </div>
+</dialog>
 <p id="memory" role="status"></p>
 <template id="puzzles">
   <main class="wrap kids">
-    <div class="mast"><b>Our Turn AI<span>.</span></b><button class="swap" data-path="choose">Switch path</button></div>
+    <div class="mast"><b>Our Turn AI<span>.</span></b><button class="swap" data-path="adults" aria-haspopup="dialog">Switch path</button></div>
     <div class="strip"><b>Kids / Puzzle lab</b><span id="solved"></span></div>
     <h1 tabindex="-1">Can you <em>catch it?</em></h1>
+    <p class="safe-note">Never type your name, school, address or passwords into a chat. Ask a grown-up for help.</p>
     <div id="trail" role="group" aria-label="Choose a puzzle"></div>
     <article class="puzzle">
       <h2 id="riddle" tabindex="-1"></h2>
@@ -64,7 +73,7 @@ window.OTAI_LEARNING=true;
       <p id="hint" role="status"></p>
       <button class="go" id="next" hidden>Next puzzle →</button>
     </article>
-    <p>Just puzzles here. No typing or chat. Keep private details to yourself.</p>
+
   </main>
 </template>
 <template id="grown">

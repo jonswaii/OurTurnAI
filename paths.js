@@ -197,7 +197,29 @@
   }
   root.addEventListener('click', e => {
     const choice = e.target.closest('[data-path]');
-    if (choice) open(choice.dataset.path);
+    if (!choice) return;
+    if (choice.dataset.path !== 'adults') {
+      open(choice.dataset.path);
+      return;
+    }
+    id('stay').textContent = root.querySelector('.kids') ? 'Stay in Kids' : 'Go back';
+    id('adult-check').showModal();
+    id('stay').focus();
+  });
+  id('stay').onclick = () => id('adult-check').close();
+  id('confirm-adult').onclick = () => {
+    id('adult-check').close();
+    open('adults');
+  };
+  // A shared browser may switch to Kids in another tab.
+  function syncKids() {
+    if (read('mode') !== 'kids') return;
+    id('adult-check').close();
+    if (!root.querySelector('.kids')) open('kids', true);
+  }
+  window.addEventListener('pageshow', syncKids);
+  window.addEventListener('storage', event => {
+    if (event.key === 'otai-path-mode') syncKids();
   });
   open(read('mode'), true);
 })();
