@@ -120,7 +120,7 @@ function updateShipBar(){
 }
 document.getElementById('resume-lesson').addEventListener('click',function(){openLesson(+this.dataset.lesson);});
 document.querySelectorAll('[data-progress-lesson]').forEach(function(el){el.addEventListener('click',function(){openLesson(+el.dataset.progressLesson);});});
-function openLesson(i){var a=list.children[i];if(!a)return;if(!a.classList.contains('open'))a.querySelector('.lesson-head').click();a.scrollIntoView({behavior:'smooth',block:'start'});a.querySelector('.lesson-head').focus({preventScroll:true});}
+function openLesson(i){var a=list.children[i];if(!a)return;if(!a.classList.contains('open'))a.querySelector('.lesson-head').click();a.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});a.querySelector('.lesson-head').focus({preventScroll:true});}
 saveProgress();updateShipBar();
 /* ---------- guided teacher (free, in-page; answers live only in this visit) ---------- */
 var T_GOALS = {
@@ -211,8 +211,6 @@ function renderTeacher(focus){
       '<p class="t-say">I\'m Amari. We learn out loud here.</p>' +
       '<h3 class="t-q" tabindex="-1">I will teach you one real thing today.</h3>' +
       '<p class="t-help">Three questions, then we build your practice plan around your life. Learn one idea, run one strong prompt, and create one useful thing. No shame, no jargon, no talking down — ever.</p>' +
-      '<div class="t-name"><label for="t-name-input">Your first name <span class="hint">(optional — so I can talk to you like a person)</span></label>' +
-      '<input type="text" id="t-name-input" autocomplete="given-name" placeholder="Your first name" value="' + tEsc(teacher.name) + '"></div>' +
       '<div class="t-actions"><button type="button" class="btn btn-dark" data-action="start">Start my session</button></div>';
   } else if (teacher.phase === "goal") {
     html = '<p class="t-progress">Question 1 of 3</p>' + tDots(0) +
