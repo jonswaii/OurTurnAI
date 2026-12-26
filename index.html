@@ -4,21 +4,79 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Our Turn AI teaches practical AI skills in plain language, with six hands-on lessons and Amari, an AI tutor. Built for people who were left out.">
-<meta name="theme-color" content="#f6efdf">
+<meta name="theme-color" content="#f1ede0">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css?v=2">
 <link rel="stylesheet" href="learning.css?v=1">
+<link rel="stylesheet" href="paths.css">
 <title>Our Turn AI | Learn AI. Use it in real life.</title>
 <script>
 window.OTAI_LEARNING=true;
 // Old explicit adventure links still work. Ordinary visits always land on the learning path.
-(function(){var q=new URLSearchParams(location.search);if(['ship','ride','experience'].some(function(k){return q.get(k)==='1';})||q.has('gift')||q.has('beat'))location.replace('experience.html?'+q.toString()+location.hash);})();
+(function(){try{if(localStorage.getItem("otai-path-mode") !== "adults")return;}catch{return;}var q=new URLSearchParams(location.search);if(['ship','ride','experience'].some(function(k){return q.get(k)==='1';})||q.has('gift')||q.has('beat'))location.replace('experience.html?'+q.toString()+location.hash);})();
 </script>
 </head>
 <body>
+<div id="path-root">
+  <main class="wrap entry">
+    <div class="mast"><b>Our Turn AI<span>.</span></b><small>Free • No sign-in</small></div>
+    <h1 tabindex="-1">How do you want<br>to <em>learn AI?</em></h1>
+    <div class="doors">
+      <button data-path="kids">
+        <svg viewBox="0 0 340 138" aria-hidden="true">
+          <path d="M-3 96 Q105 10 93 84 T198 75" stroke="#141714" stroke-width="3" stroke-dasharray="7 7" fill="none"/>
+          <path d="M142 52L293 9 207 128 193 77Z" fill="#cd3727"/>
+          <path d="M193 77L293 9 183 64 167 110Z" fill="#141714"/>
+          <path d="M167 110L193 77 201 96Z" fill="#79221b"/>
+        </svg>
+        <strong>Kids <span aria-hidden="true">→</span></strong>Spot a silly mistake. Solve a puzzle.
+      </button>
+      <button data-path="adults" aria-haspopup="dialog">
+        <svg viewBox="0 0 340 138" aria-hidden="true">
+          <g transform="rotate(-9 170 70)">
+            <path d="M89 24H247V129H89Z" fill="#cd3727"/>
+            <path d="M104 12H262V117H104Z" fill="#f1ede0"/>
+            <path d="M121 35H191M121 55H236M121 73H213M121 91H166" stroke="#141714" stroke-width="7"/>
+            <path d="M200 95L215 107 254 65" stroke="#cd3727" stroke-width="9" fill="none"/>
+          </g>
+        </svg>
+        <strong>Adults <span aria-hidden="true">→</span></strong>Build a prompt for a real task.
+      </button>
+    </div>
+    <p>Switch anytime. Each path keeps its own progress on this device. Kids use built-in puzzles with no live chat.</p>
+    <noscript>Enable JavaScript to choose a path.</noscript>
+  </main>
+</div>
+<dialog id="adult-check" aria-labelledby="check-title" aria-describedby="check-note">
+  <h2 id="check-title">An adult should take over here.</h2>
+  <p id="check-note">Please hand the device to a parent or grown-up. Adults can use Amari’s live chat, which sends messages to an AI service. This reminder does not verify age or parental consent.</p>
+  <div>
+    <button type="button" class="swap" id="stay" autofocus>Stay in Kids</button>
+    <button type="button" class="go" id="confirm-adult">I’m an adult. Continue</button>
+  </div>
+</dialog>
+<p id="memory" role="status"></p>
+<template id="puzzles">
+  <main class="wrap kids">
+    <div class="mast"><b>Our Turn AI<span>.</span></b><button class="swap" data-path="adults" aria-haspopup="dialog">Switch path</button></div>
+    <div class="strip"><b>Kids / Puzzle lab</b><span id="solved"></span></div>
+    <h1 tabindex="-1">Can you <em>catch it?</em></h1>
+    <p class="safe-note">Never type your name, school, address or passwords into a chat. Ask a grown-up for help.</p>
+    <div id="trail" role="group" aria-label="Choose a puzzle"></div>
+    <article class="puzzle">
+      <h2 id="riddle" tabindex="-1"></h2>
+      <p id="clue"></p>
+      <div id="answers"></div>
+      <p id="hint" role="status"></p>
+      <button class="go" id="next" hidden>Next puzzle →</button>
+    </article>
+
+  </main>
+</template>
+<template id="grown">
 <a href="#lessons" class="skip">Skip to lessons</a>
 <header class="site-header">
   <div class="wrap header-row">
@@ -29,15 +87,35 @@ window.OTAI_LEARNING=true;
       <a href="#teacher">Practice</a>
       <a href="#safety">Safety</a>
     </nav>
-    <a class="header-cta" href="#lessons">Start learning <span aria-hidden="true">↗</span></a>
+    <button class="swap" data-path="choose">Switch path</button>
   </div>
 </header>
 <main id="top">
+<section class="wrap bench" aria-labelledby="work-title">
+  <div class="strip"><b>Adults / Prompt workshop</b><span id="crafted"></span></div>
+  <h1 tabindex="-1" id="work-title">Put AI <em>to work.</em></h1>
+  <div role="group" id="tasks" aria-label="Pick a task"></div>
+  <div class="desk">
+    <div>
+      <h2 id="brief"></h2>
+      <p id="problem"></p>
+      <div id="options"></div>
+      <p id="coach" role="status"></p>
+    </div>
+    <div class="sheet">
+      <label for="draft">Your prompt • Edit before copying</label>
+      <textarea id="draft" rows="6" spellcheck="false" autocomplete="off"></textarea>
+      <button class="go" id="copy">Copy prompt</button>
+      <span role="status" id="copied"></span>
+      <p>Nothing is sent. Keep personal details out. Choosing another task or answer replaces this draft.</p>
+    </div>
+  </div>
+</section>
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <p class="eyebrow"><span class="status-dot"></span> Independent AI education · Free lessons</p>
-      <h1 id="hero-title">Learn AI.<br><em>Use it in real life.</em></h1>
+      <h2 id="hero-title">Six ways to use AI.</h2>
       <p class="hero-intro">No jargon. No tech background. Six practical lessons, an AI tutor and exercises you can finish on your phone.</p>
       <div class="actions"><a class="btn btn-primary" href="#lessons">Explore the lessons <span aria-hidden="true">→</span></a><a class="btn btn-secondary" href="#amari-talk">Ask Amari</a></div>
       <p class="hero-support">Built for Black and underserved learners. Everyone who was left out is welcome here.</p>
@@ -148,10 +226,10 @@ window.OTAI_LEARNING=true;
 </main>
 <footer><div class="wrap footer-row"><div><a class="brand" href="#top">Our Turn <span>AI.</span></a><p>Free lessons. Real practice. No shame.</p></div><nav aria-label="Footer"><a href="#lessons">Lessons</a><a href="#privacy">Privacy</a><a href="#manifesto">About</a><a href="experience.html?ship=1">Optional adventure</a></nav></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script defer src="learning.js?v=1"></script>
-<script type="module" src="amari-chat.js?v=9"></script>
+</template>
+<script src="paths.js"></script>
 <script>
-window.OTAI_BUILD='learning-33';
+window.OTAI_BUILD='paths-34';
 (function(){if(!('serviceWorker' in navigator))return;var had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!done){done=true;location.reload();}});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){});});}).catch(function(){});});})();
 </script>
 </body></html>
