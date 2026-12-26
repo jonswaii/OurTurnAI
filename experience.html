@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Our Turn AI is an interactive AI educator for Black and underserved people who got left out. Meet Amari, your friendly three-eyed alien guide — talk to him anytime or run six missions to fix his busted ship, phone-first.">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#160b26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Our Turn">
+<title>Our Turn AI — Optional 3D adventure</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=2"><!-- fonts are hosted here, so visitors are not sent to Google -->
+<style>
+:root{
+  --black:#160b26; --paper:#f6efdf; --paper2:#fffaf0; --gold:#e8b33a; --red:#8c2b1b;
+  --ink-soft:#38312a; --paper-dim:#cfc4ab; --line-dark:#3a332a; --line-light:#d8cdb8;
+  --display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --hand:"Caveat","Segoe Script",cursive;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--black);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+/* photocopy grain over everything, like a flyer that has been handled */
+body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection{background:var(--gold);color:var(--black)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{width:min(1140px,100% - 40px);margin-inline:auto}
+@media(min-width:760px){.wrap{width:min(1140px,100% - 64px)}}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.96;letter-spacing:.01em;margin:0}
+.hand{font-family:var(--hand);font-weight:700;line-height:1.1}
+.gold{color:var(--gold)} .red{color:var(--red)}
+/* a strip of tape, because this was put up by a person */
+.tape{position:relative}
+.tape::before{content:"";position:absolute;top:-14px;left:50%;width:118px;height:28px;transform:translateX(-50%) rotate(-2.5deg);background:rgba(232,179,58,.5);border-left:2px dashed rgba(16,13,9,.25);border-right:2px dashed rgba(16,13,9,.25);z-index:2}
+.stamp{display:inline-block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.74rem;border:3px solid currentColor;padding:6px 10px;transform:rotate(-2deg)}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:50;background:rgba(22,11,38,.97);border-bottom:2px dashed var(--line-dark)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}
+.logo{text-decoration:none;line-height:.85;font-family:var(--display);text-transform:uppercase;font-size:1.2rem;letter-spacing:.02em;display:inline-block;padding:6px 0;transform:rotate(-.6deg)}
+.logo .ai{color:var(--gold)}
+.logo small{display:block;font-family:var(--hand);font-weight:700;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--paper-dim);margin-top:2px}
+nav{display:flex;align-items:center;gap:2px}
+nav a{text-decoration:none;font-family:var(--mono);font-weight:500;text-transform:lowercase;font-size:.88rem;padding:10px 12px;min-height:40px;display:inline-flex;align-items:center}
+nav a:hover{color:var(--gold);text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}
+nav a.join{background:var(--gold);color:var(--black);font-weight:700;padding:9px 18px;transform:rotate(-1.2deg);box-shadow:3px 3px 0 var(--red)}
+nav a.join:hover{background:var(--paper);text-decoration:none}
+@media(max-width:640px){nav a:not(.join){display:none}}
+
+/* ---------- hero: the pickup — night sky, ship, beam ---------- */
+.hero{position:relative;overflow:hidden;border-bottom:6px solid var(--gold);color:var(--paper);
+  background:
+    radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 28% 8%,#ffe9a8 50%,transparent 51%),
+    radial-gradient(2px 2px at 46% 22%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 63% 10%,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 78% 20%,#ffe9a8 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 12%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 8% 42%,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 92% 44%,#fff 50%,transparent 51%),
+    radial-gradient(1000px 520px at 50% -8%,rgba(94,234,212,.16),transparent 62%),
+    radial-gradient(800px 420px at 82% 0%,rgba(232,179,58,.12),transparent 60%),
+    linear-gradient(180deg,#070b1a 0%,#0b1026 46%,#100d09 100%)}
+.hero-grid{position:relative;display:grid;gap:40px;padding:18px 0 64px}
+@media(min-width:960px){.hero-grid{padding:8px 0 84px;gap:48px}}
+.hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;justify-content:center;text-align:center}
+.hero-top .stamp{color:#5eead4;border-color:#5eead4}
+.hero-top .hand{font-size:1.55rem;color:var(--paper);transform:rotate(-1.5deg)}
+/* UFO */
+.ufo-wrap{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:6px;pointer-events:none}
+.ufo{width:min(340px,72vw);animation:ufoFloat 5s ease-in-out infinite;filter:drop-shadow(0 18px 28px rgba(0,0,0,.55))}
+@keyframes ufoFloat{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(12px) rotate(1.2deg)}}
+.ufo .ufo-light{animation:ufoBlink 1.6s ease-in-out infinite}
+.ufo .ufo-light.d2{animation-delay:.35s}.ufo .ufo-light.d3{animation-delay:.7s}.ufo .ufo-light.d4{animation-delay:1.05s}
+@keyframes ufoBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.beam{width:min(420px,84vw);height:120px;margin-top:-8px;background:linear-gradient(180deg,rgba(94,234,212,.5),rgba(94,234,212,.12) 55%,transparent);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);animation:beamPulse 3.2s ease-in-out infinite}
+@keyframes beamPulse{0%,100%{opacity:.85}50%{opacity:.5}}
+.beam-caption{font-family:var(--hand);font-weight:700;font-size:1.6rem;color:#5eead4;transform:rotate(-1.4deg);margin-top:-26px;text-align:center}
+.hero-head{text-align:center;max-width:920px;margin-inline:auto}
+.hero h1{font-size:clamp(2.9rem,10vw,6.2rem);margin:18px 0 0;text-align:center;line-height:.95}
+.hero h1 .hl{background:var(--gold);color:var(--black);padding:0 .12em;display:inline-block;transform:rotate(-1deg)}
+.hero h1 .teal{color:#5eead4}
+.lede{font-size:clamp(1.1rem,2.5vw,1.32rem);line-height:1.55;color:#ece2cd;max-width:36em;margin:22px auto 0;text-align:center}
+.lede strong{color:#fff}.lede .gold-t{color:var(--gold);font-weight:700}
+/* Amari — the alien guide */
+.nova-row{display:grid;gap:22px;align-items:center;max-width:920px;margin:34px auto 0;background:rgba(255,250,240,.06);border:2px solid rgba(94,234,212,.45);border-radius:20px;padding:22px}
+@media(min-width:760px){.nova-row{grid-template-columns:168px 1fr;padding:26px 30px}}
+.nova-face{display:flex;justify-content:center}
+.nova-svg{width:150px;height:auto;animation:novaBob 4s ease-in-out infinite}
+@keyframes novaBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+.nova-speech{position:relative}
+.nova-speech .nova-name{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.78rem;color:#5eead4;margin:0 0 8px}
+.nova-speech p{margin:0;font-size:1.13rem;line-height:1.55;color:#f3ecd9}
+.nova-speech p + p{margin-top:10px}
+.nova-speech strong{color:#fff}.nova-speech em{color:var(--gold);font-style:normal;font-weight:700}
+/* The two doors */
+.doors{display:grid;gap:18px;max-width:920px;margin:26px auto 0}
+@media(min-width:760px){.doors{grid-template-columns:1fr 1fr}}
+.door{display:block;text-decoration:none;border-radius:18px;padding:26px 24px 24px;text-align:left;transition:transform .15s,box-shadow .15s}
+.door:active{transform:translateY(2px)}
+.door-tutor{background:var(--gold);color:var(--black);box-shadow:8px 8px 0 rgba(94,234,212,.55)}
+.door-tutor:hover{transform:translateY(-3px)}
+.door-self{background:#0f1836;color:var(--paper);border:2px solid #5eead4;box-shadow:8px 8px 0 rgba(0,0,0,.5)}
+.door-self:hover{transform:translateY(-3px)}
+.door .door-tag{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:.74rem}
+.door-tutor .door-tag{color:#6b4e00}.door-self .door-tag{color:#5eead4}
+.door h3{font-size:clamp(1.7rem,4.5vw,2.3rem);margin:10px 0 8px}
+.door p{margin:0;font-size:1.02rem;line-height:1.5}
+.door-tutor p{color:#38312a}.door-self p{color:#dbe4ff}
+.door .door-go{display:inline-block;margin-top:16px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.88rem;border-bottom:3px solid currentColor;padding-bottom:2px}
+/* Clarity strip: what / who / how */
+.clear-strip{display:grid;gap:14px;max-width:920px;margin:26px auto 0}
+@media(min-width:760px){.clear-strip{grid-template-columns:repeat(3,1fr)}}
+.clear-item{border-top:3px solid #5eead4;padding:14px 4px 0;text-align:left}
+.clear-item b{display:block;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:.76rem;color:#5eead4;margin-bottom:6px}
+.clear-item span{font-size:1rem;line-height:1.45;color:#ece2cd}
+.hero-join-note{text-align:center;margin:28px auto 0;font-size:1rem;color:#cfc4ab}
+.hero-join-note a{color:var(--gold);font-weight:700}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:13px 26px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92rem;text-decoration:none;border:2px solid var(--paper);cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .12s,background .15s,color .15s}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(0,0,0,.55)}
+.btn-solid{background:var(--gold);border-color:var(--gold);color:var(--black);transform:rotate(-.6deg)}
+.btn-solid:hover{background:var(--paper);border-color:var(--paper)}
+.btn-ghost{background:transparent;color:var(--paper);transform:rotate(.5deg)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-dark{background:var(--black);border-color:var(--black);color:var(--paper)}
+.btn-dark:hover{background:var(--red);border-color:var(--red)}
+.principles{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:40px}
+.principles span{font-family:var(--hand);font-weight:700;font-size:1.5rem;color:var(--paper)}
+.principles span:nth-child(1){transform:rotate(-1.6deg)}
+.principles span:nth-child(2){transform:rotate(1deg)}
+.principles span:nth-child(3){transform:rotate(-.8deg)}
+.principles b{color:var(--gold);font-weight:700;margin-right:6px}
+
+/* waitlist: a sign-up sheet on lined paper */
+.waitlist{color:var(--black);padding:34px 24px 26px;transform:rotate(-.7deg);box-shadow:12px 14px 0 rgba(0,0,0,.5);max-width:920px;margin-inline:auto;width:100%;
+  background-color:var(--paper);
+  background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(140,43,27,.13) 31px 32px)}
+@media(min-width:960px){.waitlist{padding:38px 32px 30px;margin-top:6px}}
+.waitlist h2{font-size:2.1rem}
+.waitlist .sub{margin:10px 0 0;color:var(--ink-soft);font-size:1rem}
+.waitlist .proto{color:var(--red);margin-top:16px}
+form{margin-top:22px;display:grid;gap:18px}
+label{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;display:block}
+label .hint{text-transform:none;letter-spacing:0;font-weight:500;color:#5c5546;font-family:var(--body)}
+input[type=text],input[type=email],textarea{width:100%;margin-top:6px;padding:11px 12px;min-height:50px;border:0;border-bottom:3px solid var(--black);background:rgba(255,250,240,.8);color:var(--black);font-family:var(--body);font-size:1rem;border-radius:0}
+textarea{min-height:82px;resize:vertical}
+input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+.seg-label{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{display:flex;align-items:center;justify-content:center;min-height:50px;padding:12px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.9rem;background:rgba(255,250,240,.8);color:var(--black);border:2px dashed var(--black);cursor:pointer}
+.seg button:first-child{transform:rotate(-.7deg)}
+.seg button:last-child{transform:rotate(.7deg)}
+.seg button[aria-pressed="true"]{background:var(--black);color:var(--gold);border-style:solid}
+.form-note{font-size:.88rem;color:#5c5546;margin:0}
+.form-error{display:none;background:var(--red);color:var(--paper);padding:12px 14px;font-weight:600;font-size:.95rem;transform:rotate(-.5deg)}
+.form-error.show{display:block}
+.success{display:none;margin-top:22px;border:2px dashed var(--black);padding:18px;background:rgba(255,250,240,.85)}
+.success.show{display:block}
+.success h3{font-size:1.4rem}
+.success p{margin:8px 0 0;color:var(--ink-soft)}
+.success .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn-small{min-height:44px;padding:10px 18px;font-size:.84rem}
+
+
+/* ---------- teacher: a notebook on the kitchen table ---------- */
+.teacher{background:linear-gradient(180deg,#100d09,#171208);border-bottom:6px solid var(--gold)}
+.teacher .kicker{color:var(--gold)}
+.teacher .sec-head p{color:#ece2cd}
+.t-sheet{max-width:920px;margin-inline:auto;color:var(--black);padding:38px 22px 30px;transform:rotate(-.4deg);box-shadow:14px 16px 0 rgba(0,0,0,.55);
+  background-color:var(--paper);
+  background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(140,43,27,.11) 31px 32px)}
+@media(min-width:760px){.t-sheet{padding:46px 48px 40px}}
+.t-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;border-bottom:3px solid var(--black);padding-bottom:16px;margin-bottom:24px}
+.t-top .who-line{font-family:var(--hand);font-weight:700;font-size:1.65rem;line-height:1.1;transform:rotate(-1deg)}
+.t-top .stamp{color:var(--red)}
+.t-progress{font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:#5c5546;margin:0 0 10px}
+.t-dots{display:flex;gap:8px;margin:0 0 22px}
+.t-dots i{width:34px;height:10px;border:2px solid var(--black);background:transparent}
+.t-dots i.on{background:var(--gold)}
+.t-q{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.9rem,6vw,3rem);line-height:1.02;margin:0}
+.t-q:focus{outline:none}
+.t-help{margin:12px 0 0;color:var(--ink-soft);font-size:1.05rem;max-width:36em}
+.t-say{font-family:var(--hand);font-weight:700;font-size:1.7rem;line-height:1.2;color:var(--red);margin:0 0 14px;transform:rotate(-.8deg)}
+.t-name{max-width:420px;margin-top:24px}
+.t-opts{display:grid;gap:12px;margin-top:26px}
+@media(min-width:700px){.t-opts.two{grid-template-columns:1fr 1fr}}
+.t-opt{display:block;width:100%;text-align:left;min-height:56px;padding:14px 16px;background:rgba(255,250,240,.85);color:var(--black);border:2px dashed var(--black);cursor:pointer;font-family:var(--body)}
+.t-opt:nth-child(odd){transform:rotate(-.4deg)}
+.t-opt:nth-child(even){transform:rotate(.4deg)}
+.t-opt:hover{background:var(--gold);border-style:solid}
+.t-opt b{display:block;font-size:1.08rem;line-height:1.25}
+.t-opt span{display:block;margin-top:3px;color:var(--ink-soft);font-size:.95rem;line-height:1.35}
+.t-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;align-items:center}
+.t-back{background:none;border:0;padding:12px 6px;min-height:48px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;color:var(--ink-soft);cursor:pointer;text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}
+.t-back:hover{color:var(--black)}
+.t-plan{display:grid;gap:14px;margin-top:24px}
+@media(min-width:700px){.t-plan{grid-template-columns:repeat(3,1fr)}}
+.t-plan div{border:2px dashed var(--black);padding:16px;background:rgba(255,250,240,.85)}
+.t-plan div:nth-child(2){transform:rotate(.6deg)}
+.t-plan small{display:block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--red);margin-bottom:6px}
+.t-plan b{font-size:1.05rem;line-height:1.35;display:block}
+.t-why{margin:22px 0 0;font-size:1.1rem;line-height:1.55;max-width:38em}
+.t-why b{background:var(--gold);padding:0 .14em}
+.t-points{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:0}
+.t-points li{padding:15px 0;border-top:2px solid var(--line-light)}
+.t-points li b{display:block;font-family:var(--hand);font-weight:700;font-size:1.55rem;color:var(--red);line-height:1.1;margin-bottom:4px}
+.t-points li span{color:var(--ink-soft);font-size:1.03rem}
+.t-prompt{margin-top:22px;background:var(--black);color:var(--paper);padding:22px 20px;transform:rotate(-.4deg);box-shadow:8px 8px 0 rgba(16,13,9,.35)}
+.t-prompt small{display:block;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--gold);margin-bottom:10px}
+.t-prompt p{margin:0;font-size:1.06rem;line-height:1.6;white-space:pre-wrap}
+.t-note{margin:18px 0 0;color:var(--ink-soft);font-size:1rem;max-width:38em}
+.t-note b{color:var(--black)}
+.t-mission{margin-top:22px;border:3px solid var(--black);padding:22px 20px;background:rgba(255,250,240,.9);transform:rotate(.4deg)}
+.t-mission small{display:block;font-family:var(--hand);font-weight:700;font-size:1.6rem;color:var(--red);line-height:1}
+.t-mission p{margin:8px 0 0;font-size:1.14rem;font-weight:600;line-height:1.55}
+.t-check{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+.t-check li{display:flex;gap:14px;align-items:flex-start;font-size:1.05rem;line-height:1.45}
+.t-check li::before{content:"✓";flex:0 0 auto;width:32px;height:32px;border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;font-family:var(--hand);font-weight:700;color:var(--red);transform:rotate(-4deg)}
+.t-bring{margin:24px 0 0;font-family:var(--hand);font-weight:700;font-size:1.8rem;color:var(--ink-soft);transform:rotate(-1deg)}
+
+/* ---------- sections ---------- */
+section{padding:64px 0;overflow:hidden}
+@media(min-width:960px){section{padding:92px 0}}
+.sec-head{display:grid;gap:12px;margin-bottom:42px}
+@media(min-width:860px){.sec-head{grid-template-columns:auto 1fr;align-items:end;gap:52px}}
+.sec-head h2{font-size:clamp(2.5rem,7vw,4.3rem)}
+.sec-head p{margin:0;max-width:34em;font-size:1.06rem}
+/* margin notes in a human hand, not tracked-out kickers */
+.kicker{font-family:var(--hand);font-weight:700;font-size:1.65rem;line-height:1;margin:0 0 10px;transform:rotate(-1.4deg);display:inline-block}
+
+/* manifesto: one sheet of notebook paper */
+.manifesto{background:linear-gradient(180deg,#171208,#100d09)}
+.manifesto .kicker{color:var(--gold);font-size:1.9rem}
+.sheet{max-width:880px;color:var(--black);padding:44px 26px 40px;transform:rotate(.4deg);box-shadow:14px 16px 0 rgba(0,0,0,.55);
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(90deg,transparent 0 44px,rgba(140,43,27,.35) 44px 46px,transparent 46px),
+    repeating-linear-gradient(0deg,transparent 0 35px,rgba(56,49,42,.12) 35px 36px)}
+@media(min-width:760px){.sheet{padding:56px 64px 52px 84px}}
+.manifesto-text{font-size:clamp(1.4rem,4.2vw,2.3rem);line-height:1.34;font-weight:600;letter-spacing:-.01em;max-width:22em}
+.manifesto-text p{margin:0 0 .9em}
+.manifesto-text .brandline{font-family:var(--display);text-transform:uppercase;font-weight:400;font-size:clamp(1.85rem,5.4vw,3.2rem);line-height:1.04}
+.manifesto-text .brandline .dot{color:var(--red)}
+.manifesto-text .close-line{border-top:3px solid var(--black);padding-top:.7em;margin-top:1.1em}
+.manifesto-text mark{background:var(--gold);color:var(--black);padding:0 .16em;display:inline-block;transform:rotate(-.6deg)}
+
+/* who: three taped index cards */
+.who{background:var(--black)}
+.who .kicker{color:var(--gold)}
+.who .sec-head p{color:#ece2cd}
+.who-cards{display:grid;gap:34px;margin-top:14px}
+@media(min-width:860px){.who-cards{grid-template-columns:repeat(3,1fr);gap:28px}}
+.who-card{color:var(--black);padding:34px 24px 28px;box-shadow:8px 10px 0 rgba(0,0,0,.5);
+  background-color:var(--paper);
+  background-image:repeating-linear-gradient(0deg,transparent 0 29px,rgba(140,43,27,.12) 29px 30px)}
+.who-card:nth-child(1){transform:rotate(-1.1deg)}
+.who-card:nth-child(2){transform:rotate(.8deg)}
+.who-card:nth-child(3){transform:rotate(-.5deg)}
+@media(min-width:860px){.who-card:nth-child(2){margin-top:26px}.who-card:nth-child(3){margin-top:8px}}
+.who-card .num{font-family:var(--hand);font-weight:700;font-size:2.1rem;color:var(--red);line-height:1}
+.who-card h3{font-size:clamp(1.7rem,4vw,2.2rem);margin:8px 0 12px}
+.who-card p{margin:0;color:var(--ink-soft);font-size:1.03rem}
+
+/* how: steps on torn strips */
+.how{background:var(--paper);color:var(--black)}
+.how .kicker{color:var(--red)}
+.steps{display:grid;gap:22px}
+@media(min-width:960px){.steps{grid-template-columns:repeat(4,1fr);gap:20px}}
+.step{padding:28px 22px 30px;background:var(--paper2);border:2px dashed var(--black)}
+.step:nth-child(odd){transform:rotate(-.8deg)}
+.step:nth-child(even){transform:rotate(.7deg)}
+@media(min-width:960px){.step:nth-child(2),.step:nth-child(4){margin-top:24px}}
+.step .num{font-family:var(--hand);font-weight:700;font-size:1.9rem;line-height:1;width:52px;height:52px;border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;color:var(--red);transform:rotate(-4deg)}
+.step h3{font-size:1.45rem;margin:16px 0 10px}
+.step p{margin:0;color:var(--ink-soft)}
+.step.featured{background:var(--black);color:var(--paper);border-color:var(--black)}
+.step.featured .num{border-color:var(--gold);color:var(--gold)}
+.step.featured p{color:#ddd3bf}
+
+/* lessons: a setlist, taped up in order */
+.lessons{background:linear-gradient(180deg,#100d09,#171208)}
+.lessons .kicker{color:var(--gold)}
+.lessons .sec-head p{color:#ece2cd}
+.ship-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;border:2px dashed var(--line-dark);padding:16px 18px;margin-bottom:30px;transform:rotate(-.3deg)}
+.ship-bar .count{font-family:var(--display);font-size:1.5rem;text-transform:uppercase}
+.ship-bar .count b{color:var(--gold);font-weight:400}
+.ship-bar p{margin:0;font-family:var(--hand);font-weight:700;font-size:1.45rem;color:var(--paper)}
+.meter{flex:1 1 160px;height:12px;background:#2a241b;min-width:140px;border:1px solid var(--line-dark)}
+.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--gold) 0 10px,#d19c26 10px 20px);transition:width .35s ease}
+.lesson{border:1px solid var(--line-dark);margin-bottom:16px;background:#17130d}
+.lesson:nth-child(odd){transform:rotate(-.25deg)}
+.lesson:nth-child(even){transform:rotate(.2deg)}
+.lesson.open{border-color:var(--gold);transform:rotate(0)}
+.lesson-head{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;text-align:left;background:none;border:0;color:var(--paper);cursor:pointer;padding:20px 18px;min-height:72px;font-family:var(--body)}
+@media(min-width:760px){.lesson-head{padding:24px 26px;gap:24px}}
+.lesson-head:hover .lesson-title{color:var(--gold)}
+.lesson-num{font-family:var(--mono);font-weight:700;font-size:1.05rem;color:var(--black);background:var(--gold);padding:7px 9px;transform:rotate(-3deg)}
+.lesson.done .lesson-num{background:var(--paper-dim)}
+.lesson-title{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.35rem,4.6vw,2.1rem);line-height:1.02;display:block;transition:color .15s}
+.lesson-hook{display:block;margin-top:7px;color:#ddd3bf;font-size:1rem;line-height:1.4}
+.lesson-badge{display:none;font-family:var(--hand);font-weight:700;font-size:1.35rem;color:var(--gold);margin-top:6px;transform:rotate(-1.5deg)}
+.lesson.done .lesson-badge{display:inline-block}
+.chev{font-family:var(--hand);font-weight:700;font-size:2.2rem;color:var(--gold);transition:transform .2s;line-height:1}
+.lesson.open .chev{transform:rotate(45deg)}
+.lesson-body{display:none;border-top:1px dashed var(--line-dark);padding:24px 18px 28px}
+.lesson.open .lesson-body{display:block}
+@media(min-width:760px){.lesson-body{padding:28px 26px 32px}}
+.points{list-style:none;margin:0;padding:0;display:grid;gap:0}
+@media(min-width:860px){.points{grid-template-columns:repeat(3,1fr);gap:30px}}
+.points li{padding:16px 0;border-top:2px solid var(--line-dark)}
+.points li b{display:block;font-family:var(--hand);font-weight:700;font-size:1.5rem;color:var(--gold);margin-bottom:6px;transform:rotate(-.8deg)}
+.points li span{color:#ece3d0;font-size:1.02rem}
+.mission{margin-top:28px;background:var(--paper);color:var(--black);padding:26px 20px 22px;transform:rotate(-.5deg);box-shadow:8px 8px 0 rgba(0,0,0,.45)}
+@media(min-width:760px){.mission{padding:30px 28px 26px}}
+.mission .m-kicker{font-family:var(--hand);font-weight:700;font-size:1.7rem;color:var(--red)}
+.mission p{margin:6px 0 0;font-size:1.1rem;font-weight:600;line-height:1.5}
+.mission-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.mission .bring{margin-top:16px;font-family:var(--hand);font-weight:700;font-size:1.55rem;color:var(--ink-soft)}
+.btn-outline-dark{background:transparent;border:2px solid var(--black);color:var(--black);box-shadow:3px 3px 0 rgba(16,13,9,.35)}
+.btn-outline-dark:hover{background:var(--black);color:var(--gold)}
+.btn-outline-dark[aria-pressed="true"]{background:var(--black);color:var(--gold)}
+
+/* safety: rules stamped on the wall */
+.safety{background:var(--red);color:var(--paper)}
+.safety .kicker{color:var(--gold)}
+.safety .sec-head p{color:#f6e3d8}
+.promise-grid{display:grid;gap:22px}
+@media(min-width:860px){.promise-grid{grid-template-columns:1fr 1fr;gap:26px}}
+.promise{padding:28px 24px;border:3px dashed rgba(245,239,230,.65)}
+.promise:nth-child(odd){transform:rotate(-.7deg)}
+.promise:nth-child(even){transform:rotate(.6deg)}
+.promise h3{font-size:clamp(1.7rem,4.5vw,2.4rem)}
+.promise h3 span{color:var(--gold)}
+.promise p{margin:10px 0 0;color:#f8e9de;max-width:30em;font-size:1.04rem}
+
+/* pillars: the flyer, with tear-off tabs */
+.pillars{background:var(--paper);color:var(--black);padding-bottom:0}
+.pillars .kicker{color:var(--red)}
+.pillar-rows{border-top:3px solid var(--black)}
+.pillar{display:grid;gap:4px;padding:22px 0;border-bottom:2px dashed var(--line-light)}
+@media(min-width:860px){.pillar{grid-template-columns:96px 1fr 1.25fr;gap:28px;align-items:baseline;padding:26px 0}}
+.pillar .num{font-family:var(--hand);font-weight:700;font-size:2rem;color:var(--red);line-height:1;white-space:nowrap}
+.pillar h3{font-size:clamp(1.5rem,4.2vw,2.2rem)}
+.pillar p{margin:0;color:var(--ink-soft);max-width:36em}
+.tearoffs{display:flex;margin-top:44px;border-top:2px dashed var(--black);overflow:hidden}
+.tearoffs span{flex:1 1 0;min-width:0;height:118px;border-left:2px dashed var(--black);writing-mode:vertical-rl;font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;padding:10px 0;color:var(--ink-soft)}
+.tearoffs span:first-child{border-left:0}
+
+/* founder: plywood and a signature */
+.founder{border-top:1px solid var(--line-dark);
+  background:
+    repeating-linear-gradient(90deg,transparent 0 178px,rgba(0,0,0,.35) 178px 180px),
+    repeating-linear-gradient(0deg,transparent 0 9px,rgba(232,179,58,.045) 9px 10px),
+    linear-gradient(180deg,#241708,#171006)}
+.founder-grid{display:grid;gap:30px}
+@media(min-width:860px){.founder-grid{grid-template-columns:auto 1fr;gap:64px;align-items:center}}
+.founder-mark{font-family:var(--display);text-transform:uppercase;line-height:.9;font-size:clamp(3rem,10vw,5.2rem);transform:rotate(-1.2deg)}
+.founder-mark .ai{color:var(--gold)}
+.founder-mark small{display:block;font-family:var(--hand);font-weight:700;text-transform:none;font-size:1.6rem;color:var(--paper-dim);margin-top:12px}
+.founder .kicker{color:var(--gold)}
+.founder p{margin:0;font-size:clamp(1.12rem,2.6vw,1.35rem);line-height:1.6;color:#ece2cd;max-width:33em}
+.founder p + p{margin-top:16px}
+.founder p strong{color:var(--paper)}
+.signature{font-family:var(--hand);font-weight:700;font-size:2.6rem;color:var(--gold);transform:rotate(-2deg);display:inline-block;margin-top:20px}
+
+.final{background:var(--gold);color:var(--black)}
+.final .hand{font-size:1.8rem;color:var(--red);display:inline-block;transform:rotate(-1.6deg);margin-bottom:12px}
+.final h2{font-size:clamp(2.9rem,9vw,5.6rem)}
+.final p{font-size:1.16rem;font-weight:600;max-width:34em;margin:18px 0 28px}
+footer{background:var(--black);border-top:2px dashed var(--line-dark);padding:34px 0 44px}
+.foot{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:center;justify-content:space-between}
+.foot .domain{font-family:var(--display);text-transform:uppercase;font-size:1.3rem;transform:rotate(-.6deg)}
+.foot .domain span{color:var(--gold)}
+.foot p{margin:4px 0 0;color:var(--paper-dim);font-size:.92rem}
+.foot .hand{font-size:1.4rem;color:var(--paper)}
+.foot nav a{padding:10px 8px}
+@media(max-width:640px){.foot nav a{display:inline-flex}}
+.toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px) rotate(-1deg);background:var(--paper);color:var(--black);border:2px solid var(--black);box-shadow:6px 6px 0 var(--gold);padding:13px 20px;font-family:var(--hand);font-weight:700;font-size:1.4rem;z-index:80;opacity:0;transition:transform .25s,opacity .25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{transform:translate(-50%,0) rotate(-1deg);opacity:1}
+
+/* ===== THE SHIP: 3D, drawn in code (ship.js) =====
+   Shown only when the script in <head> turns it on, so nobody is ever trapped.
+   "Simple view" always gets you the plain page. */
+#ship{display:none}
+html.ship-on #ship{display:block!important}
+html.ship-on body{overflow:hidden}
+#ship{position:fixed;inset:0;z-index:900;background:#020208;color:#f5efe6;font-family:var(--body);-webkit-tap-highlight-color:transparent;overflow:hidden;touch-action:none}
+#ship button{font:inherit;-webkit-appearance:none;appearance:none;cursor:pointer}
+#ship-gl{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#ship-door{position:absolute;inset:0;z-index:4;pointer-events:none;display:flex}
+#ship-door i{flex:1;background:linear-gradient(90deg,#1c0f33,#2a1650);transition:transform .36s cubic-bezier(.7,0,.3,1)}
+#ship-door i:first-child{transform:translateX(-101%);border-right:2px solid #e8b33a}
+#ship-door i:last-child{transform:translateX(101%);border-left:2px solid #e8b33a;background:linear-gradient(270deg,#1c0f33,#2a1650)}
+#ship-door.shut i{transform:none}
+#ship-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(70% 60% at 50% 45%,#ffffff 0%,#f1fffc 45%,#c8fbf2 80%,#9ff5e8 100%);z-index:3}
+#ship-load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:4;background:#020208}
+#ship-load[hidden]{display:none}
+#ship-load .dot{width:14px;height:14px;border-radius:50%;background:#5eead4;box-shadow:0 0 24px 6px rgba(94,234,212,.6);animation:shipPulse 1.2s ease-in-out infinite}
+#ship-load p{margin:0;font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#9fb4c9}
+@keyframes shipPulse{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+.ship-top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;pointer-events:none}
+.ship-logo{font-family:var(--display);text-transform:uppercase;font-size:1.25rem;letter-spacing:.01em;color:#f6efdf;text-shadow:0 2px 10px rgba(0,0,0,.6);margin-right:auto}
+.ship-logo b{color:var(--gold);font-weight:400}
+.ship-top button{pointer-events:auto;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(246,239,223,.35);background:rgba(2,2,8,.55);color:#f6efdf;font-size:.86rem!important;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ship-top button:hover{border-color:#5eead4}
+#ship-skip{border-color:#5eead4!important;color:#5eead4!important}
+#play,#amari-talk{scroll-margin-top:96px}
+.new-bar{display:block;text-align:center;background:#e8b33a;color:#160b26;font-weight:800;text-decoration:none;padding:9px 14px;font-size:.95rem;letter-spacing:.01em}
+.new-bar:hover{background:#ffd06a}
+.to-ship{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:60;min-height:48px;padding:10px 18px;border-radius:999px;border:2px solid #e8b33a;background:#2c1556;color:#f6efdf;font:inherit;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
+.to-ship[hidden],html.ship-on .to-ship,html.no-webgl .to-ship,html.ship-failed .to-ship{display:none}
+#ship-new{white-space:nowrap}
+#ship-new[hidden]{display:none}
+@keyframes shipNew{50%{box-shadow:0 0 0 6px rgba(232,179,58,.25)}}
+@media(max-width:440px){.ship-logo{display:none}}
+#ship-hint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:5;margin:0;padding:8px 14px;border-radius:12px;background:rgba(2,2,8,.6);font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;color:#cfe;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#amari-say{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);z-index:5;max-width:560px;margin:0 auto;padding:14px 16px 14px;border-radius:18px;background:rgba(8,12,32,.86);border:2px solid #5eead4;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
+#amari-say .amari-who{display:block;font-family:var(--mono);font-weight:700;font-size:.7rem;letter-spacing:.16em;color:#5eead4;margin-bottom:4px}
+#amari-text{margin:0;font-size:1.08rem;line-height:1.45;min-height:1.45em;color:#fff}
+#amari-next{position:absolute;right:10px;bottom:-16px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--gold);color:#100d09;font-weight:800;font-size:.9rem!important}
+#ship-dock{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);scrollbar-width:none;justify-content:safe center}
+#ship-dock::-webkit-scrollbar{display:none}
+#ship-dock button{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(246,239,223,.25);background:rgba(8,12,32,.78);color:#f6efdf;font-weight:700;font-size:.9rem!important;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ship-dock button i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+#ship-dock button.on,#ship-dock button:hover{border-color:#5eead4;background:rgba(20,40,70,.9)}
+#ship.intro #ship-dock,#ship.intro #amari-say,#ship.intro #ship-hint{display:none!important}
+#ship-panel{position:absolute;inset:0;z-index:8;padding:0;overflow:hidden;background:#160b26;display:flex;flex-direction:column;transform:translateY(24px);opacity:0;transition:transform .3s ease,opacity .3s ease;touch-action:auto}
+#ship-panel.open{transform:none;opacity:1}
+#ship-panel[hidden]{display:none}
+@media(min-width:900px){#ship-panel{left:auto;width:min(640px,100%);border-left:2px solid #5eead4;box-shadow:-20px 0 60px rgba(0,0,0,.6);transform:translateX(30px)}#ship-panel.open{transform:none}}
+#ship-panel>header{position:static;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#070a1c;border-bottom:2px solid #5eead4}
+#ship-panel-title{margin:0;flex:1;font-family:var(--display);text-transform:uppercase;font-size:1.3rem;line-height:1.05;color:#f6efdf}
+#ship-panel-close{min-height:42px;padding:8px 14px;border-radius:999px;border:0;background:#5eead4;color:#07121a;font-weight:800;font-size:.9rem!important;white-space:nowrap}
+#ship-panel-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#ship-panel-body>section{padding:30px 0 48px}
+#ship-panel-body>.waitlist{margin:26px 16px 40px}
+#ship-panel-body .sec-head{margin-bottom:20px}
+html.ship-on .toast{z-index:1200}
+/* ===== Talk to Amari ===== */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.amari-talk{background:linear-gradient(180deg,#1e0d3a,#160b26);border-bottom:6px solid #e8b33a}
+.at-head{display:grid;gap:14px;margin-bottom:22px}
+@media(min-width:760px){.at-head{grid-template-columns:1fr 1.3fr;align-items:end}}
+.at-head p:not(.kicker){margin:0;color:#e9e2cf}
+.at-box{max-width:760px;border:2px solid #e8b33a;border-radius:20px;background:rgba(30,12,58,.75);padding:14px;display:flex;flex-direction:column;gap:10px}
+.at-lesson{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(232,179,58,.14);border:1.5px solid var(--gold);font-size:.95rem}
+.at-lesson[hidden]{display:none}
+.at-lesson button{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.at-log{display:flex;flex-direction:column;gap:10px;max-height:min(52vh,460px);min-height:150px;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}
+.at-msg{max-width:86%;padding:10px 14px;border-radius:16px;line-height:1.45}
+.at-msg p{margin:0;white-space:pre-wrap}
+.at-msg.amari{align-self:flex-start;background:#2c1556;border:1.5px solid rgba(232,179,58,.45);border-bottom-left-radius:4px}
+.at-msg.me{align-self:flex-end;background:var(--gold);color:#100d09;border-bottom-right-radius:4px;font-weight:600}
+.at-msg.note{border-style:dashed}
+.at-msg.typing p{letter-spacing:.2em;animation:atDots 1s infinite}
+@keyframes atDots{50%{opacity:.35}}
+.at-who{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:#5eead4;margin-bottom:2px}
+.at-chips{display:flex;flex-wrap:wrap;gap:8px}
+.at-chips[hidden]{display:none}
+.at-chips button{min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(246,239,223,.3);background:transparent;color:#f6efdf;font:inherit;font-size:.92rem;cursor:pointer}
+.at-chips button:hover{border-color:#5eead4;color:#5eead4}
+.at-form{display:flex;gap:8px;align-items:flex-end}
+.at-form textarea{flex:1;min-height:48px;max-height:120px;resize:none;padding:12px 14px;border-radius:14px;border:2px solid rgba(246,239,223,.3);background:#070a1c;color:#fff;font:inherit;font-size:1rem}
+.at-form textarea:focus{outline:none;border-color:#5eead4}
+.at-mic,.at-send{min-height:48px;border-radius:14px;border:0;font:inherit;font-weight:800;cursor:pointer}
+.at-mic{width:48px;background:#13204a;color:#fff;font-size:1.2rem;border:2px solid rgba(94,234,212,.5)}
+.at-mic.on{background:#ff6b5e;border-color:#ff6b5e;animation:atDots 1s infinite}
+.at-mic[hidden]{display:none}
+.at-send{padding:0 18px;background:#5eead4;color:#07121a}
+.at-send:disabled{opacity:.5}
+.at-foot{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;margin:0;font-size:.84rem;color:#b9b19c}
+.at-foot #at-left{color:var(--gold);font-weight:700}
+.practice-btn{min-height:44px;padding:8px 16px;margin:0 8px 8px 0;border-radius:999px;border:2px solid #5eead4;background:#07121a;color:#5eead4;font:inherit;font-weight:800;cursor:pointer}
+.practice-btn:hover{background:#5eead4;color:#07121a}
+/* inside the ship, the chat sits under Amari */
+#ship-chat{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:58%;display:flex;flex-direction:column;padding:0 10px calc(env(safe-area-inset-bottom,0px) + 10px);touch-action:auto}
+#ship-chat[hidden]{display:none}
+#ship-chat .at-top{display:flex;justify-content:space-between;align-items:center;padding:6px 2px}
+#ship-chat .at-top b{font-family:var(--display);text-transform:uppercase;font-size:1.1rem;color:#f6efdf;text-shadow:0 2px 8px #000}
+#ship-chat .at-top button{min-height:40px;padding:8px 14px;border-radius:999px;border:0;background:#5eead4;color:#07121a;font-weight:800;font-size:.88rem!important}
+#ship-chat .amari-talk{background:none;border:0;padding:0;overflow:visible}
+#ship-chat .amari-talk .wrap{width:100%}
+#ship-chat .at-head{display:none}
+#ship-chat .at-box{max-width:none;background:rgba(6,9,26,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#ship-chat .at-log{max-height:24vh;min-height:80px}
+#ship-chat .at-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#ship-chat .at-chips button{flex:0 0 auto}
+@media(min-width:900px){#ship-chat{left:auto;right:16px;bottom:16px;width:440px;max-height:78%}#ship-chat .at-log{max-height:48vh}}
+#ship.chatting #ship-dock,#ship.chatting #amari-say,#ship.chatting #ship-hint,#ship.chatting #ship-sub,#ship.intro #ship-sub{display:none!important}
+#ship-sub{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:4px 12px;scrollbar-width:none;justify-content:safe center}
+#ship-sub::-webkit-scrollbar{display:none}
+#ship-sub[hidden]{display:none}
+#ship-sub button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(232,179,58,.55);background:rgba(22,11,38,.82);color:#ffe0a3;font-weight:700;font-size:.8rem!important;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ship-sub button.on,#ship-sub button:hover{background:#e8b33a;color:#160b26}
+#ship-dock button.on{border-color:#e8b33a;background:rgba(60,30,90,.92)}
+#ship-panel-body>.pd-pet,#ship-panel-body>.pd-crew,#ship-panel-body>.pd-critter,#ship-panel-body>.pd-shop{margin:18px auto 40px;max-width:520px;width:calc(100% - 28px)}
+#ship-panel-body #play .pd-pet,#ship-panel-body #play .pd-crew{display:none}
+.pd-snack{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#cfc6e8}
+.pd-picks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+.pd-pick{display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;padding:6px 2px;border-radius:12px;border:2px solid;font-size:.7rem;color:#cfc6e8}
+.pd-pick.ok{border-color:#2fd27a}.pd-pick.no{border-color:#ff6b5e}.pd-pick b{font-size:1rem}.pd-pick.ok b{color:#2fd27a}.pd-pick.no b{color:#ff6b5e}
+.lesson-sys{display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#ff6b5e;margin-bottom:2px}
+.lesson.done .lesson-sys{color:#2fd27a}
+.pd-mystery{font-size:3.4rem;line-height:1;padding:22px 0;color:#b892ff;text-shadow:0 0 24px #b892ff}
+#ship-panel-body #play .pd-main{grid-template-columns:1fr}
+#ship-panel[data-key^="g-"] #play .at-head,#ship-panel[data-key^="g-"] #pd-card{display:none}
+/* Afrofuturist pattern: gold Adinkra-style shapes wired like a circuit board */
+.amari-talk,.play{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23e8b33a' stroke-opacity='.10' stroke-width='1.5'%3E%3Cpath d='M10 60h30v-30h40v30h30M60 10v20M60 90v20'/%3E%3Ccircle cx='60' cy='60' r='12'/%3E%3Ccircle cx='60' cy='60' r='5'/%3E%3Cpath d='M20 20l8 8-8 8-8-8zM100 100l8 8-8 8-8-8z'/%3E%3Ccircle cx='40' cy='30' r='2.5' fill='%23e8b33a' fill-opacity='.15'/%3E%3Ccircle cx='80' cy='60' r='2.5' fill='%23e8b33a' fill-opacity='.15'/%3E%3C/svg%3E"),var(--sec-bg,none)}
+.amari-talk{--sec-bg:linear-gradient(180deg,#1e0d3a,#160b26)}
+.play{--sec-bg:linear-gradient(180deg,#160b26,#1e0d3a 18%,#140826)}
+/* ===== Play deck (play.js) — colors live in these variables so the look can change later ===== */
+.play{--pd-bg:#1e0d3a;--pd-panel:rgba(36,16,70,.85);--pd-line:rgba(232,179,58,.4);--pd-ink:#f6efdf;--pd-soft:#b9b19c;--pd-teal:#5eead4;border-bottom:6px solid #b892ff;color:var(--pd-ink)}
+.play .at-head p:not(.kicker){color:#e9e2cf}
+.pd-card{max-width:980px;margin:0 0 18px;padding:16px;border:2px solid var(--pd-line);border-radius:20px;background:var(--pd-panel);display:grid;gap:10px}
+.pd-rank{display:flex;align-items:center;gap:12px}
+.pd-rank b{display:block;font-family:var(--display);text-transform:uppercase;font-size:1.35rem;letter-spacing:.02em}
+.pd-rank small{color:var(--pd-soft);font-family:var(--mono);font-size:.74rem}
+.pd-lvl{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--gold);color:#100d09;font-family:var(--display);font-size:1.5rem;transform:rotate(-4deg);box-shadow:0 0 0 3px rgba(232,179,58,.25)}
+.pd-bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.pd-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5eead4,#e8b33a);transition:width .6s}
+.pd-bar.small{height:9px;flex:1}
+.pd-badges{display:flex;flex-wrap:wrap;gap:6px}
+.pd-badge{font-size:.72rem;font-weight:800;padding:5px 9px;border-radius:99px;border:1.5px dashed rgba(246,239,223,.25);color:rgba(246,239,223,.4)}
+.pd-badge.on{border:1.5px solid var(--c);color:#100d09;background:var(--c)}
+.pd-note{margin:0;color:var(--pd-soft);font-size:.8rem}
+.pd-main{display:grid;gap:16px;max-width:980px}
+.pd-main[hidden]{display:none}
+@media(min-width:820px){.pd-main{grid-template-columns:320px 1fr;align-items:start}}
+.pd-k{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--pd-teal);margin:0 0 8px}
+.pd-pet{padding:16px;border:2px solid rgba(184,146,255,.5);border-radius:20px;background:var(--pd-panel);text-align:center}
+.pd-egg,.pd-pet-btn{background:none;border:0;padding:0;cursor:pointer;width:170px;max-width:60%;margin:0 auto;display:block}
+.pd-egg svg,.pd-pet-btn svg,.pd-pet-wrap>svg{width:100%;height:auto;display:block;margin:0 auto}
+.pd-pet-wrap>svg{width:150px}
+.pd-egg.wob{animation:pdWob .35s}
+@keyframes pdWob{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.pd-pet-wrap{position:relative;min-height:60px}
+.pd-pet-say{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:#f6efdf;color:#100d09;font-weight:700;font-size:.88rem;padding:7px 12px;border-radius:14px;max-width:240px;width:max-content;z-index:2}
+.pd-pet-say[hidden]{display:none}
+.pd-pet-wrap{margin-top:40px}
+.pd-petsvg .pd-body{transform-origin:0 40px;animation:pdBob 2.6s ease-in-out infinite}
+.pd-petsvg.happy .pd-body{animation:pdHop .5s ease-in-out 3}
+.pd-petsvg.sleepy .pd-body{animation:pdBob 5s ease-in-out infinite}
+.pd-glow{animation:pdGlow 1.6s ease-in-out infinite}
+.pd-zzz{fill:#b9b19c;font:700 14px var(--mono);animation:pdZ 2.4s infinite}
+@keyframes pdBob{50%{transform:translateY(3px) scaleY(.97)}}
+@keyframes pdHop{40%{transform:translateY(-14px) scaleY(1.05)}}
+@keyframes pdGlow{50%{opacity:.45}}
+@keyframes pdZ{50%{opacity:.3;transform:translateY(-4px)}}
+.pd-pet-name{font-family:var(--display);text-transform:uppercase;font-size:1.6rem;margin:6px 0}
+.pd-pet-help{color:var(--pd-soft);font-size:.86rem;margin:8px 0}
+.pd-pet-help b{color:var(--pd-ink)}
+.pd-pet-help .pd-row{display:flex;justify-content:center;margin-top:8px}
+.pd-meter-row{display:flex;align-items:center;gap:10px;font-size:.8rem;font-family:var(--mono);color:var(--pd-soft)}
+.pd-gear{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.pd-g{min-height:36px;padding:6px 11px;border-radius:99px;border:1.5px solid rgba(246,239,223,.3);background:transparent;color:var(--pd-ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.pd-g.on{background:#b892ff;border-color:#b892ff;color:#100d09}
+.pd-g:disabled{opacity:.45;cursor:default}
+.pd-label{display:block;font-weight:800;margin:8px 0 6px}
+.pd-input{width:100%;max-width:260px;min-height:46px;padding:10px 14px;border-radius:14px;border:2px solid rgba(246,239,223,.3);background:#070a1c;color:#fff;font:inherit;font-size:1rem;text-align:center}
+.pd-code{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.88rem}
+.pd-code-v{font-family:var(--mono);color:#e8b33a;letter-spacing:.06em}
+.pd-code-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pd-code-in[hidden]{display:none}
+.pd-code-in .pd-input{text-align:left;text-transform:uppercase;max-width:220px}
+.privacy-note{max-width:760px;margin:26px 0 0;padding:16px 18px;border-radius:16px;border:2px dashed currentColor;line-height:1.5}
+.privacy-note b{display:block;font-family:var(--display);text-transform:uppercase;font-size:1.2rem;margin-bottom:4px}
+.pd-names{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pd-colors{display:flex;gap:10px;justify-content:center;margin:12px 0}
+.pd-col{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.pd-col.on{border-color:#fff}
+.pd-games{display:grid;gap:12px}
+@media(min-width:560px){.pd-games{grid-template-columns:1fr 1fr}}
+.pd-game{position:relative;text-align:left;display:grid;gap:4px;padding:16px 16px 14px;border-radius:18px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,transparent),var(--pd-panel) 60%);color:var(--pd-ink);font:inherit;cursor:pointer;transition:transform .15s}
+.pd-game:hover,.pd-game:focus-visible{transform:translateY(-3px)}
+.pd-game b{font-family:var(--display);text-transform:uppercase;font-size:1.3rem;letter-spacing:.02em}
+.pd-game span{font-size:.92rem;color:#e9e2cf}
+.pd-game small{font-family:var(--mono);font-size:.7rem;color:var(--c);text-transform:uppercase;letter-spacing:.08em}
+.pd-game em{font-style:normal;font-weight:800;color:var(--c);margin-top:4px}
+.pd-gi{position:absolute;right:14px;top:10px;font-size:1.6rem;color:var(--c)}
+.pd-stage{max-width:760px;border:2px solid var(--c,#5eead4);border-radius:20px;background:var(--pd-panel);padding:14px}
+.pd-stage[hidden]{display:none}
+.pd-stage-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.pd-stage-top b{font-family:var(--display);text-transform:uppercase;font-size:1.2rem;color:var(--c)}
+.pd-back{min-height:40px;padding:8px 14px;border-radius:99px;border:1.5px solid rgba(246,239,223,.3);background:transparent;color:var(--pd-ink);font:inherit;font-weight:700;cursor:pointer}
+.pd-play{display:grid;gap:12px}
+.pd-msg,.pd-pot,.pd-out{background:#070a1c;border:1.5px solid rgba(246,239,223,.2);border-radius:16px;padding:12px 14px}
+.pd-msg b{display:block;margin:2px 0 4px}
+.pd-msg p,.pd-pot p,.pd-out p{margin:0;line-height:1.45}
+.pd-msg-k{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--pd-soft)}
+.pd-q{font-family:var(--display);text-transform:uppercase;font-size:1.5rem;margin:4px 0 0}
+.pd-row{display:flex;flex-wrap:wrap;gap:8px}
+.pd-btn{min-height:46px;padding:10px 18px;border-radius:14px;border:0;background:var(--c,#5eead4);color:#07121a;font:inherit;font-weight:800;cursor:pointer}
+.pd-btn.big{flex:1;min-height:56px;font-size:1.1rem}
+.pd-btn.small{min-height:38px;padding:6px 14px;font-size:.88rem}
+.pd-btn.red{background:#ff6b5e}
+.pd-btn.teal{background:#5eead4}
+.pd-btn.ghost{background:transparent;color:var(--pd-ink);border:2px solid rgba(246,239,223,.35)}
+.pd-btn:disabled{opacity:.4;cursor:default}
+.pd-btn.good,.pd-fact.lie.good{outline:4px solid #5eead4}
+.pd-btn.bad{outline:4px solid #ff6b5e}
+.pd-why{margin:0;padding:12px 14px;border-radius:14px;background:rgba(94,234,212,.1);border-left:4px solid var(--c,#5eead4);line-height:1.45}
+.pd-why[hidden]{display:none}
+.pd-done{text-align:center;display:grid;gap:10px;justify-items:center;padding:10px 0}
+.pd-crew{grid-column:1/-1;padding:16px;border:2px solid rgba(184,146,255,.5);border-radius:20px;background:var(--pd-panel)}
+.pd-crew-h{font-family:var(--display);text-transform:uppercase;font-size:1.5rem;margin:0 0 4px}
+.pd-crew-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.pd-crew-list li{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:2px 10px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.25)}
+.pd-crew-list li.me{outline:2px solid #e8b33a}
+.pd-crew-list i{width:16px;height:16px;border-radius:50%;grid-row:span 2}
+.pd-crew-list span{grid-column:2;font-size:.8rem;color:var(--pd-soft)}
+.pd-crew-list em{grid-row:1/3;grid-column:3;font-style:normal;font-size:1.5rem}
+.pd-emotes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pd-emotes .pd-g{font-size:1.2rem;min-width:44px}
+.pd-beat{max-width:980px;margin:0 0 14px;padding:12px 14px;border-radius:16px;border:2px solid var(--c);background:rgba(232,179,58,.1);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pd-beat-res{font-weight:800;color:#e8b33a}
+.pd-done h3{font-family:var(--display);text-transform:uppercase;font-size:2.2rem;margin:0;color:var(--c)}
+.pd-done p{margin:0;max-width:440px}
+.pd-meter{display:flex;gap:6px}
+.pd-meter i{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.12)}
+.pd-meter i.on{background:#e8b33a;box-shadow:0 0 10px rgba(232,179,58,.6)}
+.pd-chef{display:grid;gap:10px}
+.pd-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pd-chip{min-height:40px;padding:8px 12px;border-radius:99px;border:1.5px solid rgba(246,239,223,.35);background:transparent;color:var(--pd-ink);font:inherit;font-size:.88rem;cursor:pointer;text-align:left}
+.pd-chip.on{background:#e8b33a;border-color:#e8b33a;color:#100d09;font-weight:700}
+.pd-chip.bad{border-color:#ff6b5e;color:#ff6b5e;text-decoration:line-through}
+.pd-check{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:#ff6b5e}
+.pd-check li.ok{color:#5eead4}
+.pd-robot{display:flex;align-items:center;gap:12px}
+.pd-bot{flex:0 0 52px;height:46px;border-radius:12px;background:#9aa6c9;position:relative;display:flex;gap:10px;align-items:center;justify-content:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2)}
+.pd-bot::before{content:"";position:absolute;top:-12px;left:50%;width:3px;height:10px;background:#9aa6c9}
+.pd-bot i{width:10px;height:10px;border-radius:50%;background:#5eead4;box-shadow:0 0 8px #5eead4;animation:pdGlow 1.2s infinite}
+.pd-robot.amari .pd-bot-say{margin:0}
+.pd-bot-say{margin:0;padding:10px 14px;border-radius:14px;background:#13204a;border:1.5px solid rgba(94,234,212,.4);flex:1}
+.pd-thing{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;border-radius:16px;background:#070a1c}
+.pd-thing span{font-size:3.4rem;line-height:1}
+.pd-thing b{font-family:var(--display);text-transform:uppercase;font-size:1.3rem}
+.pd-mem{margin:0;font-family:var(--mono);font-size:.8rem;color:var(--pd-soft)}
+.pd-tests{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pd-tests li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:2px 10px;padding:8px 10px;border-radius:12px;background:#070a1c;border-left:4px solid #5eead4}
+.pd-tests li.no{border-left-color:#ff6b5e}
+.pd-tests li span{font-size:1.7rem;grid-row:span 2}
+.pd-tests li em{font-style:normal;font-weight:800}
+.pd-tests li small{grid-column:2/4;font-size:.75rem;color:var(--pd-soft)}
+.pd-tests li.no small{color:#ff6b5e}
+.pd-facts{display:grid;gap:8px}
+.pd-fact{text-align:left;min-height:52px;padding:12px 14px;border-radius:14px;border:2px solid rgba(184,146,255,.5);background:#070a1c;color:var(--pd-ink);font:inherit;font-size:1rem;cursor:pointer}
+.pd-fact.lie{border-color:#ff6b5e;background:rgba(255,107,94,.15)}
+.pd-fact.true{border-color:rgba(94,234,212,.5);opacity:.75}
+.pd-toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:1400;display:grid;gap:6px;pointer-events:none}
+.pd-toast-i{padding:10px 16px;border-radius:14px;background:#100d09;color:#f6efdf;border:2px solid var(--c);font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:pdIn .3s;transition:opacity .5s,transform .5s}
+.pd-toast-i.out{opacity:0;transform:translateY(-10px)}
+@keyframes pdIn{from{opacity:0;transform:translateY(-10px)}}
+.pd-float{position:fixed;left:50%;top:45%;z-index:1400;transform:translateX(-50%);font-family:var(--display);font-size:2rem;color:#e8b33a;text-shadow:0 2px 10px #000;pointer-events:none;animation:pdFloat 1.3s forwards}
+@keyframes pdFloat{to{opacity:0;transform:translate(-50%,-60px)}}
+#ship-panel-body>.play{padding:22px 0 40px;border:0}
+/* chat: Amari's face, talking bounce, mute */
+.at-face{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:6px}
+.at-face svg{width:100%;height:100%}
+.at-msg.talking .at-face{animation:atTalk .26s infinite alternate}
+.at-msg.talking .af-mouth{animation:atMouth .16s infinite alternate}
+.at-msg.hype .at-face{animation:pdHop .5s 2}
+.af-eyes{animation:atBlink 4s infinite;transform-origin:20px 20px}
+@keyframes atTalk{to{transform:translateY(-2px) rotate(-4deg)}}
+@keyframes atMouth{to{transform:scaleY(.4);transform-origin:20px 29px}}
+@keyframes atBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.at-msg.amari{cursor:default}
+.at-mute{background:none;border:0;color:var(--pd-soft,#b9b19c);font:inherit;font-size:.84rem;cursor:pointer;padding:4px 0}
+@media (prefers-reduced-motion:reduce){.pd-petsvg .pd-body,.pd-glow,.pd-zzz,.af-eyes,.at-msg.talking .at-face,.pd-float{animation:none!important}}
+/* holo game */
+.holo-game{padding:24px 18px 48px;max-width:560px;margin:0 auto}
+.hg-k{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#5eead4;margin:0 0 8px}
+.hg-q{font-family:var(--display);text-transform:uppercase;font-size:1.7rem;line-height:1.05;margin:0 0 16px;color:#f6efdf}
+.hg-opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;margin:0 0 12px;padding:16px;border-radius:16px;border:2px solid rgba(246,239,223,.25);background:#0d1330;color:#f6efdf;font-size:1.04rem!important;line-height:1.4}
+.hg-opt:hover{border-color:#5eead4}
+.hg-opt .hg-l{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#5eead4;color:#07121a;font-weight:800}
+.hg-opt.good{border-color:#5eead4;background:#0d3330}.hg-opt.bad{opacity:.55}
+.hg-why{margin:6px 0 14px;font-size:1.02rem;line-height:1.5;color:#e9e2cf}
+.hg-why b{color:var(--gold)}
+.hg-score{font-family:var(--display);font-size:4rem;line-height:1;margin:0 0 10px;color:var(--gold)}
+.hg-row{display:flex;gap:10px;flex-wrap:wrap}
+.hg-btn{min-height:46px;padding:10px 18px;border-radius:999px;border:0;background:var(--gold);color:#100d09;font-weight:800;font-size:1rem!important}
+.hg-btn.ghost{background:none;border:2px solid #5eead4;color:#5eead4}
+/* boarding button on the simple page */
+.board-btn{display:inline-flex;align-items:center;gap:10px;margin:22px auto 0;min-height:52px;padding:12px 22px;border-radius:999px;border:2px solid #5eead4;background:#07121a;color:#5eead4;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 0 30px rgba(94,234,212,.25)}
+.board-btn:hover{background:#5eead4;color:#07121a}
+.board-row{text-align:center}
+html.no-webgl .board-btn,html.ship-failed .board-btn{display:none}
+/* the full ship */
+.full{background:linear-gradient(180deg,#0a0d22,#100d09);border-top:2px dashed #3a332a}
+.full-card{max-width:760px;border:2px solid var(--gold);border-radius:20px;padding:26px;background:rgba(232,179,58,.06)}
+.full-card h2{margin:6px 0 12px}
+.full-card p{margin:0 0 12px;color:#ece2cd}
+.full-card .full-price{font-family:var(--display);font-size:2.4rem;color:var(--gold);margin:4px 0 14px;line-height:1}
+.full-card .full-price small{font-family:var(--body);font-size:1rem;color:#cfc4ab}
+.full-card .fine{font-size:.92rem;color:#cfc4ab}
+
+/* Amari's life: meters on screen, missions with goals, the shop (life.js) */
+.pa-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.pa-stage{font-family:Anton,Impact,sans-serif;font-size:1.25rem;letter-spacing:.02em;color:#ffd76a;text-transform:uppercase}
+.pa-help{margin:6px 0 8px;font-weight:700;color:#f6efdf;font-size:1rem}
+.pa-meters{display:grid;gap:4px;margin:0 0 10px}
+.pa-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;position:sticky;bottom:6px;z-index:2;padding:6px;border-radius:18px;background:rgba(12,6,24,.92);border:1.5px solid rgba(232,179,58,.45)}
+.pa-btn{position:relative;display:grid;justify-items:center;gap:2px;padding:9px 2px 7px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f6efdf;cursor:pointer;font:800 .74rem/1.1 system-ui,sans-serif}
+.pa-btn i{font-style:normal;font-size:1.65rem;line-height:1}
+.pa-btn.on{border-color:#5eead4;background:rgba(94,234,212,.14)}
+.pa-btn.need{border-color:#ff6b5e;background:rgba(255,107,94,.16);animation:paNeed 1.3s ease-in-out infinite}
+@keyframes paNeed{50%{transform:scale(1.07);box-shadow:0 0 0 5px rgba(255,107,94,.18)}}
+.pa-btn[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#ff6b5e;color:#160b26;font-size:.7rem;line-height:18px;font-weight:900}
+.pa-tray:empty{display:none}
+.pa-tray{margin:10px 0 4px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid rgba(94,234,212,.35);text-align:center}
+.pa-tt{margin:0 0 8px;font-weight:800;color:#5eead4}
+.pa-q{margin:0 0 10px;font-size:1.02rem;color:#f6efdf}
+.pa-tf{display:flex;gap:8px;justify-content:center}
+.pa-foods,.pa-games{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pa-games{grid-template-columns:repeat(3,1fr)}
+.pa-food,.pa-game{display:grid;justify-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#f6efdf;cursor:pointer;font:700 .72rem/1.15 system-ui,sans-serif}
+.pa-food i{font-style:normal;font-size:2rem}.pa-game i{font-style:normal;font-size:1.4rem;color:var(--c)}
+.pa-game{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.pa-gtop{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px;text-align:left}
+.pa-fly{position:absolute;left:50%;top:62%;font-size:2.2rem;pointer-events:none;animation:paFly .85s ease-in forwards}
+@keyframes paFly{to{transform:translate(-50%,-150px) scale(.4);opacity:0}}
+.pd-pet{position:relative}
+.pd-pet.pa-night .pd-pet-wrap{filter:brightness(.45) saturate(.6);transition:filter .6s}
+.pd-pet.pa-night .pa-help::after{content:" 💤 Shh… napping";color:#b892ff}
+.pa-stage em{font-style:normal;color:#5eead4;margin-left:4px}
+.pa-hatch{display:block;width:100%;margin:6px 0 2px;padding:9px 10px;border-radius:12px;border:1.5px dashed #ffd76a;background:rgba(255,215,106,.08);color:#f6efdf;font:600 .85rem/1.3 system-ui,sans-serif;cursor:pointer}
+.pa-hatch b{color:#ffd76a}
+.pa-trait{margin:2px 0 0;color:#b892ff;font-size:.85rem;font-weight:700}
+.pa-note{margin:8px 0 0;color:#c8bfdc;font-size:.82rem}
+.pa-food{position:relative}.pa-food em{position:absolute;top:4px;right:6px;font-style:normal;font-weight:900;color:#ffd76a;font-size:.72rem}
+.pa-btn[data-n="new"]::after{content:"NEW";padding:0 5px;width:auto;background:#5eead4}
+.er-list{display:grid;gap:8px;text-align:left}
+.er-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
+.er-row i{font-style:normal;font-size:1.8rem}.er-row span{display:grid}.er-row small{color:#b892ff;font-size:.74rem}
+.er-row.rare{border-color:#ffd76a;background:rgba(255,215,106,.1)}
+.er-row.given{opacity:.55}
+.sh-item{position:relative}.sh-new{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:.62rem;font-weight:900;background:#5eead4;color:#160b26;border-radius:8px;padding:1px 5px}
+#ship-dock.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;justify-content:stretch;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(transparent,rgba(6,3,14,.92) 35%)}
+#ship-dock.tabs button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:6px 4px;border-radius:16px;font-weight:800;font-size:.8rem}
+#ship-dock.tabs button em{font-style:normal;font-size:1.3rem;line-height:1}
+#ship-sub.home-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);padding:0 10px;overflow:visible}
+#ship-sub.home-bar.off,#ship-sub.home-bar[hidden]{display:none}
+#ship-sub.home-bar button{position:relative;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:14px;border:1.5px solid rgba(232,179,58,.45);background:rgba(16,8,30,.88);color:#f6efdf;font:800 .68rem/1.1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ship-sub.home-bar button em{font-style:normal;font-size:1.45rem;line-height:1.05}
+#ship-sub.home-bar button.need{border-color:#ff6b5e;background:rgba(80,20,30,.9);animation:paNeed 1.3s ease-in-out infinite}
+#ship-sub.home-bar button[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-3px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ff6b5e;color:#160b26;font-size:.66rem;line-height:17px;font-weight:900}
+#ship-sub.home-bar button[data-n="new"]::after{content:"NEW";background:#5eead4}
+#ship.inside #amari-say{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
+#otai-drop{display:none}
+html.ship-on #otai-drop{display:block;position:fixed;right:10px;top:126px;z-index:959;padding:8px 12px;border-radius:999px;border:1.5px solid #ffd76a;background:rgba(40,24,8,.88);color:#ffd76a;font:700 .8rem/1 system-ui,sans-serif;cursor:pointer;animation:shipNew 1.6s ease-in-out infinite}
+html.ship-on #otai-drop[hidden]{display:none}
+html.ship-nap #ship-gl{filter:brightness(.4) saturate(.6);transition:filter .8s}
+.more-card{gap:6px!important;text-align:left!important}
+.more-card h3{text-align:center;margin-bottom:4px!important}
+.more-it{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f6efdf;font:700 .95rem system-ui,sans-serif;cursor:pointer;text-align:left}
+.more-it em{font-style:normal;font-size:1.2rem}
+#ms-replay{margin:0 0 14px}.rp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rp-stage{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid rgba(94,234,212,.35)}
+.er-crit svg{width:44px;height:44px}
+#pd-critter,#ship-panel-body .pd-critter{display:none!important}
+#ship-trip{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 166px);z-index:6;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:min(360px,calc(100% - 24px));padding:9px 12px;border-radius:16px;background:rgba(10,6,24,.86);border:1.5px solid #5eead4;color:#f6efdf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#ship-trip[hidden]{display:none}#ship-trip b{font-size:.95rem}#ship-trip span{grid-column:1;font-size:.78rem;color:#c8bfdc}
+#ship-trip button{grid-column:2;grid-row:1/3;padding:9px 12px;border-radius:12px;border:0;background:#5eead4;color:#160b26;font:800 .8rem system-ui,sans-serif;cursor:pointer}
+#ship.chatting #ship-trip{display:none}
+#ship-dock.tabs{grid-template-columns:repeat(4,1fr)!important}
+#ship-dock.tabs button.pulse{border-color:#5eead4;animation:paNeed 1.3s ease-in-out infinite}
+.rf-card{border-color:var(--c)!important;max-height:86vh;overflow:auto;text-align:left!important}
+.rf-who{display:flex;align-items:center;gap:10px}.rf-who i{font-style:normal;font-size:2.2rem}.rf-who span{display:grid}.rf-who b{font-size:1.15rem;color:#ffd76a}.rf-who small{color:#c8bfdc}
+.rf-body{display:grid;gap:10px}
+.rf-say{margin:0;color:#f6efdf!important;font-size:.95rem!important}.rf-say b{color:var(--c)}
+.rf-amari{padding:8px 10px;border-radius:12px;background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.35)}.rf-amari b{color:#5eead4}
+.rf-ai{padding:10px 12px;border-radius:12px;background:#0b0618;border:1.5px dashed rgba(255,255,255,.25);font-family:ui-monospace,Menlo,monospace}
+.rf-ai.good{border:1.5px solid #7ee08a;background:rgba(126,224,138,.08)}
+.rf-ai small,.rf-prompt small{display:block;font-family:system-ui,sans-serif;color:#b892ff;font-size:.72rem;margin-bottom:4px}.rf-ai p,.rf-prompt p{margin:0!important;color:#f6efdf!important;font-size:.9rem!important}
+.rf-prompt{padding:10px 12px;border-radius:12px;background:rgba(255,215,106,.08);border:1.5px solid rgba(255,215,106,.4)}
+.rf-prompt em{color:#8a7aa8}
+.rf-tt{margin:4px 0 0!important;font-weight:800;color:#ffd76a!important;font-size:.88rem!important}
+.rf-chips,.rf-ab{display:flex;flex-wrap:wrap;gap:6px}.rf-ab{display:grid}
+.rf-chip{padding:9px 12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#f6efdf;font:600 .85rem/1.3 system-ui,sans-serif;cursor:pointer;text-align:left}
+.rf-chip.on{border-color:#7ee08a;background:rgba(126,224,138,.14)}
+.sh-item.lockd{opacity:.6;border-style:dashed}
+.otai-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.otai-modal .gf-card{position:relative;width:min(380px,100%);padding:22px 18px 18px;border-radius:20px;border:2px solid #e8b33a;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
+.otai-modal .gf-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#b892ff;font-size:1.1rem;cursor:pointer;padding:6px;width:auto}
+.otai-modal .gf-ico{font-size:2.4rem;line-height:1}
+.otai-modal h3{margin:0;font-size:1.35rem;color:#ffd76a}
+.otai-modal p{margin:0;color:#d8cdea;font-size:.92rem}
+.kd-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kd-pick{display:grid;gap:4px;justify-items:center;padding:10px 6px;border-radius:16px;border:2px solid rgba(94,234,212,.5);background:rgba(255,255,255,.04);color:#f6efdf;cursor:pointer;font:800 1rem system-ui,sans-serif}
+.kd-pick:active,.kd-pick:hover{border-color:#5eead4;background:rgba(94,234,212,.12)}
+.kd-pick svg{width:110px;height:130px}
+.ev-card{border-color:#7ee08a!important}
+.ev-burst{position:absolute;inset:-40%;background:conic-gradient(from 0deg,rgba(255,215,106,.18),transparent 20%,rgba(126,224,138,.18) 40%,transparent 60%,rgba(184,146,255,.18) 80%,transparent);animation:evSpin 6s linear infinite;pointer-events:none}
+@keyframes evSpin{to{transform:rotate(1turn)}}
+.ev-pets{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.ev-old svg{width:80px;height:100px;opacity:.6}.ev-new svg{width:130px;height:160px;animation:evPop .9s cubic-bezier(.2,1.6,.4,1) both}
+.ev-arrow{font-size:2rem;color:#7ee08a;font-weight:900;margin-bottom:40px}
+@keyframes evPop{0%{transform:scale(.2);filter:brightness(4)}60%{filter:brightness(1.6)}100%{transform:scale(1);filter:none}}
+.pd-grow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:.85rem;color:#c8f5cf;margin:4px 0}
+.pd-grow small{color:#9fd8a8;font-size:.75rem}
+.pd-grow-done{color:#ffd76a;font-weight:700;margin:4px 0}
+.pd-kind{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem;color:#c8bfdc}
+.pd-kind [aria-pressed="true"]{border-color:#5eead4!important;color:#5eead4!important}
+#otai-hud .hd .hstage{color:#7ee08a!important}
+#otai-giftbtn{display:none}
+html.ship-on #otai-giftbtn{display:block;position:fixed;left:214px;top:84px;z-index:959;padding:7px 12px;border-radius:999px;border:1.5px solid #5eead4;background:rgba(16,8,30,.85);color:#5eead4;font:800 .8rem/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.ship-on #otai-giftbtn[hidden]{display:none}
+#otai-gift{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:18px;background:rgba(6,3,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#otai-gift .gf-card{position:relative;width:min(360px,100%);padding:22px 20px 18px;border-radius:20px;border:2px solid #5eead4;background:#140a26;color:#f6efdf;text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#otai-gift .gf-ico{font-size:2.4rem;line-height:1}
+#otai-gift h3{margin:0;font-size:1.35rem;color:#ffd76a}
+#otai-gift p{margin:0;color:#d8cdea;font-size:.92rem}
+#otai-gift .pd-input{width:100%;max-width:none;box-sizing:border-box;text-align:center;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase}
+#otai-gift .gf-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#b892ff;font-size:1.1rem;cursor:pointer;padding:6px}
+.board-row .gift-link{margin-left:10px;background:none;border:1.5px solid #5eead4;color:#5eead4;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer}
+#otai-hud{display:none}
+html.ship-on #otai-hud{display:flex;position:fixed;left:10px;top:64px;z-index:960;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:16px;border:1.5px solid rgba(232,179,58,.55);background:rgba(16,8,30,.82);color:#f6efdf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;font:inherit;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+html.ship-on #otai-hud[hidden]{display:none}
+#otai-hud .hf{width:40px;height:44px;display:block}#otai-hud .hf svg{width:100%;height:100%}
+#otai-hud .hm{display:grid;gap:3px;width:96px}
+#otai-hud .hr{display:flex;align-items:center;gap:4px;font-size:.72rem}#otai-hud .hr em{font-style:normal;width:16px;text-align:center}#otai-hud .hr b{font-size:.66rem;color:#b892ff}
+#otai-hud .hb{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#otai-hud .hb i{display:block;height:100%;border-radius:9px;transition:width .6s}
+#otai-hud .hd{display:grid;font-weight:800;color:#ffd76a;font-size:.86rem;line-height:1.2}#otai-hud .hd small{color:#ff9a8a;font-size:.7rem}
+#otai-hud.mood-messy,#otai-hud.mood-bored,#otai-hud.mood-sleepy{border-color:#ff6b5e;animation:hudPing 1.6s infinite}
+@keyframes hudPing{50%{box-shadow:0 0 0 4px rgba(255,107,94,.35)}}
+.otai-tip{position:fixed;left:10px;top:142px;z-index:961;max-width:300px;padding:12px 14px;border-radius:16px;background:#f6efdf;color:#160b26;font-size:.9rem;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:pdIn .3s}
+.otai-tip::before{content:'';position:absolute;left:26px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#f6efdf}
+.otai-tip button{display:block;margin-top:8px;padding:6px 14px;border-radius:99px;border:0;background:#160b26;color:#ffd76a;font-weight:800;cursor:pointer}
+.pd-meter-row small{font-size:.7rem;color:#b892ff;min-width:34px}
+.pd-pet-name small{font-size:.8rem;color:#b892ff;font-weight:700}
+.pd-mess{margin:6px 0 0;color:#ff9a8a;font-weight:700;font-size:.86rem}
+.pd-dustrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:14px 0 4px;padding:10px;border-radius:14px;background:rgba(232,179,58,.1)}
+.pd-dust{font-weight:900;color:#ffd76a}.pd-dust.big{font-size:1.6rem}
+.pd-float-dust{color:#ffd76a;top:38%}
+.done-btn{display:none!important}
+.ms-tier{margin:0 0 6px;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#b892ff}
+.ms-goal,.pd-goal{margin:0 0 14px}
+.ms-goal{padding:14px;border-radius:16px;border:2px solid #5eead4;background:rgba(94,234,212,.08);color:inherit}
+.ms-goal-in{display:grid;gap:6px;font-size:.95rem}.ms-goal-in small{opacity:.8}.ms-goal-in.done b{color:#2fd27a}
+.pd-goal .ms-goal-in{padding:10px 12px;border-radius:12px;border:1.5px solid rgba(94,234,212,.6);background:rgba(94,234,212,.08)}
+.ms-goal .pd-btn{margin-top:10px}
+.ms-stage{margin:0 0 16px;padding:12px;border-radius:16px;background:#160b26;color:#f6efdf}
+.sh-top{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left}.sh-pre{width:110px;flex:0 0 110px}.sh-pre svg{width:100%;height:auto}
+.sh-tabs{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.sh-msg{margin:6px 0;font-weight:800;color:#ffd76a}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.sh-item{position:relative;display:grid;justify-items:center;gap:3px;padding:10px 6px;border-radius:14px;border:1.5px solid rgba(246,239,223,.22);background:rgba(255,255,255,.04);color:var(--pd-ink);font:inherit;cursor:pointer}
+.sh-item b{font-size:.82rem}.sh-item small{font-size:.72rem;color:#ffd76a}.sh-item.own small{color:#cfc6e8}.sh-item.on{border-color:#5eead4;background:rgba(94,234,212,.12)}.sh-item.on small{color:#5eead4}
+.sh-item em{position:absolute;top:4px;right:6px;font-style:normal;font-size:.6rem;color:#b892ff}
+.sh-sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.4)}.sh-ic{font-style:normal;font-size:1.4rem;line-height:34px;height:34px}
+
+.fu-box{margin:12px 0;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(232,179,58,.45);text-align:left}
+.fu-box summary{cursor:pointer;font-weight:800}
+.fu-box .pd-input{display:block;width:100%;max-width:none;text-align:left;margin:8px 0;box-sizing:border-box}
+.fu-box textarea.pd-input{resize:vertical;min-height:90px;font:inherit}
+.fu-box input.pd-input{background:#070a1c!important;color:#fff!important;border:2px solid rgba(246,239,223,.3)!important}
+.fu-on{font-weight:800;color:#2fd27a}.fu-off{opacity:.85}
+
+.vs-room{position:relative;border-radius:18px;padding:14px 10px 6px;margin:8px 0;border:2px solid rgba(232,179,58,.45)}
+.vs-room svg{width:150px;display:block;margin:0 auto}
+.vs-stick{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;font-size:1.3rem;pointer-events:none}
+.vs-gifts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:180px;overflow:auto}
+.pd-crew-list .pd-visit{grid-column:3;grid-row:2;min-height:32px;font-size:.75rem;justify-self:end}
+
+.builder{background:#160b26;color:#f6efdf;padding:64px 0}
+.bd{margin:0 0 12px;border-radius:18px;border:2px solid rgba(255,210,63,.5);background:rgba(255,255,255,.03);overflow:hidden}
+.bd.done{border-color:#2fd27a}
+.bd summary{display:flex;gap:12px;align-items:center;padding:14px 16px;cursor:pointer;list-style:none}
+.bd summary::-webkit-details-marker{display:none}
+.bd summary b{display:block;font-size:1.1rem}.bd summary small{opacity:.75}
+.bd-n{flex:0 0 42px;height:42px;border-radius:12px;background:#ffd23f;color:#160b26;font-weight:900;display:grid;place-items:center}
+.bd-why{margin:0 16px 8px;opacity:.85}
+.bd-steps{margin:0;padding:0 16px 8px 36px}
+.bd-steps li{margin:0 0 12px}.bd-steps li.on b{text-decoration:line-through;opacity:.7}
+.bd-steps label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.bd-steps input{margin-top:4px;width:18px;height:18px;flex:0 0 18px}
+.bd-steps em{font-style:normal;font-size:.7rem;padding:2px 8px;border-radius:99px;background:#ff6b5e;color:#160b26;font-weight:800;white-space:nowrap}
+.bd-steps p{margin:4px 0 0 26px;opacity:.85;font-size:.92rem}.bd-steps a{color:#5eead4}
+.bd-prompt{margin:6px 0 0 26px;padding:10px;border-radius:12px;background:#070a1c;display:grid;gap:8px}.bd-prompt code{white-space:pre-wrap;font-size:.82rem;color:#ffe0a3}
+.bd .pd-btn{margin:0 16px 16px}.bd-done{margin:0 16px 16px;color:#2fd27a;font-weight:800}
+#ship-panel-body .builder{padding:24px 0}
+</style>
+<script>
+/* Decide before first paint whether the 3D ship takes over the screen.
+   ?simple=1, no WebGL, or the visitor picked Simple view before: the plain page shows. */
+(function(){var H=document.documentElement;try{
+  var q=location.search,gl=null;
+  try{var c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');
+    if(gl&&gl.getExtension('WEBGL_lose_context'))gl.getExtension('WEBGL_lose_context').loseContext();}catch(e){}
+  if(!gl){H.classList.add('no-webgl');return;}
+  if(/[?&]simple=1\b/.test(q))return;
+  var pref=null;try{pref=localStorage.getItem('otai-view');}catch(e){}
+  if(pref==='simple'&&!/[?&](ship|ride|app)=1\b/.test(q))return;
+  H.classList.add('ship-on');
+  setTimeout(function(){if(!window.OTAI_SHIP){H.classList.remove('ship-on');H.classList.add('ship-failed');}},7000);
+}catch(e){H.classList.remove('ship-on');}})();
+</script>
+</head>
+<body>
+
+<div id="ship" hidden>
+  <canvas id="ship-gl" aria-hidden="true"></canvas>
+  <div id="ship-flash" aria-hidden="true"></div>
+  <div id="ship-door" aria-hidden="true"><i></i><i></i></div>
+  <div id="ship-load"><span class="dot"></span><p>Ship incoming…</p></div>
+  <div class="ship-top">
+    <span class="ship-logo">Our Turn <b>AI.</b></span>
+    <button id="ship-new" type="button" hidden>☰ More</button>
+    <button id="ship-skip" type="button" hidden>Skip ›</button>
+    <button id="ship-sound" type="button" aria-label="Sound on. Tap to change.">🔊</button>
+    <button id="ship-simple" type="button">Simple view</button>
+  </div>
+  <p id="ship-hint" hidden>Drag to look · tap what glows · switch rooms at the bottom</p>
+  <div id="amari-say" hidden aria-live="polite"><span class="amari-who">AMARI</span><p id="amari-text"></p><button id="amari-next" type="button" hidden>Next ›</button></div>
+  <nav id="ship-dock" hidden aria-label="Ship stations"></nav>
+  <div id="ship-chat" hidden><div class="at-top"><b>Talking with Amari</b><button type="button" id="ship-chat-close">‹ Back to the ship</button></div><div id="ship-chat-slot"></div></div>
+  <section id="ship-panel" hidden role="dialog" aria-modal="true" aria-labelledby="ship-panel-title">
+    <header><h2 id="ship-panel-title"></h2><button id="ship-panel-close" type="button">‹ Back to the ship</button></header>
+    <div id="ship-panel-body"></div>
+  </section>
+</div>
+
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="Our Turn AI — home">Our Turn <span class="ai">AI.</span><small>Richmond, Virginia</small></a>
+    <nav aria-label="Main">
+      <a href="index.html">← Learning home</a>
+      <a href="#amari-talk">talk to Amari</a>
+      <a href="#play">play</a>
+      <a href="#full">existing access</a>
+      <a href="#lessons">missions</a>
+      <a href="#manifesto">why we exist</a>
+      <a href="#pillars">free game</a>
+      <a class="join" href="index.html#lessons">Learn</a>
+    </nav>
+  </div>
+  <a class="new-bar" href="#play">✦ NEW: raise Amari from baby to grown, boy or girl · tap ›</a>
+</header>
+<button class="to-ship" type="button" data-board hidden>🛸 Back to the ship</button>
+
+<main id="top">
+
+  <!-- HERO: THE PICKUP -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="hero-top">
+          <span class="stamp">Black-owned · Free · Phone-first</span>
+          <span class="hand">you weren't left behind. you were left out. there's a difference.</span>
+        </div>
+
+        <div class="ufo-wrap" aria-hidden="true">
+          <svg class="ufo" viewBox="0 0 340 150" role="img" aria-label="A friendly spaceship hovering with its light beam on">
+            <ellipse cx="170" cy="128" rx="118" ry="16" fill="rgba(94,234,212,.14)"/>
+            <path d="M92 78 C92 44 124 22 170 22 C216 22 248 44 248 78 L92 78Z" fill="#b8f3e8"/>
+            <path d="M112 66 C118 44 140 30 170 30 C200 30 222 44 228 66 Z" fill="#123a4a"/>
+            <circle cx="152" cy="48" r="9" fill="#f6efdf"/><circle cx="188" cy="48" r="9" fill="#f6efdf"/>
+            <circle cx="154" cy="49" r="4" fill="#100d09"/><circle cx="186" cy="49" r="4" fill="#100d09"/>
+            <path d="M158 60 Q170 68 182 60" stroke="#f6efdf" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M38 92 C38 72 96 60 170 60 C244 60 302 72 302 92 C302 112 244 124 170 124 C96 124 38 112 38 92Z" fill="#2b3a67"/>
+            <path d="M38 92 C38 104 96 116 170 116 C244 116 302 104 302 92 C302 100 244 108 170 108 C96 108 38 100 38 92Z" fill="#e8b33a"/>
+            <circle class="ufo-light" cx="86" cy="94" r="8" fill="#5eead4"/><circle class="ufo-light d2" cx="136" cy="102" r="8" fill="#ff6b5e"/><circle class="ufo-light d3" cx="186" cy="102" r="8" fill="#5eead4"/><circle class="ufo-light d4" cx="236" cy="94" r="8" fill="#ff6b5e"/>
+          </svg>
+          <div class="beam"></div>
+          <p class="beam-caption">beam up — you're on the ship now ↓</p>
+        </div>
+
+        <div class="hero-head">
+          <h1>Learn <span class="hl">AI</span> before it <span class="teal">learns you.</span></h1>
+          <p class="lede"><strong>This is an interactive AI school.</strong> Not a course you watch. Not tech-bro talk. You learn by <span class="gold-t">doing real things</span> — on your phone, in plain language, at your pace. Built for Black people and underserved folks who never got the invite, the class, or the love.</p>
+        </div>
+
+        <div class="nova-row">
+          <div class="nova-face" aria-hidden="true">
+            <svg class="nova-svg" viewBox="0 0 180 200" role="img" aria-label="Amari, a friendly three-eyed alien with an afro">
+              <g fill="#140d09"><ellipse cx="90" cy="66" rx="62" ry="52"/><circle cx="46.8" cy="46.8" r="13.0"/><circle cx="40.2" cy="57.9" r="13.0"/><circle cx="149.4" cy="62.4" r="14.8"/><circle cx="41.6" cy="46.4" r="12.4"/><circle cx="41.1" cy="55.2" r="12.1"/><circle cx="150.1" cy="63.9" r="15.0"/><circle cx="134.4" cy="46.9" r="12.5"/><circle cx="111.9" cy="25.9" r="15.3"/><circle cx="140.1" cy="58.2" r="14.0"/><circle cx="118.8" cy="31.0" r="11.9"/><circle cx="82.4" cy="28.7" r="15.7"/><circle cx="143.6" cy="54.5" r="12.5"/><circle cx="146.6" cy="61.3" r="15.4"/><circle cx="141.9" cy="52.0" r="13.1"/><circle cx="105.6" cy="27.0" r="11.8"/><circle cx="50.4" cy="34.2" r="11.2"/><circle cx="30.9" cy="74.1" r="12.4"/><circle cx="93.6" cy="24.9" r="12.7"/><circle cx="144.5" cy="75.9" r="13.1"/><circle cx="38.7" cy="48.7" r="12.4"/><circle cx="59.2" cy="29.5" r="12.6"/><circle cx="98.8" cy="21.4" r="11.5"/><circle cx="35.2" cy="71.7" r="14.8"/><circle cx="108.0" cy="29.5" r="12.7"/><circle cx="38.1" cy="53.2" r="11.2"/><circle cx="125.3" cy="30.4" r="15.8"/><circle cx="131.9" cy="34.1" r="11.1"/><circle cx="46.8" cy="35.1" r="14.9"/><circle cx="68.4" cy="23.8" r="14.1"/><circle cx="137.1" cy="48.7" r="12.0"/><circle cx="77.1" cy="29.1" r="12.9"/><circle cx="145.8" cy="70.3" r="11.0"/><circle cx="35.7" cy="74.3" r="14.9"/><circle cx="62.7" cy="32.5" r="11.5"/><circle cx="146.9" cy="73.5" r="12.0"/><circle cx="37.0" cy="72.1" r="11.8"/><circle cx="117.7" cy="34.2" r="11.2"/><circle cx="85.3" cy="26.9" r="16.0"/><circle cx="33.8" cy="61.6" r="14.9"/><circle cx="68.0" cy="23.5" r="13.4"/><circle cx="44.9" cy="44.4" r="11.2"/><circle cx="72.8" cy="29.1" r="15.4"/><circle cx="140.2" cy="49.6" r="11.2"/><circle cx="47.7" cy="43.8" r="12.0"/><circle cx="39.8" cy="43.4" r="11.7"/><circle cx="27.8" cy="73.2" r="13.8"/></g>
+              <path d="M62 30 Q56 8 48 4" stroke="#2b1a12" stroke-width="3" fill="none"/><circle cx="48" cy="4" r="5" fill="#e8b33a"/>
+              <path d="M118 30 Q124 8 132 4" stroke="#2b1a12" stroke-width="3" fill="none"/><circle cx="132" cy="4" r="5" fill="#e8b33a"/>
+              <ellipse cx="90" cy="98" rx="44" ry="46" fill="#5a3523"/>
+              <ellipse cx="72" cy="96" rx="11" ry="12" fill="#fbf6ec"/><ellipse cx="108" cy="96" rx="11" ry="12" fill="#fbf6ec"/><ellipse cx="90" cy="76" rx="12" ry="13" fill="#fbf6ec"/>
+              <circle cx="73" cy="97" r="6.5" fill="#3a2316"/><circle cx="107" cy="97" r="6.5" fill="#3a2316"/><circle cx="90" cy="77" r="7" fill="#3a2316"/>
+              <circle cx="73" cy="97" r="3.6" fill="#0b0705"/><circle cx="107" cy="97" r="3.6" fill="#0b0705"/><circle cx="90" cy="77" r="3.9" fill="#0b0705"/>
+              <circle cx="75" cy="94.5" r="1.6" fill="#fff"/><circle cx="109" cy="94.5" r="1.6" fill="#fff"/><circle cx="92" cy="74.5" r="1.7" fill="#fff"/>
+              <ellipse cx="90" cy="112" rx="8.5" ry="5.5" fill="#4a2b1c"/>
+              <path d="M76 124 Q83 119 90 122 Q97 119 104 124 Q97 129 90 128 Q83 129 76 124Z" fill="#3d1f17"/>
+              <path d="M78 125 Q90 135 102 125 Q96 132 90 132 Q84 132 78 125Z" fill="#3d1f17"/>
+              <ellipse cx="60" cy="112" rx="7" ry="4.5" fill="rgba(255,138,102,.3)"/><ellipse cx="120" cy="112" rx="7" ry="4.5" fill="rgba(255,138,102,.3)"/>
+              <path d="M52 182 C56 156 70 148 90 148 C110 148 124 156 128 182 L124 196 L56 196Z" fill="#e8b33a"/>
+              <text x="90" y="180" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="11" font-weight="900" fill="#100d09">OUR TURN</text>
+              <path d="M128 166 Q148 158 152 138" stroke="#e8b33a" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="152" cy="136" r="7" fill="#5a3523"/>
+            </svg>
+          </div>
+          <div class="nova-speech">
+            <p class="nova-name">Meet Amari — your guide on this ship</p>
+            <p>“Yo, I'm <strong>Amari</strong>. I know — alien, spaceship, three eyes, all that. Stay with me. I'm chill, I don't talk down to nobody, and my whole job is to teach you this AI thing <strong>step by step, in words that actually make sense</strong>.”</p>
+            <p>“If you ever felt like you <em>don't fit</em> in those tech rooms — too late, too broke, too Black, too different — <em>this ship was built for you.</em> Pick your door below. I got you either way.”</p>
+          </div>
+        </div>
+
+        <div class="doors" aria-label="Choose how you want to learn">
+          <a class="door door-tutor" href="#amari-talk">
+            <span class="door-tag">Door 1 · With Amari · Free</span>
+            <h3>Talk to Amari →</h3>
+            <p>Amari is the AI. Ask <span class="prn" data-p="him">him</span> anything, or run a mission with <span class="prn" data-p="him">him</span>, by typing or just talking. Like having a genius friend right next to you. 15 free answers a day.</p>
+            <span class="door-go">Start talking</span>
+          </a>
+          <a class="door door-self" href="#lessons">
+            <span class="door-tag">Door 2 · Missions · Go at your pace</span>
+            <h3>Fix the ship →</h3>
+            <p>Amari’s ship got rocked on the way here. Six missions bring it back online, and every one ends with something real you make the same day.</p>
+            <span class="door-go">Start Mission 1</span>
+          </a>
+        </div>
+
+        <div class="clear-strip" aria-label="What this site is, in plain terms">
+          <div class="clear-item"><b>What this is</b><span>An interactive AI educator. You don't just read — you answer, practice, and make real things.</span></div>
+          <div class="clear-item"><b>Who it's for</b><span>Black &amp; underserved people who got left out — youth, adults, workers, artists, anybody starting at zero.</span></div>
+          <div class="clear-item"><b>What you leave with</b><span>Real skills: better prompts, resumes, offers, protection from scams — and proof you shipped something.</span></div>
+        </div>
+
+        <div class="principles" style="justify-content:center" aria-label="Our promises">
+          <span><b>✓</b>no shame</span>
+          <span><b>✓</b>no selling your data</span>
+          <span><b>✓</b>no get-rich schemes</span>
+        </div>
+        <p class="hero-join-note">This is the optional adventure. <a href="index.html">Return to the learning path</a> &nbsp;·&nbsp; <a href="#manifesto">Read why we built this</a></p>
+        <p class="board-row"><button class="board-btn" type="button" data-board>Board the ship ↑ <small>(3D)</small></button><button class="gift-link" type="button" data-gift>🎁 Have a gift code?</button></p>
+      </div>
+
+      <div class="waitlist tape" id="join">
+        <h2>Learn at your pace</h2>
+        <p class="sub">The six lessons, Amari and practical exercises are available without joining a list or paying. The learning home is always open.</p>
+        <a class="btn btn-dark" href="index.html#lessons">Start learning</a>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TALK TO AMARI: the live tutor -->
+  <section class="amari-talk" id="amari-talk" aria-labelledby="at-title">
+    <div class="wrap">
+      <div class="at-head">
+        <div>
+          <p class="kicker">door 1 · talk to the alien ↓</p>
+          <h2 id="at-title">Talk to<br>Amari<span class="gold">.</span></h2>
+        </div>
+        <p>Amari is an AI, and <span class="prn" data-p="hes">hes</span> your guide. Ask <span class="prn" data-p="him">him</span> anything about AI, or pick a mission and run it with <span class="prn" data-p="him">him</span> right here. Free: 15 answers a day. <span class="prn" data-p="He">He</span> can be wrong, so check what matters.</p>
+      </div>
+      <div class="at-box">
+        <div class="at-lesson" id="at-lesson" hidden><span>Practicing <b id="at-lesson-name"></b></span><button type="button" id="at-lesson-exit">Just chat ›</button></div>
+        <div class="at-log" id="at-log" aria-live="polite"></div>
+        <div class="at-chips" id="at-chips" aria-label="Things to ask"></div>
+        <form class="at-form" id="at-form" autocomplete="off">
+          <button type="button" class="at-mic" id="at-mic" aria-label="Talk instead of typing" aria-pressed="false">🎙</button>
+          <label class="sr-only" for="at-input">Message Amari</label>
+          <textarea id="at-input" rows="1" maxlength="600" placeholder="Ask Amari anything about AI…"></textarea>
+          <button type="submit" class="at-send" id="at-send">Send</button>
+        </form>
+        <p class="at-foot"><span id="at-left" hidden></span><span>Don't type private stuff like your address or passwords. <a href="#teacher">Rather get a 3-question plan?</a></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAY DECK: games, AI pet, XP (play.js) -->
+  <section class="play" id="play" aria-labelledby="play-title">
+    <div class="wrap">
+      <div class="at-head">
+        <div>
+          <p class="kicker">play deck · games · your Amari ↓</p>
+          <h2 id="play-title">Play<br>deck<span class="gold">.</span></h2>
+        </div>
+        <p>Six games that show you how AI really works, and an Amari who lives on the ship: keep <span class="prn" data-p="his">his</span> energy, fun and brain up, earn stardust, dress <span class="prn" data-p="him">him</span> and fix up the crib. No account.</p>
+      </div>
+      <div class="pd-card" id="pd-card"></div>
+      <div class="pd-main" id="pd-main">
+        <div class="pd-pet" id="pd-pet"></div>
+        <div class="pd-pet pd-critter" id="pd-critter"></div>
+        <div class="pd-pet pd-shop" id="pd-shop"></div>
+        <div class="pd-games" id="pd-games"></div>
+        <div class="pd-crew" id="pd-crew"></div>
+      </div>
+      <div class="pd-stage" id="pd-stage" hidden></div>
+    </div>
+  </section>
+
+  <!-- TEACHER -->
+  <section class="teacher" id="teacher">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">or get a quick plan ↓</p><h2>Amari's<br>3-question plan<span class="gold">.</span></h2></div>
+        <p>The fast way in. Amari asks three questions and builds your game plan around your life — your goal, your time, your starting point. One step at a time, plain language, and you ship one real thing before you leave the ship. Free. No account. Copy or download your plan to keep it.</p>
+      </div>
+      <div class="t-sheet tape">
+        <div class="t-top">
+          <span class="who-line">Amari — your guide on this ship</span>
+          <span class="stamp">free · no account</span>
+        </div>
+        <div id="teacher-stage" aria-live="polite"></div>
+        <noscript><p class="t-help">Amari needs JavaScript to ask you questions. The six missions below work without it. Start with Mission 1.</p></noscript>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANIFESTO -->
+  <section class="manifesto" id="manifesto">
+    <div class="wrap">
+      <p class="kicker">read this out loud ↓</p>
+      <div class="sheet tape">
+        <div class="manifesto-text">
+          <p>They are learning AI in rooms we are not invited into.</p>
+          <p>Boardrooms. Tech companies. Paid courses. Then they turn around and use it on us — our jobs, our kids, our images, our money.</p>
+          <p>And when we fall behind, they call us behind, as if the door was ever open.</p>
+          <p>So we are building our own room.</p>
+          <p class="brandline">Our Turn AI<span class="dot">.</span> Black-owned. Plain language. The phone in your hand is enough.</p>
+          <p>No shame for starting at zero. No selling your data. No get-rich schemes.</p>
+          <p>Just <mark>learn the machine before it learns you.</mark></p>
+          <p class="close-line">Know yourself. Get free. Lesson one is next. Bring somebody with you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHO -->
+  <section class="who">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">one lane. one door.</p><h2>Built for<br>the left out<span class="gold">.</span></h2></div>
+        <p>Our Turn AI teaches AI to Black and underserved people who got left out — plain language, phone-first, real skills. That is the whole lane. One front door, and everybody underserved walks through it.</p>
+      </div>
+      <div class="who-cards">
+        <div class="who-card tape">
+          <span class="num">one.</span>
+          <h3>One front door</h3>
+          <p>Black youth, Black adults, and anyone underserved learn together here. No separate rooms, no sorting people before they start. If you were left out, this room is yours.</p>
+        </div>
+        <div class="who-card tape">
+          <span class="num">two.</span>
+          <h3>Proof, not the audience</h3>
+          <p>Artists and tradespeople are not the audience. That is my life — painter, rapper, HVAC technician. It is the proof: if I can learn this machine and use it, so can you.</p>
+        </div>
+        <div class="who-card tape">
+          <span class="num">three.</span>
+          <h3>Tracks branch later</h3>
+          <p>First, everybody gets the same foundation. Then the paths branch: artist, trades, youth, and business. The tracks come later. The front door stays one door.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">how we move</p><h2>Learn it.<br>Ship it<span class="red">.</span></h2></div>
+        <p>Every mission is short, plain, and ends with something real you make the same day. Watching is not learning. Shipping is.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Learn</h3>
+          <p>One idea at a time, in plain language. If a word needs a dictionary, we explain it or we do not use it.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Do the mission</h3>
+          <p>Every mission ends with something you can finish on your phone, the same day you learn it.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Ship real work</h3>
+          <p>A plan, a resume, an offer, a helper you built. Real output you can show a real person — not busywork.</p>
+        </div>
+        <div class="step featured">
+          <div class="num">4</div>
+          <h3>Kitchen Table Sessions</h3>
+          <p>We learn together, out loud, like family at the table. Questions are welcome. Nobody gets talked down to.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LESSONS -->
+  <section class="lessons" id="lessons">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">door 2 · six systems down</p><h2>Fix<br>the ship<span class="gold">.</span></h2></div>
+        <p>Amari’s ship got rocked on the way here, and six systems are down. Every mission brings one back: one idea in plain language, one real thing you make today. Go in order, at your own pace.</p>
+      </div>
+
+      <div class="ship-bar" aria-live="polite">
+        <span class="count"><b id="ship-count">0</b> / 6 systems fixed</span>
+        <div class="meter" aria-hidden="true"><i id="ship-meter"></i></div>
+        <p id="ship-message">Start with Mission 1: get the sensors back. Twenty minutes is enough.</p>
+      </div>
+
+      <div id="lesson-list"></div>
+    </div>
+  </section>
+
+  <!-- BUILDER MISSIONS (life.js) -->
+  <section class="builder" id="builder">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">door 3 · builder missions</p><h2>Build it<br>for real<span class="gold">.</span></h2></div>
+        <p>The ship’s fixed. Now build your own: a real website, a real name for it, a real voice, a real little store, with the same tools we used to build this ship. Tick each step as you go.</p>
+      </div>
+      <div id="builder-list"></div>
+    </div>
+  </section>
+
+  <!-- EXISTING SUPPORTERS: no advertised paid plan -->
+  <section class="full" id="full">
+    <div class="wrap">
+      <div class="full-card">
+        <p class="kicker">existing access</p>
+        <h2>Learning comes first<span class="gold">.</span></h2>
+        <p>The learning path and six lessons are open. No paid offer is being advertised here.</p>
+        <p>Existing supporters can <a href="https://billing.stripe.com/p/login/9B6dRb3MN2fL3mH9SV3Ru00" target="_blank" rel="noopener noreferrer">manage or cancel their existing subscription</a> through Stripe.</p>
+        <div id="full-unlock"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SAFETY -->
+  <section class="safety" id="safety">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">rules that do not bend</p><h2>We protect<br>our people<span class="gold">.</span></h2></div>
+        <p>AI is powerful, and power gets used on people who were never taught to check it. These four rules hold every time.</p>
+      </div>
+      <div class="promise-grid">
+        <div class="promise">
+          <h3>No shame<span>.</span></h3>
+          <p>Starting at zero is the normal place to start. Nobody here gets laughed at for asking the first question.</p>
+        </div>
+        <div class="promise">
+          <h3>No selling your data<span>.</span></h3>
+          <p>Your information is yours. We do not sell it, and we teach you what never to type into any AI tool.</p>
+        </div>
+        <div class="promise">
+          <h3>No get-rich schemes<span>.</span></h3>
+          <p>AI can help you work smarter and build real things. Anybody promising guaranteed money is selling you something.</p>
+        </div>
+        <div class="promise">
+          <h3>Verify everything<span>.</span></h3>
+          <p>AI sounds confident even when it is wrong. Check the source, check the date, find a second source. Trust, then verify.</p>
+        </div>
+      </div>
+      <div class="privacy-note" id="privacy">
+        <b>What we keep about you: basically nothing.</b>
+        No accounts, no emails, no names, no ages, no ads, no trackers. When you talk to Amari, your message goes to our AI provider (Anthropic) to get an answer, after we strip out things like emails, phone numbers and addresses. We don’t save the chat. It only stays on your own device until you close the tab. To keep the free limit fair, we count answers under a scrambled code that can’t be turned back into who you are. If you earn XP, your game progress (XP, badges, stardust, Amari’s look, boy or girl, the crib) and a crew name you pick from a list are saved under your secret ship code, plus whether that ship is unlocked and its Amari’s pet number and random look. That’s all. If a grown-up pays, Stripe handles the card and email, and we only get told which ship code to unlock. If a grown-up uses the “Can’t afford it?” form, we keep the email and the short reason only until we answer, and never longer than 30 days. Like any website, our hosting sees basic connection info for a short time. We don’t keep it.
+      </div>
+    </div>
+  </section>
+
+  <!-- PILLARS -->
+  <section class="pillars" id="pillars">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><p class="kicker">what you will see from us</p><h2>Free game,<br>in public<span class="red">.</span></h2></div>
+        <p>The free game lives in public, where our people already are. Five recurring series, one voice: plain language, perfect grammar, no shame.</p>
+      </div>
+      <div class="pillar-rows">
+        <div class="pillar"><span class="num">one.</span><h3>Free Game Fridays</h3><p>One useful AI skill, given away free, every week. Knowledge somebody hands you so you do not get played.</p></div>
+        <div class="pillar"><span class="num">two.</span><h3>They Are Using It On Us</h3><p>How AI is already being used on our jobs, our kids, our images, and our money — and what to do about it.</p></div>
+        <div class="pillar"><span class="num">three.</span><h3>Ship It</h3><p>Real people finishing real missions: the plan, the resume, the offer, the first agent. Proof over talk.</p></div>
+        <div class="pillar"><span class="num">four.</span><h3>Kitchen Table Sessions</h3><p>Learning together out loud, questions and all, the way knowledge has always moved in our families.</p></div>
+        <div class="pillar"><span class="num">five.</span><h3>Jon Learns in Public</h3><p>I am learning the machine in the open, mistakes included — so nobody has to feel behind for starting.</p></div>
+      </div>
+      <div class="tearoffs" aria-hidden="true">
+        <span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span><span>Our Turn AI · OurturnAI.org</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOUNDER -->
+  <section class="founder">
+    <div class="wrap founder-grid">
+      <div class="founder-mark" aria-hidden="true">Our Turn<br><span class="ai">AI.</span><small>know yourself · get free</small></div>
+      <div>
+        <p class="kicker">who is building this</p>
+        <p><strong>I am Jon Swaii.</strong> Bronx-born, Richmond-based. I am a painter, a rapper, and an HVAC technician. That is not the audience. That is the proof.</p>
+        <p>If I can learn this machine and use it, so can you. I am not a tech company talking down to anybody. I am a working man building the room I was never invited into, learning in public, and holding the one front door open behind me.</p>
+        <span class="signature">— Jon</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final">
+    <div class="wrap">
+      <span class="hand">last thing, then go do it ↓</span>
+      <h2>Know yourself.<br>Get free.</h2>
+      <p>You came up in the beam for a reason. Pick a door — talk to Amari, or fix the ship — start today, finish a mission, and bring somebody with you.</p>
+      <div class="hero-ctas" style="margin-top:0">
+        <a class="btn btn-dark" href="#amari-talk">Talk to Amari</a>
+        <a class="btn" href="#lessons" style="border-color:var(--black);color:var(--black)">Fix the ship — Missions</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="domain">Ourturn<span>AI</span>.org</div>
+      <p>Black-owned. Plain language. The phone in your hand is enough.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#manifesto">manifesto</a>
+      <a href="#lessons">missions</a>
+      <a href="index.html">learning home</a>
+    </nav>
+    <p class="hand">learn the machine before it learns you.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+var LESSONS = [
+  {
+    title: "What AI Actually Is",
+    hook: "AI is not magic and it is not a person.",
+    points: [
+      ["It predicts patterns", "AI studies enormous amounts of text and images, then predicts what most likely comes next. That is the whole trick — pattern prediction, at machine speed."],
+      ["Confidence is not correctness", "AI sounds sure of itself even when it is wrong. A smooth answer is not a true answer. Tone proves nothing."],
+      ["Trust, then verify", "Use AI to get started fast, then check anything that matters against a real source before you act on it."]
+    ],
+    mission: "Ask AI to explain one thing you want to learn, with a 7-day, 20-minutes-a-day plan. Screenshot the plan. That is your first ship."
+  },
+  {
+    title: "Stop Asking AI Like Google",
+    hook: "A weak question gets a weak answer. A strong prompt gets real work done.",
+    points: [
+      ["Weak vs. strong prompts", "\u201CWrite a resume\u201D is weak. \u201CWrite three resume bullets for a warehouse worker with five years of forklift experience, in plain language\u201D is strong."],
+      ["Role + goal + format", "Tell AI who to be, what you need, and what shape the answer should take: a list, a table, a script, a step-by-step plan."],
+      ["Context and constraints", "Give it your situation, your limits, and your deadline. The more real context you give, the less generic the answer."]
+    ],
+    mission: "Take one question you actually need answered. Rewrite it three ways — weak, better, strong — and keep the best answer."
+  },
+  {
+    title: "AI for School and Work",
+    hook: "Study help, resumes, emails, and practice interviews — without cheating yourself.",
+    points: [
+      ["Study help", "Ask AI to quiz you, explain a hard idea three different ways, or turn your notes into flashcards. Learning faster is not cheating."],
+      ["Resumes and emails", "Turn your real experience into clear, strong words. Draft the email, then read it out loud and make it sound like you."],
+      ["Practice interviews", "Have AI play the interviewer and ask hard questions, so the real room feels like the second time, not the first."]
+    ],
+    mission: "Turn your experience into three strong resume bullets. Then rewrite them in your own words, and make every word true."
+  },
+  {
+    title: "AI for Money and Business",
+    hook: "Ideas, plans, content, and your first offer. No income promises — real work only.",
+    points: [
+      ["Ideas and plans", "Use AI to brainstorm offers from skills you already have, then pressure-test the plan: who pays, why, and what could go wrong."],
+      ["Content that sounds like you", "Draft posts, flyers, and scripts faster — then edit until it sounds like a person, because your people can tell."],
+      ["Your first offer", "One skill, one clear offer, one price you can defend, one real person to show it to. Small and real beats big and imaginary."]
+    ],
+    mission: "Draft one offer for one skill you already have. Show it to one real person today and write down exactly what they say."
+  },
+  {
+    title: "Protect Yourself",
+    hook: "Scams, deepfakes, and privacy. The machine is being used on us — learn to see it coming.",
+    points: [
+      ["Scams and deepfakes", "AI can copy a voice, fake a face, and write a perfect lie. Urgency plus secrecy plus a payment request means stop and check."],
+      ["What never to type", "Never type passwords, bank details, your full address, or your child's school into any AI tool. Not once, not ever."],
+      ["The 60-second check", "Before you believe or share anything: find the source, check the date, and confirm it with a second source. Sixty seconds saves real money."]
+    ],
+    mission: "Learn the 60-second check — source, date, second source — and teach it to one person today. Teaching it is how it sticks."
+  },
+  {
+    title: "Build Your First Agent",
+    hook: "One helper, for one real job, that works while you handle your life.",
+    points: [
+      ["One helper, one job", "Do not build a robot butler. Build one helper for one real job: answering common questions, drafting posts, tracking leads."],
+      ["Role, rules, checklist", "Give your agent a clear role, firm rules it may never break, and a checklist it follows every single time."],
+      ["A human approves", "You approve anything sent, spent, or promised. The agent drafts and prepares. The human decides. Always."]
+    ],
+    mission: "Design one agent on paper for your life or your business: its job, its rules, and its checklist. Paper first. Build second."
+  }
+];
+
+var list = document.getElementById('lesson-list');
+var SYS = [['Sensors', 'so the ship can tell what’s real'], ['Comms', 'so the ship can ask for exactly what it needs'], ['Engines', 'power to get real work done'], ['Fuel', 'so the ship can pay its own way'], ['Shields', 'blocks scams and fakes'], ['Autopilot', 'a helper that flies while you rest']];
+var done = LESSONS.map(function(_, i){ try { return !!(JSON.parse(localStorage.getItem('otai-progress') || '{}').awarded || {})['m' + i]; } catch (e) { return false; } });
+
+LESSONS.forEach(function(lesson, i){
+  var article = document.createElement('article');
+  article.className = 'lesson' + (i === 0 ? ' open' : '') + (done[i] ? ' done' : '');
+
+  var pointsHtml = lesson.points.map(function(p){
+    return '<li><b>' + p[0] + '</b><span>' + p[1] + '</span></li>';
+  }).join('');
+
+  article.innerHTML =
+    '<button class="lesson-head" type="button" aria-expanded="' + (i === 0) + '" aria-controls="lesson-body-' + i + '">' +
+      '<span class="lesson-num">0' + (i + 1) + '</span>' +
+      '<span><span class="lesson-sys">' + (done[i] ? '✓ ' + SYS[i][0] + ' online' : '⚠ ' + SYS[i][0] + ' down') + '</span><span class="lesson-title">' + lesson.title + '</span>' +
+      '<span class="lesson-hook">' + lesson.hook + '</span>' +
+      '<span class="lesson-badge">✓ ' + SYS[i][0] + ' back online. bring somebody with you.</span></span>' +
+      '<span class="chev" aria-hidden="true">+</span>' +
+    '</button>' +
+    '<div class="lesson-body" id="lesson-body-' + i + '">' +
+      '<ul class="points">' + pointsHtml + '</ul>' +
+      '<div class="mission tape">' +
+        '<span class="m-kicker">your mission · fixes the ' + SYS[i][0].toLowerCase() + ', ' + SYS[i][1] + ':</span>' +
+        '<p>' + lesson.mission + '</p>' +
+        '<div class="mission-actions">' +
+          '<button class="btn btn-outline-dark btn-small done-btn" type="button" aria-pressed="' + done[i] + '">' + (done[i] ? SYS[i][0] + ' fixed ✓ (undo)' : 'I did it. Fix the ' + SYS[i][0].toLowerCase()) + '</button>' +
+          '<button class="btn btn-outline-dark btn-small copy-btn" type="button">Copy mission</button>' +
+        '</div>' +
+        '<p class="bring">bring somebody with you.</p>' +
+      '</div>' +
+    '</div>';
+
+  var head = article.querySelector('.lesson-head');
+  head.addEventListener('click', function(){
+    var isOpen = article.classList.toggle('open');
+    head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+
+  var doneBtn = article.querySelector('.done-btn');
+  doneBtn.addEventListener('click', function(){
+    done[i] = !done[i];
+    article.classList.toggle('done', done[i]);
+    doneBtn.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
+    doneBtn.textContent = done[i] ? SYS[i][0] + ' fixed ✓ (undo)' : 'I did it. Fix the ' + SYS[i][0].toLowerCase();
+    article.querySelector('.lesson-sys').textContent = done[i] ? '✓ ' + SYS[i][0] + ' online' : '⚠ ' + SYS[i][0] + ' down';
+    updateShipBar();
+    if (done[i]) showToast(SYS[i][0] + ' back online! Bring somebody with you.');
+  });
+
+  article.querySelector('.copy-btn').addEventListener('click', function(){
+    copyText('Our Turn AI — Mission ' + (i + 1) + ': ' + lesson.title + '\nYour mission: ' + lesson.mission + '\nBring somebody with you.',
+      'Mission copied. Go ship it.');
+  });
+
+  list.appendChild(article);
+});
+// life.js calls this when a mission goal is hit: the system comes back online
+window.OTAI_LESSON = { done: function(i){ if (done[i] || !list.children[i]) return; done[i] = true; var a = list.children[i]; a.classList.add('done'); var b = a.querySelector('.done-btn'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = SYS[i][0] + ' fixed ✓'; } a.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online'; updateShipBar(); } };
+
+function updateShipBar(){
+  var count = done.filter(Boolean).length;
+  document.getElementById('ship-count').textContent = count;
+  document.getElementById('ship-meter').style.width = (count / LESSONS.length * 100) + '%';
+  var msg = document.getElementById('ship-message');
+  if (count === 0) msg.textContent = 'Start with Mission 1: get the sensors back. Twenty minutes is enough.';
+  else if (count < LESSONS.length) msg.textContent = count + ' fixed. ' + (LESSONS.length - count) + ' still down. Keep going.';
+  else msg.textContent = 'Ship fully repaired. Now bring somebody aboard. That is the whole point.';
+}
+
+updateShipBar();
+
+/* ---------- guided teacher (free, in-page; answers live only in this visit) ---------- */
+var T_GOALS = {
+  school: { label:"School", sub:"Understand it, study smarter, pass the class", lesson:2, next:1,
+    why:"school is where AI either helps you learn or helps you cheat yourself. We use it to understand, never to fake it.",
+    prompt:"Act like a patient tutor. I am studying [subject]. Explain [the topic] in plain language, give me one example from real life, then quiz me with three questions, one at a time. Do not do my homework for me. Help me understand it well enough to explain it back.",
+    mission:"Make five flashcards from what you just learned, then explain the topic out loud in your own words, like you are teaching a cousin.",
+    safety:"If you cannot explain it without the AI open, you do not know it yet. That is the test." },
+  work: { label:"Work and getting hired", sub:"Resumes, emails, interviews, a better job", lesson:2, next:1,
+    why:"your experience is real. AI just helps you say it in words a hiring manager cannot ignore.",
+    prompt:"Help me write three strong resume bullets. My job: [job title]. Years of experience: [number]. What I actually did: [your real tasks]. Use plain, strong language. Every word must be true. Do not invent anything I did not tell you.",
+    mission:"Turn your experience into three strong resume bullets. Read them out loud. Make every word true, and make it sound like you.",
+    safety:"Never let AI invent experience for you. A lie on paper becomes a problem in the room." },
+  money: { label:"Money and business", sub:"An idea, an offer, content, your first customer", lesson:3, next:4,
+    why:"you already have skills people pay for. We turn one skill into one clear offer you can show a real person today.",
+    prompt:"Help me build one clear offer. My skill: [your skill]. Who it helps: [the kind of person]. Ask me questions first, then draft the offer: what they get, what it costs, and why it is worth it. Also tell me what could go wrong. No income promises, no hype.",
+    mission:"Draft one offer for one skill you already have. Show it to one real person today and write down exactly what they say.",
+    safety:"Anybody promising guaranteed money from AI is selling you something. Real work, real people, real feedback." },
+  protect: { label:"Protect myself and my family", sub:"Scams, deepfakes, privacy, what not to share", lesson:4, next:0,
+    why:"the machine is already being used on us — fake voices, fake faces, perfect lies. You learn to see it coming before it costs you.",
+    prompt:"Teach me how to spot an AI scam. Show me a made-up example of a scam message, then walk me through the warning signs one by one. End with a simple check I can teach my family. Do not ask me for any personal information.",
+    mission:"Learn the 60-second check — source, date, second source — and teach it to one person today. Teaching it is how it sticks.",
+    safety:"Urgency plus secrecy plus a payment request means stop. Call the person back on a number you already trust." },
+  art: { label:"Art and content", sub:"Posts, scripts, ideas — in your own voice", lesson:1, next:3,
+    why:"AI can draft fast, but your voice is the whole point. We use the machine for speed and keep the soul yours.",
+    prompt:"Help me plan one piece of content. My idea: [your idea]. My voice is [three words that sound like you]. Give me three opening hooks and a short outline. Keep it plain and real. I will write the final words myself.",
+    mission:"Draft one post or script from your idea, rewrite it until it sounds like you, then share it with one real person or post it.",
+    safety:"Your people can tell when it does not sound like you. Draft with the machine. Decide like a human." },
+  understand: { label:"Just understand this thing", sub:"Starting at zero, and that is fine here", lesson:0, next:1,
+    why:"nobody handed you the manual, so we start at the beginning — what this machine actually is, in plain words.",
+    prompt:"Explain what AI actually is, in plain language, like we are sitting at a kitchen table. No jargon. Then give me a simple 7-day plan to learn it, a little each day, using only my phone.",
+    mission:"Screenshot your 7-day plan, then do day one today. That is your first ship. Twenty minutes is enough.",
+    safety:"AI sounds confident even when it is wrong. A smooth answer is not a true answer. Trust, then verify." }
+};
+var T_TIMES = {
+  "10": { label:"10 minutes", sub:"Small and true beats big and never", scale:"Ten-minute version: do the smallest true version. One prompt, one small output. Done beats perfect." },
+  "20": { label:"20 minutes", sub:"Enough to learn it and ship it", scale:"Twenty minutes is the sweet spot: learn the idea, run the prompt, ship the mission." },
+  "60": { label:"A full hour", sub:"Go deeper and get feedback", scale:"Full-hour version: do the mission, get feedback from one real person, then improve it once before you call it done." }
+};
+var T_LEVELS = {
+  never: { label:"Never used it", sub:"Starting at zero. No shame here", note:"We start plain. Every hard word gets explained. Starting at zero is the normal place to start." },
+  tried: { label:"Tried it a little", sub:"Played with it, want real skills now", note:"You have touched the machine. Now we make it do real work for your actual life." },
+  regular: { label:"I use it already", sub:"Make me sharper and safer", note:"You already use it, so we raise the standard: stronger prompts, verify everything, ship real work." }
+};
+var teacher = { name:"", goal:null, time:null, level:null, phase:"intro", walk:0 };
+var tStage = document.getElementById('teacher-stage');
+
+function tEsc(text){
+  return String(text).replace(/[&<>"']/g, function(c){
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+}
+function tName(){ return teacher.name ? tEsc(teacher.name) : "friend"; }
+function tGoal(){ return T_GOALS[teacher.goal]; }
+function tLesson(){ return LESSONS[tGoal().lesson]; }
+function tDots(doneCount){
+  var out = '<div class="t-dots" aria-hidden="true">';
+  for (var i = 0; i < 3; i++) out += '<i class="' + (i < doneCount ? 'on' : '') + '"></i>';
+  return out + '</div>';
+}
+function tOpts(field, data, two){
+  return '<div class="t-opts' + (two ? ' two' : '') + '">' + Object.keys(data).map(function(key){
+    return '<button type="button" class="t-opt" data-field="' + field + '" data-value="' + key + '">' +
+      '<b>' + data[key].label + '</b><span>' + data[key].sub + '</span></button>';
+  }).join('') + '</div>';
+}
+function tPlanText(){
+  var g = tGoal(), lesson = tLesson();
+  return "Our Turn AI — my session" +
+    (teacher.name ? "\nName: " + teacher.name : "") +
+    "\nGoal: " + g.label +
+    "\nTime today: " + T_TIMES[teacher.time].label +
+    "\nStarting point: " + T_LEVELS[teacher.level].label +
+    "\nToday: Mission " + (g.lesson + 1) + " — " + lesson.title +
+    "\nNext: Mission " + (g.next + 1) + " — " + LESSONS[g.next].title +
+    "\n\nMy prompt — fill in the brackets:\n" + g.prompt +
+    "\n\nShip it today: " + g.mission +
+    "\n" + T_TIMES[teacher.time].scale +
+    "\n\nStay safe: " + g.safety +
+    "\nNever type passwords, bank details, your full address, or your child's school into any AI tool." +
+    "\nBring somebody with you.";
+}
+
+function renderTeacher(focus){
+  var html = "";
+  if (teacher.phase === "intro") {
+    html =
+      '<p class="t-say">Welcome aboard. I\'m Amari — we learn out loud here.</p>' +
+      '<h3 class="t-q" tabindex="-1">I will teach you one real thing today.</h3>' +
+      '<p class="t-help">I\'m your guide on this ship. Three questions, then I build your game plan around your life. You will learn one idea, run one strong prompt, and ship one real thing before you leave. No shame, no jargon, no talking down — ever.</p>' +
+      '<div class="t-name"><label for="t-name-input">Your first name <span class="hint">(optional — so I can talk to you like a person)</span></label>' +
+      '<input type="text" id="t-name-input" autocomplete="given-name" placeholder="Your first name" value="' + tEsc(teacher.name) + '"></div>' +
+      '<div class="t-actions"><button type="button" class="btn btn-dark" data-action="start">Start my session</button></div>';
+  } else if (teacher.phase === "goal") {
+    html = '<p class="t-progress">Question 1 of 3</p>' + tDots(0) +
+      '<h3 class="t-q" tabindex="-1">What do you want AI to help you do, ' + tName() + '?</h3>' +
+      '<p class="t-help">Pick the one that matters most right now. You can come back for the rest.</p>' +
+      tOpts("goal", T_GOALS, true) +
+      '<div class="t-actions"><button type="button" class="t-back" data-action="back-intro">← back</button></div>';
+  } else if (teacher.phase === "time") {
+    html = '<p class="t-progress">Question 2 of 3</p>' + tDots(1) +
+      '<h3 class="t-q" tabindex="-1">How much time you got today?</h3>' +
+      '<p class="t-help">Be honest. The session sizes itself to your real day, not a perfect one.</p>' +
+      tOpts("time", T_TIMES, false) +
+      '<div class="t-actions"><button type="button" class="t-back" data-action="back-goal">← back</button></div>';
+  } else if (teacher.phase === "level") {
+    html = '<p class="t-progress">Question 3 of 3</p>' + tDots(2) +
+      '<h3 class="t-q" tabindex="-1">Where are you starting from?</h3>' +
+      '<p class="t-help">No wrong answer. This just sets how plain I talk and how hard I push.</p>' +
+      tOpts("level", T_LEVELS, false) +
+      '<div class="t-actions"><button type="button" class="t-back" data-action="back-time">← back</button></div>';
+  } else if (teacher.phase === "plan") {
+    var g = tGoal(), lesson = tLesson();
+    html = '<p class="t-say">Alright, ' + tName() + '. Here is your move.</p>' +
+      '<h3 class="t-q" tabindex="-1">Mission ' + (g.lesson + 1) + ': ' + lesson.title + '</h3>' +
+      '<div class="t-plan">' +
+        '<div><small>Your goal</small><b>' + g.label + '</b></div>' +
+        '<div><small>Your time today</small><b>' + T_TIMES[teacher.time].label + '</b></div>' +
+        '<div><small>Then next</small><b>Mission ' + (g.next + 1) + ': ' + LESSONS[g.next].title + '</b></div>' +
+      '</div>' +
+      '<p class="t-why">Why this one: <b>' + g.why + '</b></p>' +
+      '<p class="t-note">' + T_LEVELS[teacher.level].note + ' ' + T_TIMES[teacher.time].scale + '</p>' +
+      '<div class="t-actions">' +
+        '<button type="button" class="btn btn-dark" data-action="walk">Walk me through it</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="open-lesson">Open the full lesson</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="copy-plan">Copy my plan</button><button type="button" class="btn btn-outline-dark" data-action="download-plan">Download my plan</button>' +
+        '<button type="button" class="t-back" data-action="restart">change my answers</button>' +
+      '</div>';
+  } else if (teacher.phase === "walk") {
+    html = renderWalk();
+  } else if (teacher.phase === "done") {
+    var g2 = tGoal();
+    html = '<p class="t-say">That is a ship, ' + tName() + '.</p>' +
+      '<h3 class="t-q" tabindex="-1">You learned it. You shipped it.</h3>' +
+      '<p class="t-help">Today you worked on <b>' + g2.label.toLowerCase() + '</b> through Mission ' + (g2.lesson + 1) + ': ' + tLesson().title + '. Next time, Mission ' + (g2.next + 1) + ': ' + LESSONS[g2.next].title + ' is waiting for you.</p>' +
+      '<p class="t-bring">bring somebody with you.</p>' +
+      '<div class="t-actions">' +
+        '<button type="button" class="btn btn-dark" data-action="open-next">Open my next mission</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="copy-plan">Copy my plan</button><button type="button" class="btn btn-outline-dark" data-action="download-plan">Download my plan</button>' +
+        '<button type="button" class="t-back" data-action="restart">start a new session</button>' +
+      '</div>';
+  }
+  tStage.innerHTML = html;
+  if (focus) {
+    var head = tStage.querySelector('.t-q');
+    if (head) head.focus({ preventScroll: true });
+  }
+}
+
+function renderWalk(){
+  var g = tGoal(), lesson = tLesson();
+  var steps = ["Learn it", "Try it", "Ship it", "Check it"];
+  var head = '<p class="t-progress">Step ' + (teacher.walk + 1) + ' of 4 — ' + steps[teacher.walk] +
+    ' · Mission ' + (g.lesson + 1) + ': ' + lesson.title + '</p>';
+  var nav = '<div class="t-actions">' +
+    (teacher.walk > 0 ? '<button type="button" class="t-back" data-action="walk-back">← back</button>' : '<button type="button" class="t-back" data-action="back-plan">← my plan</button>') +
+    (teacher.walk < 3
+      ? '<button type="button" class="btn btn-dark" data-action="walk-next">' + ["I got it — let me try", "I ran it — what do I ship?", "I did it. Check me"][teacher.walk] + '</button>'
+      : '<button type="button" class="btn btn-dark" data-action="finish">Finish my session</button>') +
+    '</div>';
+
+  if (teacher.walk === 0) {
+    var points = lesson.points.map(function(p){
+      return '<li><b>' + p[0] + '</b><span>' + p[1] + '</span></li>';
+    }).join('');
+    return head +
+      '<p class="t-say">' + lesson.hook + '</p>' +
+      '<h3 class="t-q" tabindex="-1">First, the idea. Plain and simple.</h3>' +
+      '<ul class="t-points">' + points + '</ul>' +
+      '<p class="t-note">' + T_LEVELS[teacher.level].note + '</p>' + nav;
+  }
+  if (teacher.walk === 1) {
+    return head +
+      '<h3 class="t-q" tabindex="-1">Now make the machine work.</h3>' +
+      '<p class="t-help">Copy this prompt, fill in the brackets with your real life, and paste it into any free AI chat you already use. A strong prompt gets real work done.</p>' +
+      '<div class="t-prompt"><small>Your prompt — built for ' + g.label.toLowerCase() + '</small><p>' + tEsc(g.prompt) + '</p></div>' +
+      '<p class="t-note"><b>Before you paste:</b> never type passwords, bank details, your full address, or your child\u2019s school into any AI tool. Not once, not ever.</p>' +
+      '<div class="t-actions"><button type="button" class="btn btn-outline-dark" data-action="copy-prompt">Copy my prompt</button></div>' + nav;
+  }
+  if (teacher.walk === 2) {
+    var shipped = done[g.lesson];
+    return head +
+      '<h3 class="t-q" tabindex="-1">Watching is not learning. Shipping is.</h3>' +
+      '<div class="t-mission"><small>your mission:</small><p>' + g.mission + '</p></div>' +
+      '<p class="t-note">' + T_TIMES[teacher.time].scale + '</p>' +
+      '<div class="t-actions"><button type="button" class="btn btn-outline-dark" data-action="mark-shipped" aria-pressed="' + shipped + '">' +
+        (shipped ? '✓ System fixed' : 'I did it. Fix the ship') + '</button>' +
+        '<button type="button" class="btn btn-outline-dark" data-action="copy-mission">Copy mission</button></div>' + nav;
+  }
+  return head +
+    '<h3 class="t-q" tabindex="-1">Last step. Protect yourself.</h3>' +
+    '<ul class="t-check">' +
+      '<li><span><b>Find the source.</b> Where did this answer come from? If there is no source, treat it as a draft, not a fact.</span></li>' +
+      '<li><span><b>Check the date.</b> Old information in a confident voice is still old information.</span></li>' +
+      '<li><span><b>Get a second source</b> before you act on anything that touches your money, your health, or your family.</span></li>' +
+      '<li><span><b>Make it yours.</b> ' + g.safety + '</span></li>' +
+    '</ul>' +
+    '<p class="t-bring">then teach one person what you just did.</p>' + nav;
+}
+
+function tOpenLesson(index){
+  var article = list.children[index];
+  if (!article) return;
+  if (!article.classList.contains('open')) article.querySelector('.lesson-head').click();
+  article.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+tStage.addEventListener('click', function(e){
+  var opt = e.target.closest('.t-opt');
+  if (opt) {
+    var field = opt.getAttribute('data-field');
+    teacher[field] = opt.getAttribute('data-value');
+    teacher.phase = field === 'goal' ? 'time' : field === 'time' ? 'level' : 'plan';
+    renderTeacher(true);
+    return;
+  }
+  var btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  var action = btn.getAttribute('data-action');
+  if (action === 'start') {
+    var input = document.getElementById('t-name-input');
+    teacher.name = input ? input.value.trim().slice(0, 30) : '';
+    teacher.phase = 'goal'; renderTeacher(true);
+  }
+  else if (action === 'back-intro') { teacher.phase = 'intro'; renderTeacher(true); }
+  else if (action === 'back-goal') { teacher.phase = 'goal'; renderTeacher(true); }
+  else if (action === 'back-time') { teacher.phase = 'time'; renderTeacher(true); }
+  else if (action === 'back-plan') { teacher.phase = 'plan'; renderTeacher(true); }
+  else if (action === 'restart') {
+    teacher.goal = null; teacher.time = null; teacher.level = null; teacher.walk = 0;
+    teacher.phase = 'intro'; renderTeacher(true);
+  }
+  else if (action === 'walk') { teacher.walk = 0; teacher.phase = 'walk'; renderTeacher(true); }
+  else if (action === 'walk-next') { teacher.walk = Math.min(3, teacher.walk + 1); renderTeacher(true); }
+  else if (action === 'walk-back') { teacher.walk = Math.max(0, teacher.walk - 1); renderTeacher(true); }
+  else if (action === 'finish') { teacher.phase = 'done'; renderTeacher(true); showToast('Mission done. Bring somebody with you.'); }
+  else if (action === 'open-lesson') { tOpenLesson(tGoal().lesson); }
+  else if (action === 'open-next') { tOpenLesson(tGoal().next); }
+  else if (action === 'copy-plan') { copyText(tPlanText(), 'Your plan is copied. Go ship it.'); }
+  else if (action === 'download-plan') {
+    var blob = new Blob([tPlanText()], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'our-turn-ai-my-plan.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showToast('Plan downloaded. That is yours to keep.');
+  }
+  else if (action === 'copy-prompt') { copyText(tGoal().prompt, 'Prompt copied. Fill in the brackets and paste it.'); }
+  else if (action === 'copy-mission') { copyText('Our Turn AI — your mission: ' + tGoal().mission + '\nBring somebody with you.', 'Mission copied. Go ship it.'); }
+  else if (action === 'mark-shipped') {
+    var i = tGoal().lesson;
+    if (!done[i]) {
+      done[i] = true;
+      var article = list.children[i];
+      article.classList.add('done');
+      var doneBtn = article.querySelector('.done-btn');
+      doneBtn.setAttribute('aria-pressed', 'true');
+      doneBtn.textContent = SYS[i][0] + ' fixed ✓ (undo)'; article.querySelector('.lesson-sys').textContent = '✓ ' + SYS[i][0] + ' online';
+      updateShipBar();
+      showToast(SYS[i][0] + ' back online! Bring somebody with you.');
+    }
+    renderTeacher(false);
+  }
+});
+renderTeacher(false);
+
+/* toast + copy */
+var toast = document.getElementById('toast');
+var toastTimer = null;
+function showToast(text){
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3200);
+}
+function copyText(text, okMessage){
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast(okMessage); }
+    catch (e) { showToast('Copy did not work here — screenshot it instead.'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ showToast(okMessage); }, fallback);
+  } else fallback();
+}
+
+</script>
+
+<script>
+/* Back from Stripe after backing the build: just say thanks. Nothing unlocks off a URL. */
+(function(){if(/[?&]paid=1\b/.test(location.search)&&typeof showToast==='function'){setTimeout(function(){showToast('Thank you for backing the build. For real.');},1200);
+  try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}})();
+</script>
+<script type="module" src="babble.js?v=5"></script>
+<script type="module" src="amari-chat.js?v=9"></script>
+<script type="module" src="play.js?v=22"></script>
+<script type="module" src="life.js?v=13"></script>
+<script type="module" src="reef.js?v=1"></script>
+<script type="module" src="sound.js?v=5"></script>
+<script>
+/* Keeps every install on the newest ship. The page checks /version.json (never cached) and reloads once when a newer build is out,
+   and a new service worker takes over and reloads the page by itself. */
+window.OTAI_BUILD = 'learning-33';
+(function () {
+  const KEY = 'otai-reloaded-for';
+  function check() {
+    fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
+      if (!v || !v.build || v.build === window.OTAI_BUILD) return;
+      try { if (sessionStorage.getItem(KEY) === v.build) return; sessionStorage.setItem(KEY, v.build); } catch (e) { }
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => { });
+      (window.caches ? caches.keys() : Promise.resolve([])).then(ks => Promise.all(ks.map(k => caches.delete(k)))).catch(() => { }).then(() => location.reload());
+    }).catch(() => { });
+  }
+  addEventListener('load', check);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(g => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) g.update().catch(() => { }); });
+    }).catch(() => { }));
+  }
+})();
+</script>
+<script type="module" src="ship.js?v=33"></script>
+
+</body>
+</html>

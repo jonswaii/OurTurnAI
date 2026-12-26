@@ -20,6 +20,15 @@ const SAY = {
   'lesson-5': "Mission five: the shields. I'm gonna show you the sixty-second check, so nobody plays you with fake stuff.",
   'lesson-6': "Mission six: the autopilot. Think of one job you wish a helper could handle for you. Tell me what it is."
 };
+if (window.OTAI_LEARNING) Object.assign(SAY, {
+  'chat-hello': 'I’m Amari, your AI tutor. Ask a question about AI or choose a lesson to practice.',
+  'lesson-1': 'Let’s start with what AI actually is. Tell me one thing you would like to understand, and we can make a simple practice plan.',
+  'lesson-2': 'A strong prompt gives AI more to work with. Tell me a question you really need answered and we can improve it.',
+  'lesson-3': 'Tell me about a job or class, without private details, and we can turn that into a useful exercise.',
+  'lesson-4': 'Tell me one skill you already have. We can practice turning it into a realistic offer, without income promises.',
+  'lesson-5': 'Let’s learn a simple source, date and second-source check to help spot misleading AI content.',
+  'lesson-6': 'Think of one task you want a helper to handle. We can plan its role, rules and checks before building anything.'
+});
 const LESSON_NAMES = ['What AI Actually Is', 'Stop Asking AI Like Google', 'AI for School and Work', 'AI for Money and Business', 'Protect Yourself', 'Build Your First Agent'];
 const STARTERS = ['What even is AI?', 'How do I ask AI better questions?', 'How do I spot a fake video?', 'Can AI help me with a resume?'];
 
@@ -73,7 +82,7 @@ function render() {
   if (state.history.length && state.history[state.history.length - 1].role === 'assistant') followChips();
   else { starterChips(); el.chips.hidden = state.history.length > 0 || state.lesson >= 0; }
   el.lesson.hidden = state.lesson < 0;
-  if (state.lesson >= 0) el.lessonName.textContent = 'Mission ' + (state.lesson + 1) + ': ' + LESSON_NAMES[state.lesson];
+  if (state.lesson >= 0) el.lessonName.textContent = (window.OTAI_LEARNING ? 'Lesson ' : 'Mission ') + (state.lesson + 1) + ': ' + LESSON_NAMES[state.lesson];
 }
 // Amari speaks: tell whoever is listening (the 3D ship moves his mouth, plays Jon's recording if there is one)
 function speak(text, id) { state.listeners.forEach(f => { try { f(text, id); } catch (e) { } }); }
@@ -150,7 +159,7 @@ const muteBtn = D.createElement('button'); muteBtn.type = 'button'; muteBtn.clas
 function muteLabel() { const m = V() && V().muted(); muteBtn.textContent = m ? '🔇 Voice off' : '🔊 Voice on'; muteBtn.setAttribute('aria-pressed', m ? 'true' : 'false'); }
 muteBtn.onclick = () => { if (V()) { V().setMuted(!V().muted()); muteLabel(); } };
 D.addEventListener('otai:mute', muteLabel);
-el.left.parentNode.insertBefore(muteBtn, el.left); muteLabel();
+if (!window.OTAI_LEARNING || V()) { el.left.parentNode.insertBefore(muteBtn, el.left); muteLabel(); }
 el.lessonExit.addEventListener('click', () => setLesson(-1));
 
 // "Practice with Amari" on every lesson
@@ -158,7 +167,7 @@ function addPracticeButtons() {
   D.querySelectorAll('#lesson-list article').forEach((a, i) => {
     if (a.querySelector('.practice-btn')) return;
     const row = a.querySelector('.done-btn') ? a.querySelector('.done-btn').parentNode : a;
-    const b = D.createElement('button'); b.type = 'button'; b.className = 'practice-btn'; b.textContent = 'Run it with Amari ›'; b.dataset.lesson = i;
+    const b = D.createElement('button'); b.type = 'button'; b.className = 'practice-btn'; b.textContent = window.OTAI_LEARNING ? 'Practice with Amari' : 'Run it with Amari ›'; b.dataset.lesson = i;
     row.insertBefore(b, row.firstChild);
   });
 }

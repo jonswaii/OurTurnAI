@@ -7,7 +7,7 @@
    Text keeps showing either way, and the mouth follows the audio when it plays. */
 
 // lines: the ids that have a recording. Lines without one keep the alien babble.
-const VOICE = { on: true, girl: true, girlSkip: [], dir: 'voice/', ext: '.mp3', lines: ['back', 'chat-hello', 'chat-limit', 'chat-resting', 'chat-warming', 'crew', 'critter', 'full', 'g-chef', 'g-fake', 'g-hunt', 'g-robot', 'game-mid', 'game-win', 'holo', 'intro-1', 'intro-2', 'intro-3', 'join', 'lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lessons', 'manifesto', 'pet', 'room-arcade', 'room-bridge', 'room-crew', 'room-crib', 'safety'] };
+const VOICE = { on: true, girl: true, girlSkip: [], dir: 'voice/', ext: '.mp3', lines: ['back', 'chat-hello', 'chat-limit', 'chat-resting', 'chat-warming', 'crew', 'critter', 'g-chef', 'g-fake', 'g-hunt', 'g-robot', 'game-mid', 'game-win', 'holo', 'intro-1', 'intro-2', 'intro-3', 'lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lessons', 'manifesto', 'pet', 'room-arcade', 'room-bridge', 'room-crew', 'room-crib', 'safety'] };
 VOICE.has = id => !!(VOICE.on && id && VOICE.lines.indexOf(id) >= 0);
 window.OTAI_VOICE = VOICE;
 // The chat's lines (chat-hello, lesson-1 ... lesson-6 and the rest) live in amari-chat.js and use the same voice files.
@@ -20,8 +20,8 @@ const LINES = {
   'holo': "Play deck! Four games that show you how AI really works. Every win levels you up.",
   'safety': "These rules don't bend. AI can sound sure and still be wrong, so we check everything.",
   'manifesto': "This is why we built the ship. Read it out loud.",
-  'join': "Want to hear what's next? Put your name down here.",
-  'full': "The full ship is still being built. If you want to back it, this is the spot.",
+  'join': "The learning home is open. You can return whenever you want.",
+  'full': "The learning home is open. Existing supporters can manage their access here.",
   'back': "Where to next?",
   'room-bridge': "The bridge. Check the ship status, then pick a mission.",
   'room-crib': "My crib! Sit on the couch and we can talk about anything.",
@@ -60,9 +60,9 @@ const STATIONS = [
   { key: 'tutor', a: 0, label: 'TALK TO AMARI', sub: 'FREE · 15 ANSWERS A DAY', color: '#e8b33a', icon: 'chat', title: 'Talk to Amari', el: '#amari-talk' },
   { key: 'lessons', a: 60, label: 'MISSIONS', sub: 'FIX THE SHIP', color: '#5eead4', icon: 'book', title: 'Fix the ship', el: '#lessons' },
   { key: 'safety', a: 120, label: 'SAFETY', sub: 'RULES THAT HOLD', color: '#e8b33a', icon: 'shield', title: 'Rules that don’t bend', el: '#safety' },
-  { key: 'join', a: 180, label: 'JOIN THE CREW', sub: 'WHAT’S NEXT', color: '#e8b33a', icon: 'plus', title: 'Put your name down', el: '#join' },
+  { key: 'join', a: 180, label: 'LEARNING HOME', sub: 'RETURN TO LEARNING', color: '#e8b33a', icon: 'plus', title: 'Learning home', el: '#join' },
   { key: 'manifesto', a: 240, label: 'WHY WE BUILT IT', sub: 'READ IT OUT LOUD', color: '#e8b33a', icon: 'fist', title: 'Why we built this', el: '#manifesto' },
-  { key: 'full', a: 300, label: 'FULL SHIP', sub: 'BACK THE BUILD', color: '#e8b33a', icon: 'lock', title: 'The full ship', el: '#full' }
+  { key: 'full', a: 300, label: 'ACCESS', sub: 'EXISTING SUPPORTERS', color: '#e8b33a', icon: 'lock', title: 'Existing access', el: '#full' }
 ];
 const ST = {}; STATIONS.forEach(s => ST[s.key] = s);
 STATIONS.forEach(s => s.room = 'bridge');
@@ -87,7 +87,7 @@ const ROOMS = [
   { k: 'arcade', t: 'Arcade', c: '#5eead4', sub: ['g-fake', 'g-chef', 'g-robot', 'g-hunt', 'holo'] },
   { k: 'crew', t: 'Crew deck', c: '#e8b33a', sub: ['crew'] }
 ];
-const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Join the crew', full: 'Full ship', couch: 'Sit with Amari', shop: 'Shop', builder: 'Builder missions', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
+const SUBNAME = { tutor: 'Talk to Amari', lessons: 'Missions', safety: 'Safety', manifesto: 'Why we built it', join: 'Learning home', full: 'Existing access', couch: 'Sit with Amari', shop: 'Shop', builder: 'Builder missions', 'g-fake': 'Real or Fake?', 'g-chef': 'Prompt Chef', 'g-robot': 'Train the Robot', 'g-hunt': 'Hallucination Hunt', holo: 'Scoreboard', pet: 'Hang with Amari', critter: 'The stowaway', crew: 'Your crew' };
 let room = 'crib';
 const HOME = { z: 5.0, amari: null }; // set once THREE loads
 const HASH = { '#amari-talk': 'tutor', '#play': 'holo', '#teacher': 'plan', '#lessons': 'lessons', '#join': 'join', '#manifesto': 'manifesto', '#full': 'full', '#safety': 'safety', '#top': null };
@@ -1640,7 +1640,7 @@ ui.skip.addEventListener('click', skipIntro);
 function openMore() {
   let m = D.getElementById('ship-more'); if (m) { m.remove(); return; }
   m = D.createElement('div'); m.id = 'ship-more'; m.className = 'otai-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'More');
-  const items = [['tutor', '💬', 'Talk to Amari'], ['full', '⭐', 'Full ship + gift codes'], ['builder', '🛠️', 'Builder missions'], ['safety', '🛡️', 'Rules that don’t bend'], ['manifesto', '✊', 'Why we built this'], ['join', '📝', 'Put your name down'], ['plan', '🗺️', '3-question plan']];
+  const items = [['tutor', '💬', 'Talk to Amari'], ['full', '⭐', 'Existing access'], ['builder', '🛠️', 'Builder missions'], ['safety', '🛡️', 'Rules that don’t bend'], ['manifesto', '✊', 'Why we built this'], ['join', '📝', 'Return to learning'], ['plan', '🗺️', '3-question plan']];
   m.innerHTML = `<div class="gf-card more-card"><button type="button" class="gf-x" aria-label="Close">✕</button><h3>More on the ship</h3>${items.map(([k, i, t]) => `<button type="button" class="more-it" data-k="${k}"><em>${i}</em>${t}</button>`).join('')}</div>`;
   D.body.appendChild(m);
   m.querySelector('.gf-x').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
